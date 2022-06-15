@@ -1,6 +1,6 @@
 #ifndef SH_FREQ_IMPORT_
 #define SH_FREQ_IMPORT_H
-// Automated frequency import from external API server
+// Automated frequency import from SondeHub
 
 #include <WiFi.h>
 
@@ -8,7 +8,7 @@ enum ImportState { START, BEFOREID, COPYID, AFTERID, BEFOREKEY, COPYKEY, AFTERKE
 
 class ShFreqImport {
 public:
-	// Fetch data from API server and populate qrg.txt with result
+	// Fetch data from sondehub and populate qrg.txt with result
 	// return: 0: ok; 1: failure
 	static int shImportSendRequest(WiFiClient *client, float lat, float lon, int dist, int time);
 

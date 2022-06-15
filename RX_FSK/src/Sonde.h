@@ -62,8 +62,8 @@ extern const char *RXstr[];
 // 01000000 => goto sonde -1
 // 01000001 => goto sonde +1
 
-#define NSondeTypes 8
-enum SondeType { STYPE_API, STYPE_DFM, STYPE_RS41, STYPE_RS92, STYPE_M10M20, STYPE_M10, STYPE_M20, STYPE_MP3H };
+#define NSondeTypes 7
+enum SondeType { STYPE_DFM, STYPE_RS41, STYPE_RS92, STYPE_M10M20, STYPE_M10, STYPE_M20, STYPE_MP3H };
 extern const char *sondeTypeStr[NSondeTypes];
 extern const char *sondeTypeLongStr[NSondeTypes];
 extern const char sondeTypeChar[NSondeTypes];
@@ -215,24 +215,6 @@ struct st_cm {
 	int port;
 };
 
-struct st_openwx {
-	int active;
-	char host[64];
-	int status;	
-	char password[64];	
-	char antenna[64];
-	char email[64];
-};
-
-struct st_sondeapi {
-	int active;
-	char host[64];	
-	int fiactive;
-	int fiinterval;
-	int fimaxdist;
-	double fimaxage;
-};
-
 struct st_sondehub {
 	int active;
 	int chase;
@@ -240,7 +222,7 @@ struct st_sondehub {
 	char callsign[64];
 	char antenna[64];
 	char email[64];
-	int fiactive;
+        int fiactive;
 	int fiinterval;
 	int fimaxdist;
 	double fimaxage;
@@ -281,6 +263,9 @@ typedef struct st_rdzconfig {
 	int wifi;				// connect to known WLAN 0=skip
 	int screenfile;
 	int8_t display[30];			// list of display mode (0:scanner, 1:default, 2,... additional modes)
+	int dispsaver;			// Turn display on/off (0=always on, 10*n+1: off after n seconds, 
+					//	10*n+2: scanner off after n seconds, RX always shown)
+	int dispcontrast;		// For OLED: set contrast to 0..255 (-1: don't set/leave at factory default)
 	int startfreq;			// spectrum display start freq (400, 401, ...)
 	int channelbw;			// spectrum channel bandwidth (valid: 5, 10, 20, 25, 50, 100 kHz)	
 	int spectrum;			// show freq spectrum for n seconds -1=disable; 0=forever
@@ -309,8 +294,6 @@ typedef struct st_rdzconfig {
 	struct st_feedinfo tcpfeed;	// target for APRS-IS TCP connections
 	struct st_kisstnc kisstnc;	// target for KISS TNC (via TCP, mainly for APRSdroid)
 	struct st_mqtt mqtt;
-	struct st_openwx openwx;		// OpenWX settings
-	struct st_sondeapi sondeapi;	// Freq import API (independent)
 	struct st_sondehub sondehub;
 	struct st_cm cm;
 } RDZConfig;
@@ -380,6 +363,8 @@ public:
 	void updateDisplayIP();
 	void updateDisplay();
 	void clearDisplay();
+        void dispsavectlON();
+        void dispsavectlOFF(int rxactive);
 
 	void setIP(String ip, bool isAP);
 };

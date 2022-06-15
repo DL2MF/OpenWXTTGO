@@ -21,10 +21,10 @@ const char *evstring[]={"NONE", "KEY1S", "KEY1D", "KEY1M", "KEY1L", "KEY2S", "KE
 const char *RXstr[]={"RX_OK", "RX_TIMEOUT", "RX_ERROR", "RX_UNKNOWN"};
 
 // Dependency to enum SondeType
-const char *sondeTypeStr[NSondeTypes] = { "*API", "DFM ", "RS41", "RS92", "Mxx ", "M10 ", "M20 ", "MP3H" };
-const char *sondeTypeLongStr[NSondeTypes] = { "API-Import", "DFM (all)", "RS41", "RS92", "M10/M20", "M10 ", "M20 ", "MP3-H1" };
-const char sondeTypeChar[NSondeTypes] = { 'A', 'D', '4', 'R', 'M', 'M', '2', '3' };
-const char *manufacturer_string[]={"OpenWX", "Graw", "Vaisala", "Vaisala", "Meteomodem", "Meteomodem", "Meteomodem", "Meteo-Radiy"};
+const char *sondeTypeStr[NSondeTypes] = { "DFM ", "RS41", "RS92", "Mxx ", "M10 ", "M20 ", "MP3H" };
+const char *sondeTypeLongStr[NSondeTypes] = { "DFM (all)", "RS41", "RS92", "M10/M20", "M10 ", "M20 ", "MP3-H1" };
+const char sondeTypeChar[NSondeTypes] = { 'D', '4', 'R', 'M', 'M', '2', '3' };
+const char *manufacturer_string[]={"Graw", "Vaisala", "Vaisala", "Meteomodem", "Meteomodem", "Meteomodem", "Meteo-Radiy"};
 
 int fingerprintValue[]={ 17, 31, 64, 4, 55, 48, 23, 128+23, 119, 128+119, -1 };
 const char *fingerprintText[]={
@@ -82,10 +82,8 @@ void Sonde::defaultConfig() {
 	// addSonde should initialize everything anyway, so this should not strictly be necessary, but does no harm either
 	memset(sondeList, 0, (MAXSONDE+1)*sizeof(SondeInfo));
 	for(int i=0; i<(MAXSONDE+1); i++) {
-		//sondeList[i].freq=400;
-		sondeList[i].freq=0;		
-		//sondeList[i].type=STYPE_RS41;
-		sondeList[i].type=STYPE_API;		
+		sondeList[i].freq=400;
+		sondeList[i].type=STYPE_RS41;
 		clearAllData(&sondeList[i]);
 	}
 	config.touch_thresh = 70;
@@ -104,6 +102,7 @@ void Sonde::defaultConfig() {
 	config.sx1278_sck = SCK;
 	config.oled_rst = 16;
 	config.disptype = 0;
+	config.dispcontrast = -1;
 	config.tft_orient = 1;
 	config.button2_axp = 0;
 	config.norx_timeout = 20;
@@ -245,25 +244,25 @@ void Sonde::defaultConfig() {
 	config.mp3h.rxbw=12500;
 	config.udpfeed.active = 1;
 	config.udpfeed.type = 0;
-	strcpy(config.udpfeed.host, "127.0.0.1");
+	strcpy(config.udpfeed.host, "192.168.42.20");
 	strcpy(config.udpfeed.symbol, "/O");
 	config.udpfeed.port = 9002;
 	config.udpfeed.highrate = 1;
 	config.tcpfeed.active = 0;
 	config.tcpfeed.type = 1;
-	strcpy(config.tcpfeed.host, "please no aprs.fi");
+	strcpy(config.tcpfeed.host, "radiosondy.info");
 	strcpy(config.tcpfeed.symbol, "/O");
 	config.tcpfeed.port = 12345;
-	config.tcpfeed.highrate = 15;
+	config.tcpfeed.highrate = 10;
 	config.kisstnc.active = 0;
 	strcpy(config.ephftp,"igs.bkg.bund.de/IGS/BRDC/");
 
 	config.mqtt.active = 0;
-	strcpy(config.mqtt.id, "yourcall");
-	config.mqtt.port = 8883;
+	strcpy(config.mqtt.id, "rdz_sonde_server");
+	config.mqtt.port = 1883;
 	strcpy(config.mqtt.username, "/0");
 	strcpy(config.mqtt.password, "/0");
-	strcpy(config.mqtt.prefix, "owx_ttgo:/");
+	strcpy(config.mqtt.prefix, "rdz_sonde_server/");
 }
 
 extern struct st_configitems config_list[];
@@ -271,33 +270,11 @@ extern const int N_CONFIG;
 
 void Sonde::checkConfig() {
 	if(config.maxsonde > MAXSONDE) config.maxsonde = MAXSONDE;
-
-//	======================================================================= //
-//	## New sondeapi setup options											##
-//	======================================================================= //
-	if(config.sondeapi.fiinterval==-1) config.sondeapi.fiinterval = 1111;	// 20220311 - special operation
-	if(config.sondeapi.fiinterval<5) config.sondeapi.fiinterval = 5;		// 20220311 - limit API import to minimum every 5 Min.
-	if(config.sondeapi.fiinterval==1111) config.sondeapi.fiinterval = 1;	// 20220311 - special operation
-	
-	if(config.sondeapi.fimaxdist>199) config.sondeapi.fimaxdist = 199;		// 20220312 - limit max. distance to below 200km to improve data quality
-	if(config.sondeapi.fimaxdist==-1) config.sondeapi.fimaxdist = 999;		// 20220312 - special operation allow 999km (~ all heard)
-	if(config.sondeapi.fimaxdist<0) config.sondeapi.fimaxdist = 25;			// 20220312 - if distance is too small, set to 25km
-	
-	if(config.sondeapi.fimaxdist==1111) config.sondeapi.fimaxdist = 150;
-	if(config.sondeapi.fimaxage>24) config.sondeapi.fimaxage = 24;
-	if(config.sondeapi.fimaxdist==0) config.sondeapi.fimaxdist = 50;
-	if(config.sondeapi.fimaxage==0) config.sondeapi.fimaxage = 2;
-
 	if(config.sondehub.fiinterval<5) config.sondehub.fiinterval = 5;
-	if(config.sondehub.fimaxdist>199) config.sondehub.fimaxdist = 199;		// 20220312 - limit max. distance to below 200km to improve data quality
-	if(config.sondehub.fimaxdist<0) config.sondehub.fimaxdist = 25;			// 20220312 - if distance is too small, set to 25km
-	if(config.sondehub.fimaxage>24) config.sondehub.fimaxage = 24;
-	if(config.sondehub.fimaxdist==0) config.sondehub.fimaxdist = 50;
+	if(config.sondehub.fimaxdist>700) config.sondehub.fimaxdist = 700;
+	if(config.sondehub.fimaxage>48) config.sondehub.fimaxage = 48;
+	if(config.sondehub.fimaxdist==0) config.sondehub.fimaxdist = 150;
 	if(config.sondehub.fimaxage==0) config.sondehub.fimaxage = 2;
-	
-	if(config.tcpfeed.highrate==-1) config.tcpfeed.highrate = 1111;			// 20220311 - special operation	
-	if(config.tcpfeed.highrate<10) config.tcpfeed.highrate = 30;			// 20220311 - DL2MF - if configuring agressive APRS rate set this to 30 sec.
-	if(config.tcpfeed.highrate==1111) config.tcpfeed.highrate = 1;			// 20220311 - special operation	
 }
 void Sonde::setConfig(const char *cfg) {
 	while(*cfg==' '||*cfg=='\t') cfg++;
@@ -356,14 +333,6 @@ void Sonde::setConfig(const char *cfg) {
 	if(i==N_CONFIG) {
 		Serial.printf("Invalid config option '%s'=%s \n", cfg, val);
 	}
-#if 0
-	// currently not in config_list. Maybe add later.
-	} else if(strcmp(cfg,"axudp.symbol")==0) {
-		strncpy(config.udpfeed.symbol, val, 3);
-	} else if(strcmp(cfg,"tcp.symbol")==0) {
-		strncpy(config.tcpfeed.symbol, val, 3);
-	}
-#endif
 }
 
 void Sonde::setIP(String ip, bool AP) {
@@ -389,11 +358,11 @@ void Sonde::addSonde(float frequency, SondeType type, int active, char *launchsi
 	    sondeList[nSonde].type = type;
 	    sondeList[nSonde].d.typestr[0] = 0;
 	    sondeList[nSonde].freq = frequency;
-	    memcpy(sondeList[nSonde].rxStat, "\x3\x3\x3\x3\x3\x3\x3\x3\x3\x3\x3\x3\x3\x3\x3\x3\x3\x3\x3\x3", 20); // unknown/undefined
+	    memcpy(sondeList[nSonde].rxStat, "\x3\x3\x3\x3\x3\x3\x3\x3\x3\x3\x3\x3\x3\x3\x3\x3\x3\x3", 18); // unknown/undefined
 	    clearAllData(sondeList+nSonde);
 	}
 	sondeList[nSonde].active = active;
-	strncpy(sondeList[nSonde].launchsite, launchsite, 20);	
+	strncpy(sondeList[nSonde].launchsite, launchsite, 17);	
 	nSonde++;
 }
 
@@ -430,7 +399,7 @@ void Sonde::nextRxFreq(int addkhz) {
 	sondeList[rxtask.currentSonde].active = 1;
 	sondeList[rxtask.currentSonde].freq += addkhz*0.001;
 	if(sondeList[rxtask.currentSonde].freq>406)
-		sondeList[rxtask.currentSonde].freq = 406;
+		sondeList[rxtask.currentSonde].freq = 400;
         Serial.printf("nextRxFreq: %d\n", rxtask.currentSonde);
 }
 SondeInfo *Sonde::si() {
@@ -472,8 +441,6 @@ void Sonde::setup() {
 	case STYPE_MP3H:
 		mp3h.setup( sondeList[rxtask.currentSonde].freq * 1000000);
 		break;
-	case STYPE_API:
-		break;		
 	}
 	// debug
 	int freq = (int)sx1278.getFrequency();
@@ -516,6 +483,7 @@ void Sonde::receive() {
                 if(si->lastState != 1) {
                         si->rxStart = millis();
                         si->lastState = 1;
+			sonde.dispsavectlON();
                 }
         } else { // RX Timeout
 		//Serial.printf("Sonde::receive(): result %d (%s), laststate was %d\n", res, (res<=3)?RXstr[res]:"?", si->lastState);
@@ -533,6 +501,7 @@ void Sonde::receive() {
 
 	int event = getKeyPressEvent();
 	if (!event) event = timeoutEvent(si);
+	else sonde.dispsavectlON();
 	int action = (event==EVT_NONE) ? ACT_NONE : disp.layout->actions[event];
 	//if(action!=ACT_NONE) { Serial.printf("event %x: action is %x\n", event, action); }
 	// If action is to move to a different sonde index, we do update things here, set activate
@@ -741,6 +710,15 @@ void Sonde::updateDisplay()
 void Sonde::clearDisplay() {
 	disp.rdis->clear();
 }
+
+void Sonde::dispsavectlON() {
+	disp.dispsavectlON();
+}
+
+void Sonde::dispsavectlOFF(int rxactive) {
+	disp.dispsavectlOFF(rxactive);
+}
+
 
 SondeType Sonde::realType(SondeInfo *si) {
 	if(TYPE_IS_METEO(si->type) && si->d.subtype>0 ) { return si->d.subtype==1 ? STYPE_M10:STYPE_M20; }

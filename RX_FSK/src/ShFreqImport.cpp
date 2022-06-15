@@ -7,7 +7,6 @@
 
 #include "ShFreqImport.h"
 #include "Sonde.h"
-#include "../features.h"
 
 static int ppos;
 static int quotes;
@@ -29,7 +28,6 @@ static float homelat, homelon;
 
 // Map SondeHub type string to Stype. -1 for not supported types.
 int ShFreqImport::stringToStype(const char *type) {
-    if(type[1]=='A') return STYPE_API;
     if(type[2]=='4') return STYPE_RS41;
     if(type[2]=='9') return STYPE_RS92;
     if(type[1]=='1') return STYPE_M10M20;
@@ -43,36 +41,15 @@ int ShFreqImport::stringToStype(const char *type) {
 extern float calcLatLonDist(float lat1, float lon1, float lat2, float lon2);
 
 void ShFreqImport::setLabel(int idx, char *id, float lat, float lon) {
-	//snprintf(sonde.sondeList[idx].launchsite, 18, "@%s/%d", id, (int)(calcLatLonDist(homelat, homelon, lat, lon)/1000));
-	// ## 20220303 - DL2MF - location clearing - TODO: calc real location
-
-#if FEATURE_API	
-	std::string s = sonde.config.sondeapi.host;
-	
-	if(s.find("opnwx")<s.length()) { 
-		snprintf(sonde.sondeList[idx].launchsite, 20, "*OWX_%s_%d", id, (int)(calcLatLonDist(homelat, homelon, lat, lon)/1000));
-	} else if(s.find("wetter")<s.length()) {
-		snprintf(sonde.sondeList[idx].launchsite, 20, "*WS_%s_%d", id, (int)(calcLatLonDist(homelat, homelon, lat, lon)/1000));
-	} else if(s.find("hub")<s.length()){
-		snprintf(sonde.sondeList[idx].launchsite, 20, "*SH_%s_%d", id, (int)(calcLatLonDist(homelat, homelon, lat, lon)/1000));
-	} else {
-		snprintf(sonde.sondeList[idx].launchsite, 20, "*API_%s_%d", id, (int)(calcLatLonDist(homelat, homelon, lat, lon)/1000));
-	}	
-#endif
-
-#if FEATURE_SONDEHUB
-	snprintf(sonde.sondeList[idx].launchsite, 20, "@SH_%s/%d", id, (int)(calcLatLonDist(homelat, homelon, lat, lon)/1000));
-#endif
-	
-	sonde.sondeList[idx].launchsite[19] = 0;
+	snprintf(sonde.sondeList[idx].launchsite, 18, "@%s/%d", id, (int)(calcLatLonDist(homelat, homelon, lat, lon)/1000));
+	sonde.sondeList[idx].launchsite[17] = 0;
 }
 
 void ShFreqImport::usekeyvalue() {
         if(strcmp(keyword,"lat")==0) lat = atof(value);
         if(strcmp(keyword,"lon")==0) lon = atof(value);
         if(strcmp(keyword,"frequency")==0) { if(isnan(freq)) freq = atof(value); } // prefer tx_frequency if available
-	// ## 20220303 - DL2MF - to avoid dupes get rid of this shit!
-        //if(strcmp(keyword,"tx_frequency")==0) freq = atof(value);
+        if(strcmp(keyword,"tx_frequency")==0) freq = atof(value);
         if(strcmp(keyword,"type")==0) strcpy(type, value);
 }
 
@@ -89,13 +66,11 @@ void ShFreqImport::populate(char *id, float lat, float lon, float freq, const ch
     // update label if its a dynamic SH entry
     int i;
     for(i=0; i<sonde.config.maxsonde; i++) {
-	// ## 20220303 - DL2MF - sonde freq step is 10kHz, set detection to half rounded to avoid dupes!!
-	//if( abs(sonde.sondeList[i].freq-freq)<0.003 ) { // exists already, max error 3000 Hz
-	if( abs(sonde.sondeList[i].freq-freq)<0.005 ) { // exists already, max error 4999 Hz	
-	    Serial.printf("id %s equal to %d\n", id, i);
+	if( abs(sonde.sondeList[i].freq-freq)<0.003 ) { // exists already, max error 3000 Hz
+	    Serial.printf("id %s close to %d\n", id, i);
 	    if( sonde.sondeList[i].type == stype) {
 		char *l = sonde.sondeList[i].launchsite;
-		if( *l=='@' || *l=='*' || *l==' ' || *l==0 ) {		// 20220312 - DL2MF - update entry due to extendedd dist info
+		if( *l=='@' || *l==' ' || *l==0 ) {
 		    setLabel(i, id, lat, lon);
 		    inuse[i/8] |= (1<<(i&7));
 		}
@@ -112,7 +87,7 @@ void ShFreqImport::populate(char *id, float lat, float lon, float freq, const ch
 	ppos++;
     }
     if(ppos >= sonde.config.maxsonde) { 
-	Serial.println("import: maxsonde, no more free slots");
+	Serial.println("populate: out of free slots");
 	return;
     } // no more free slots
 
@@ -129,15 +104,13 @@ void ShFreqImport::populate(char *id, float lat, float lon, float freq, const ch
 void ShFreqImport::cleanup() {
     //Serial.println("Cleanup called ********");
     for(int i=0; i<sonde.config.maxsonde; i++) {
-	if( (((inuse[i/8]>>(i&7))&1) == 0) && ( (*sonde.sondeList[i].launchsite=='*') || (*sonde.sondeList[i].launchsite=='@') )) {
+	if( (((inuse[i/8]>>(i&7))&1) == 0) && *sonde.sondeList[i].launchsite=='@' ) {
 	    // Don't remove the currently active entry
 	    if(i==sonde.currentSonde) continue;
 	    Serial.printf("removing #%d\n", i);
 	    sonde.sondeList[i].launchsite[0] = 0;
 	    sonde.sondeList[i].active = 0;
-	    //sonde.sondeList[i].freq = 400;
-	    sonde.sondeList[i].freq = 0;		// 20220310 - DL2MF - set deleted entry freq to 0.000 for better overview in list
-	    sonde.sondeList[i].type = STYPE_API;	// 20220316 - DL2MF - mark empty list entry with API indicator
+	    sonde.sondeList[i].freq = 400;
         }
     }
 }
@@ -211,7 +184,7 @@ int ShFreqImport::handleChar(char c) {
                 if(c=='}') {
                         // we have an ID and all key/value pairs, check if its good....
                         if( !isnan(lat) && !isnan(lon) && !isnan(freq) && type[0] ) {
-                                printf("Frequency import: populate %s %f %f %f %s\n", id, lat, lon, freq, type);
+                                printf("SondeHub import: populate %s %f %f %f %s\n", id, lat, lon, freq, type);
                                 populate(id, lat, lon, freq, type);
                         } else {
                                 printf("Skipping incomplete %s\n", id);
@@ -241,18 +214,18 @@ int ShFreqImport::handleChar(char c) {
 // lat lon in deg, dist in km, time in minutes
 int ShFreqImport::shImportSendRequest(WiFiClient *client, float lat, float lon, int dist, int time) {
 	if(!client->connected()) {
-		if(!client->connect(sonde.config.sondeapi.host, 80)) {
+		if(!client->connect(sonde.config.sondehub.host, 80)) {
 			Serial.println("Connection FAILED");
 			return 1;
 		}
 	}
-	Serial.println("Sending frequency import request");
+	Serial.println("Sending SondeHub import request");
 	char req[300];
 	snprintf(req, 200, "GET /sondes?lat=%f&lon=%f&distance=%d&last=%d HTTP/1.1\r\n"
 		"Host: %s\r\n"
 		"Accept: application/json\r\n"
 		"Cache-Control: no-cache\r\n\r\n",
-		lat, lon, dist*1000, time*60, sonde.config.sondeapi.host);
+		lat, lon, dist*1000, time*60, sonde.config.sondehub.host);
 	client->print(req);
 	Serial.print(req);
 	importState = START;
