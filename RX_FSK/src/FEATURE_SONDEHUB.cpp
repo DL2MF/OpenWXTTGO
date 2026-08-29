@@ -1,6 +1,35 @@
-// ==========================================================================================================================
-//  General sonde import API - don't use together with FEATURE_SONDEHUB
-// ==========================================================================================================================
+/*
+ * FEATURE_SONDEHUB.cpp
+ * SondeHub v2 telemetry upload and frequency import.
+ *
+ * Moved verbatim out of RX_FSK.ino; no functional change.
+ * NOTE: this file previously held a stale copy of the same code that was
+ * never compiled (it did not include features.h, so FEATURE_SONDEHUB was 0).
+ *
+ * SPDX-License-Identifier: GPL-2.0+
+ */
+
+#include <Arduino.h>
+#include <WiFi.h>
+#include <time.h>
+
+#include "FEATURE_SONDEHUB.h"
+#include "Uplink.h"
+#include "WifiState.h"
+#include "Sonde.h"
+#include "Display.h"
+#include "RS41.h"
+#include "ShFreqImport.h"
+
+#if FEATURE_SONDEHUB
+/* Times in ms */
+#define SONDEHUB_STATION_UPDATE_TIME (60*60*1000) // 60 min
+#define SONDEHUB_MOBILE_STATION_UPDATE_TIME (30*1000) // 30 sec
+
+static void sondehub_send_header(WiFiClient *client, SondeInfo *s, struct st_sondehub *conf, struct tm *now);
+static void sondehub_send_next(WiFiClient *client, SondeInfo *s, struct st_sondehub *conf, char *chunk, int chunklen, int first);
+static void sondehub_send_last(WiFiClient *client, SondeInfo *s, struct st_sondehub *conf);
+#endif
 
 #if FEATURE_SONDEHUB
 // Sondehub v2 DB related codes
@@ -67,7 +96,7 @@ void sondehub_station_update(WiFiClient * client, struct st_sondehub * conf) {
 
   // We send GPS position: (a) in CHASE mode, (b) in AUTO mode if no fixed location has been specified in config
   if (chase == SH_LOC_CHASE) {
-    if (gpsPos.valid && gpsPos.lat != 0 && gpsPos.lon != 0) {
+    if (gpsPos.valid) {
       sprintf(w,
               "\"uploader_position\": [%.6f,%.6f,%d],"
               "\"mobile\": true",
@@ -398,7 +427,7 @@ void sondehub_send_data(WiFiClient * client, SondeInfo * s, struct st_sondehub *
 
   // We send GPS position: (a) in CHASE mode, (b) in AUTO mode if no fixed location has been specified in config
   if (chase == SH_LOC_CHASE) {
-    if (gpsPos.valid && gpsPos.lat != 0 && gpsPos.lon != 0) {
+    if (gpsPos.valid) {
       sprintf(w, "\"uploader_position\": [%.6f,%.6f,%d]", gpsPos.lat, gpsPos.lon, gpsPos.alt);
     } else {
       sprintf(w, "\"uploader_position\": [null,null,null]");
@@ -459,7 +488,7 @@ void sondehub_finish_data(WiFiClient * client, SondeInfo * s, struct st_sondehub
 static const char *DAYS[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
 static const char *MONTHS[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
 
-void sondehub_send_header(WiFiClient * client, SondeInfo * s, struct st_sondehub * conf, struct tm * now) {
+static void sondehub_send_header(WiFiClient * client, SondeInfo * s, struct st_sondehub * conf, struct tm * now) {
   Serial.print("PUT /sondes/telemetry HTTP/1.1\r\n"
                "Host: ");
   Serial.println(conf->host);
@@ -487,7 +516,7 @@ void sondehub_send_header(WiFiClient * client, SondeInfo * s, struct st_sondehub
   client->println(version_id);
   client->println(""); // another cr lf as indication of end of header
 }
-void sondehub_send_next(WiFiClient * client, SondeInfo * s, struct st_sondehub * conf, char *chunk, int chunklen, int first) {
+static void sondehub_send_next(WiFiClient * client, SondeInfo * s, struct st_sondehub * conf, char *chunk, int chunklen, int first) {
   // send next chunk of JSON request
   client->printf("%x\r\n", chunklen + 1);
   client->write(first ? "[" : ",", 1);
@@ -499,7 +528,7 @@ void sondehub_send_next(WiFiClient * client, SondeInfo * s, struct st_sondehub *
   Serial.write((const uint8_t *)chunk, chunklen);
   Serial.print("\r\n");
 }
-void sondehub_send_last(WiFiClient * client, SondeInfo * s, struct st_sondehub * conf) {
+static void sondehub_send_last(WiFiClient * client, SondeInfo * s, struct st_sondehub * conf) {
   // last chunk. just the closing "]" of the json request
   client->printf("1\r\n]\r\n0\r\n\r\n");
   Serial.printf("1\r\n]\r\n0\r\n\r\n");
