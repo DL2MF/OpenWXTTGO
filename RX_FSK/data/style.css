@@ -382,3 +382,44 @@ p{
     background: grey !important;
   }
 }
+
+/* ---------------------------------------------------------------------------
+ * OpenWX navigation bar - shared look between the setup UI and the live map.
+ * Kept in style.css (served without the %PLACEHOLDER% template pass) because
+ * these rules contain '%' units which that pass would eat.
+ * ------------------------------------------------------------------------ */
+.owx-navbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+  margin: 0; border-radius: 0; min-height: 0;
+  background: #222222; box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  padding: 12px 20px;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 8px;
+  font-family: Arial, Helvetica, sans-serif; text-align: left;
+}
+.owx-brand { font-size: 24px; font-weight: 700; line-height: 1.2; padding-right: 16px; white-space: nowrap; }
+.openwx-open { color: #4DA6FF; font-weight: bold; }
+.openwx-wx { color: #F0F0F0; font-weight: bold; }
+.navbar-btns { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.btn-owx {
+  background: transparent; border: 1px solid #6c757d; color: #6c757d;
+  border-radius: 4px; padding: 4px 8px; font-size: 14px; line-height: 1.5;
+  cursor: pointer; text-decoration: none; display: inline-block;
+  transition: color .15s, background-color .15s, border-color .15s;
+}
+.btn-owx:hover, .btn-owx:focus { text-decoration: none; }
+.btn-owx .fa { margin-right: 4px; }
+.btn-owx-info { color: #0dcaf0; border-color: #0dcaf0; }
+.btn-owx-info:hover, .btn-owx-info:focus { color: #000; background-color: #0dcaf0; border-color: #0dcaf0; }
+.menu-btn-green { color: #9ef59c; border-color: #9ef59c; }
+.menu-btn-green:hover, .menu-btn-green:focus { color: #122212; background-color: #9ef59c; border-color: #9ef59c; }
+.about-btn-orange { color: #ffcc88; border-color: #ffcc88; }
+.about-btn-orange:hover, .about-btn-orange:focus { color: #2b1a00; background-color: #ffcc88; border-color: #ffcc88; }
+.navbar-text-owx { color: rgba(255,255,255,0.45); margin-left: 40px; font-size: 0.85rem; white-space: nowrap; }
+/* the active tab button */
+.btn-owx.active { color: #122212; background-color: #9ef59c; border-color: #9ef59c; }
+
+/* setup page body: leave room for the fixed navbar */
+body.owx-setup { margin: 0; }
+body.owx-setup .wrapper { padding-top: 64px; height: 100vh; box-sizing: border-box; }
+body.owx-setup .tabcontent { text-align: left; }

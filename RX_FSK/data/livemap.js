@@ -4,6 +4,9 @@
  * Data source: /live.json served by the TTGO itself (polled once per second).
  * Optionally also subscribes to an MQTT broker over WebSocket to show sondes
  * received elsewhere; mqtt.js is loaded lazily, only when that is enabled.
+ *
+ * Layout and sidebar follow mqtt.openwx.de; the receiver marker and its popup
+ * follow OpenWXSDR 1.0.62.
  */
 (function () {
   'use strict';
@@ -20,14 +23,22 @@
 
   /* ---------------------------------------------------------------- config */
 
+  var SONDE_ACTIVE_MS = 300000;      /* 5 min: counts as "active" */
+  var SONDE_RETENTION_MS = 3600000;  /* 60 min: keep the tile visible */
+  var GW_ACTIVE_MS = 300000;         /* 5 min: gateway considered active */
+  var RX_HISTORY_MS = 4 * 3600000;   /* 4 h: "Received (last 4h)" window */
+
+  var SONDE_COLORS = { RS41: '#3f84dd', RS92: '#4DA6FF', DFM: '#4facfe', DFM09: '#4facfe', DFM17: '#2f6fd0', M10: '#43e97b', M20: '#38d9a9', MP3H: '#f6a5c0' };
+  function sondeTypeColor(type) {
+    if (!type) return '#6c757d';
+    var base = String(type).trim().split('-')[0].toUpperCase();
+    return SONDE_COLORS[base] || SONDE_COLORS[String(type).trim().toUpperCase()] || '#6c757d';
+  }
+
   var OPT_KEY = 'owx_livemap_opts';
   var opts = {
-    follow: false,
-    labels: true,
-    retention: 60,
-    mqtt: false,
-    mqttUrl: '',
-    mqttTopics: 'owx_ttgo:data'
+    follow: false, labels: true, retention: 60,
+    mqtt: false, mqttUrl: '', mqttTopics: 'owx_ttgo:data'
   };
   try {
     var stored = window.localStorage.getItem(OPT_KEY);
@@ -36,17 +47,15 @@
       for (var k in o) { if (k in opts) opts[k] = o[k]; }
     }
   } catch (e) { /* private mode or storage disabled: defaults are fine */ }
-
   function saveOpts() {
     try { window.localStorage.setItem(OPT_KEY, JSON.stringify(opts)); } catch (e) {}
   }
 
   /* ------------------------------------------------------------------ map */
 
-  var center = (typeof mapcenter !== 'undefined' && mapcenter.length === 2) ? mapcenter : [48, 13];
-  var map = L.map('map', { zoomControl: true }).setView(center, 9);
+  var map = L.map('map', { zoomControl: true }).setView([48, 13], 9);
   map.zoomControl.setPosition('topleft');
-  var homeView = center, homeZoom = 9;
+  var homeView = [48, 13], homeZoom = 9;
 
   var osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', maxZoom: 19
@@ -63,12 +72,11 @@
 
   L.easyButton('fa-home', function (btn, mp) { mp.setView(homeView, homeZoom); }, 'Home').addTo(map);
   L.easyButton('fa-crosshairs', function () {
-    opts.follow = !opts.follow;
-    saveOpts();
-    updateFollowButton();
+    opts.follow = !opts.follow; saveOpts(); updateFollowButton();
   }, 'Follow the tuned sonde').addTo(map);
-  L.easyButton('fa-cog', function () { $('#settingsModal').modal('show'); }, 'Settings').addTo(map);
+  L.easyButton('fa-cog', function () { loadSettingsForm(); $('#settingsModal').modal('show'); }, 'Settings').addTo(map);
   setTimeout(function () { map.invalidateSize(); }, 300);
+  $(window).on('resize', function () { map.invalidateSize(); });
 
   function updateFollowButton() {
     $('.easy-button-button .fa-crosshairs').css('color', opts.follow ? '#d9534f' : '');
@@ -98,11 +106,14 @@
   var trackStartIcon = svgIcon(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12">' +
     '<circle cx="6" cy="6" r="5" fill="#00ff88" stroke="#0a3d24" stroke-width="1.5"/></svg>', 12, 12, 6);
-  var rxIcon = svgIcon(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 19 34">' +
-    '<line x1="9.5" y1="10" x2="9.5" y2="33" stroke="#222" stroke-width="2"/>' +
-    '<path d="M9.5 10 L3 2 M9.5 10 L16 2 M9.5 10 L9.5 1" stroke="#d9534f" stroke-width="2" fill="none"/>' +
-    '<circle cx="9.5" cy="10" r="2.5" fill="#d9534f"/></svg>', 19, 34, 34);
+  /* Receiver / gateway marker, OpenWXSDR 1.0.62 style: blue disc, white broadcast glyph */
+  var gatewayIcon = svgIcon(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34">' +
+    '<circle cx="17" cy="17" r="15" fill="#2f7fd6" stroke="#ffffff" stroke-width="3"/>' +
+    '<circle cx="17" cy="19" r="2.6" fill="#ffffff"/>' +
+    '<path d="M11.6 13.6a7.6 7.6 0 0 1 10.8 0" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>' +
+    '<path d="M14.3 16.3a3.8 3.8 0 0 1 5.4 0" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>' +
+    '<path d="M17 21.4 L17 25.6" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/></svg>', 34, 34, 17);
 
   function sondeIconFor(d) {
     var v = d.climb != null ? Number(d.climb) : 0;
@@ -128,6 +139,10 @@
       .toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' })
       .replace(',', '');
   }
+  function fmtUtcTime(tSec) {
+    if (!tSec) return '-';
+    return new Date(Number(tSec) * 1000).toISOString().slice(11, 19) + 'Z';
+  }
   function fmtDuration(sec) {
     sec = Math.max(0, Math.floor(Number(sec) || 0));
     var d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600),
@@ -136,6 +151,9 @@
     if (h) return h + 'h ' + m + 'm ' + s + 's';
     if (m) return m + 'm ' + s + 's';
     return s + 's';
+  }
+  function fmtNum(n) {
+    return Number(n || 0).toLocaleString('de-DE');
   }
   /* great-circle distance in metres */
   function haversine(lat1, lon1, lat2, lon2) {
@@ -152,6 +170,14 @@
             Math.sin(lat1 * rad) * Math.cos(lat2 * rad) * Math.cos((lon2 - lon1) * rad);
     return (Math.atan2(y, x) / rad + 360) % 360;
   }
+  var COMPASS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+  function compass(deg) { return COMPASS[Math.round(deg / 22.5) % 16]; }
+  /* elevation angle of the sonde above the receiver horizon, in degrees */
+  function elevation(distM, altSonde, altRx) {
+    if (distM == null || altSonde == null) return null;
+    var dh = Number(altSonde) - (altRx != null ? Number(altRx) : 0);
+    return Math.atan2(dh, Math.max(distM, 1)) * 180 / Math.PI;
+  }
   function fmtDist(m) {
     if (m == null) return '-';
     return m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(m < 10000 ? 2 : 1) + ' km';
@@ -159,30 +185,52 @@
   var RES_TEXT = ['OK', 'Timeout', 'CRC error', '-', 'No position'];
   var RES_LABEL = ['label-success', 'label-default', 'label-danger', 'label-default', 'label-warning'];
 
-  /* -------------------------------------------------------------- markers */
+  /* ---------------------------------------------------------------- state */
 
-  var sondes = {};          /* id -> {marker, track, points, data, lastSeen, source} */
-  var rxMarker = null;
-  var lastRx = null;        /* receiver position, used for distance and bearing */
+  var sondes = {};        /* id -> {marker, track, points, data, lastSeen, source} */
+  var gwRegistry = {};    /* name -> {name, lastMs, frames, sondes:{}, source} */
+  var rxHistory = {};     /* id -> last reception details, for the gateway popup */
+  var gatewayMarkers = {};
+  var lastRx = null;      /* [lat, lon] of the receiver */
+  var lastRxAlt = null;
+  var lastFrameMs = 0;
+  var lastRxInfo = {};    /* the "rx" object from live.json */
+  var rxOnline = false;
+
+  function touchGateway(name, o) {
+    if (!name || name === '-' || name === '---') return null;
+    o = o || {};
+    var g = gwRegistry[name] || (gwRegistry[name] = { name: name, lastMs: 0, frames: 0, sondes: {}, source: o.source || 'mqtt' });
+    g.lastMs = Date.now();
+    if (o.source) g.source = o.source;
+    if (o.frames != null) g.frames = o.frames;
+    if (o.sondeId) { g.sondes[o.sondeId] = Date.now(); if (o.frames == null) g.frames++; }
+    return g;
+  }
+  function gwActiveSondeCount(g) {
+    var now = Date.now(), n = 0;
+    Object.keys(g.sondes).forEach(function (id) { if (now - g.sondes[id] < SONDE_ACTIVE_MS) n++; });
+    return n;
+  }
+
+  /* -------------------------------------------------------------- markers */
 
   function popupHtml(id, d) {
     var freq = d.freq != null ? Number(d.freq).toFixed(3) : '-';
     var alt = d.alt != null ? Number(d.alt).toFixed(0) : '-';
     var dist = '';
     if (lastRx && d.lat != null) {
-      dist = '<br>Distance: ' + fmtDist(haversine(lastRx[0], lastRx[1], Number(d.lat), Number(d.lon))) +
-             ' @ ' + Math.round(bearing(lastRx[0], lastRx[1], Number(d.lat), Number(d.lon))) + '&deg;';
+      var m = haversine(lastRx[0], lastRx[1], Number(d.lat), Number(d.lon));
+      dist = '<br>Distance: ' + fmtDist(m) + ' @ ' + Math.round(bearing(lastRx[0], lastRx[1], Number(d.lat), Number(d.lon))) + '&deg;';
     }
     return '<div class="std-popup">' +
       '<div class="popup-hdr"><strong>' + esc(id) + '</strong> - ' + freq + ' MHz - ' + esc(d.type || '-') + '</div>' +
-      fmtLocalTs(d.time) + '<br>' +
-      fmtLatLon(d.lat, d.lon) + '<br>' +
+      fmtLocalTs(d.time) + '<br>' + fmtLatLon(d.lat, d.lon) + '<br>' +
       'Alt=' + alt + ' m | Frame# ' + (d.frame != null ? d.frame : '-') +
       (d.temp != null ? '<br>Temp: ' + Number(d.temp).toFixed(1) + ' &deg;C' : '') +
       (d.hum != null ? ' | Hum: ' + Number(d.hum).toFixed(0) + ' %' : '') +
       (d.pressure != null ? '<br>Pressure: ' + Number(d.pressure).toFixed(1) + ' hPa' : '') +
-      dist +
-      '<br>via: ' + esc(d.gw || 'this receiver') +
+      dist + '<br>via: ' + esc(d.gw || lastRxInfo.call || 'this receiver') +
       '</div>';
   }
   function tooltipHtml(id, d) {
@@ -193,7 +241,6 @@
     return '<div class="tooltip-container">' + esc(id) + ' - ' + freq + ' MHz - ' + esc(d.type || '-') +
       '<div style="color:#3f84dd;">' + alt + ' m ' + climb + ' m/s ' + speed + ' km/h</div></div>';
   }
-
   function trackColor(source) { return source === 'mqtt' ? '#ff9f43' : '#4DA6FF'; }
 
   function upsertSonde(id, d, source) {
@@ -204,7 +251,7 @@
     var e = sondes[id];
     if (!e) {
       e = sondes[id] = {
-        data: d, source: source, lastSeen: Date.now(), points: [],
+        data: d, source: source, lastSeen: Date.now(), points: [], firstSeen: Date.now(),
         track: L.polyline([], { color: trackColor(source), weight: 3, opacity: 0.9 }).addTo(map),
         marker: L.marker([lat, lon], { icon: sondeIconFor(d) }).addTo(map)
           .on('popupopen', function () { this.closeTooltip(); })
@@ -235,6 +282,17 @@
       e.points.push({ lat: lat, lon: lon, t: Date.now() });
       pruneTrack(e);
     }
+
+    /* remember the reception for the gateway popup's "last 4h" list */
+    var gwName = d.gw || lastRxInfo.call || 'TTGO';
+    var distM = lastRx ? haversine(lastRx[0], lastRx[1], lat, lon) : null;
+    rxHistory[id] = {
+      id: id, type: d.type || '-', gw: gwName, ms: Date.now(),
+      time: d.time, lat: lat, lon: lon, alt: d.alt != null ? Number(d.alt) : null,
+      batt: d.batt != null ? Number(d.batt) : null,
+      dist: distM, brg: lastRx ? bearing(lastRx[0], lastRx[1], lat, lon) : null,
+      el: elevation(distM, d.alt, lastRxAlt)
+    };
     if (opts.follow && d.tuned) { map.panTo([lat, lon]); }
   }
 
@@ -246,50 +304,194 @@
     e.track.setLatLngs(e.points.map(function (p) { return [p.lat, p.lon]; }));
   }
 
-  function zoomToSonde(id) {
+  function focusSonde(id) {
     var e = sondes[id];
     if (!e) return;
     map.setView(e.marker.getLatLng(), Math.max(map.getZoom(), 11));
     e.marker.openPopup();
   }
-  window.owxZoomToSonde = zoomToSonde;
+  window.focusSonde = focusSonde;
 
-  /* -------------------------------------------------------- panel + modals */
+  /* --------------------------------- receiver marker, OpenWXSDR 1.0.62 look */
 
-  function renderLivePanel() {
+  function gatewayPopupHtml(name) {
+    var rx = lastRxInfo || {};
+    var now = Date.now();
+    var sondeCount = Object.keys(sondes).filter(function (id) {
+      return sondes[id].source === 'ttgo' && now - sondes[id].lastSeen < SONDE_ACTIVE_MS;
+    }).length;
+
+    var recent = Object.keys(rxHistory)
+      .map(function (id) { return rxHistory[id]; })
+      .filter(function (h) { return now - h.ms < RX_HISTORY_MS; })
+      .sort(function (a, b) { return b.ms - a.ms; })
+      .slice(0, 6);
+
+    var lines = recent.length ? recent.map(function (h) {
+      var bits = [fmtUtcTime(h.time)];
+      if (h.dist != null) bits.push((h.dist / 1000).toFixed(1) + ' km');
+      if (h.el != null) bits.push('el ' + h.el.toFixed(1) + '&deg;');
+      if (h.brg != null) bits.push(Math.round(h.brg) + '&deg; ' + compass(h.brg));
+      if (h.alt != null) bits.push(Math.round(h.alt) + ' m');
+      if (h.batt != null) bits.push(h.batt.toFixed(2) + ' V');
+      return '<div><span class="gw-rx-id">' + esc(h.type) + ' ' + esc(h.id) + '</span><br>' +
+             '<span class="gw-rx-line">' + bits.join(' &middot; ') + '</span></div>';
+    }).join('') : '<div class="gw-none">Nothing received in the last 4 hours.</div>';
+
+    return '<div class="gw-popup">' +
+      '<div class="gw-hdr"><i class="fa fa-podcast"></i>Gateway: ' + esc(name) + '</div>' +
+      '<div><span class="gw-key">Status:</span> <span class="' + (rxOnline ? 'gw-online">online' : 'gw-offline">offline') + '</span></div>' +
+      '<div><span class="gw-key">Receiver:</span> <b>' + esc(rx.radio || 'SX1276/78 FSK') + '</b>' +
+        (rx.antenna ? ' &nbsp;|&nbsp; <span class="gw-key">Antenna:</span> <b>' + esc(rx.antenna) + '</b>' : '') + '</div>' +
+      '<div><span class="gw-key">Sondes:</span> <b>' + sondeCount + '</b> &nbsp;|&nbsp; ' +
+        '<span class="gw-key">Frames:</span> <b>' + fmtNum(rx.frames) + '</b></div>' +
+      '<div><span class="gw-key">HW:</span> <b>' + esc(rx.board || '-') + '</b></div>' +
+      '<div><span class="gw-key">Version:</span> <b>' + esc((rx.name || '') + ' ' + (rx.version || '')) + '</b></div>' +
+      '<hr>' +
+      '<div class="gw-sub"><i class="fa fa-clock-o"></i>Received (last 4h)</div>' +
+      lines +
+      '</div>';
+  }
+
+  function updateGatewayMarker(g) {
+    if (!g || g.lat == null) return;
+    lastRx = [Number(g.lat), Number(g.lon)];
+    lastRxAlt = g.alt != null ? Number(g.alt) : null;
+    var name = lastRxInfo.call || 'TTGO';
+    var html = gatewayPopupHtml(name);
+    if (gatewayMarkers[name]) {
+      gatewayMarkers[name].setLatLng(lastRx).setPopupContent(html);
+    } else {
+      gatewayMarkers[name] = L.marker(lastRx, { icon: gatewayIcon }).addTo(map)
+        .bindPopup(html, { maxWidth: 340 });
+    }
+  }
+
+  /* ------------------------------------------------------------- sidebar */
+
+  function sondeGatewaysHtml(id, source) {
+    var names = [];
+    Object.keys(gwRegistry).forEach(function (n) {
+      if (gwRegistry[n].sondes[id]) names.push(n);
+    });
+    if (!names.length) names.push(source === 'mqtt' ? 'remote' : (lastRxInfo.call || 'TTGO'));
+    return '<i class="fa fa-server"></i>' + names.map(function (n) {
+      return '<span class="gw-name">' + esc(n) + '</span>';
+    }).join(', ');
+  }
+
+  function renderSondeCards() {
     var now = Date.now();
     var list = [];
     Object.keys(sondes).forEach(function (id) {
       var e = sondes[id];
-      var age = Math.floor((now - e.lastSeen) / 1000);
-      if (age > 900) {            /* 15 minutes silent: drop it from the map */
-        map.removeLayer(e.marker);
-        map.removeLayer(e.track);
-        delete sondes[id];
-        return;
+      var ageSec = Math.floor((now - e.lastSeen) / 1000);
+      if (ageSec * 1000 > SONDE_RETENTION_MS) {
+        map.removeLayer(e.marker); map.removeLayer(e.track); delete sondes[id]; return;
       }
-      list.push({ id: id, d: e.data, age: age, source: e.source, tuned: !!e.data.tuned });
+      list.push({ id: id, d: e.data, age: ageSec, source: e.source });
     });
     list.sort(function (a, b) { return a.id.localeCompare(b.id); });
 
-    $('#owxlive-count').text(list.length);
-    var body = $('#owxlive-body');
+    var container = $('#sondesList');
     if (!list.length) {
-      body.html('<div style="text-align:center;color:#888;font-size:11px;margin-top:5px;">No active sondes</div>');
+      container.html('<div class="no-sondes"><i class="fa fa-search"></i><p>No active radiosondes received</p><small>Waiting for TTGO data&hellip;</small></div>');
       return;
     }
-    var html = '<table><thead><tr><th>ID</th><th>Freq</th><th>Type</th><th>Alt</th><th>RSSI</th><th>Last</th></tr></thead><tbody>';
-    list.slice(0, 20).forEach(function (s) {
-      var cls = s.age > 60 ? 'owx-time-stale' : (s.age > 30 ? 'owx-time-warn' : 'owx-time-fresh');
-      html += '<tr' + (s.tuned ? ' class="tuned"' : '') + ' onclick="owxZoomToSonde(\'' + esc(s.id) + '\')">' +
-        '<td><span class="owx-sonde-id">' + esc(s.id) + '</span></td>' +
-        '<td style="color:#fff;">' + (s.d.freq != null ? Number(s.d.freq).toFixed(3) : '-') + '</td>' +
-        '<td style="color:orange;">' + esc(s.d.type || '-') + '</td>' +
-        '<td style="color:#cfc;">' + (s.d.alt != null ? Number(s.d.alt).toFixed(0) : '-') + '</td>' +
-        '<td class="owx-rssi">' + (s.d.rssi != null ? (s.d.rssi / 2).toFixed(0) : '-') + '</td>' +
-        '<td class="' + cls + '">' + s.age + 's</td></tr>';
+    container.html(list.map(function (s) {
+      var d = s.d;
+      var typeFull = d.type || '-';
+      var color = sondeTypeColor(typeFull);
+      var freq = d.freq != null ? Number(d.freq).toFixed(3) + ' MHz' : 'N/A';
+      var climbIcon = d.climb == null ? 'fa-arrows-v' : (Number(d.climb) >= 0 ? 'fa-arrow-up' : 'fa-arrow-down');
+      var climb = d.climb != null ? Number(d.climb).toFixed(1) + ' m/s' : 'N/A';
+      var speed = d.speed != null ? Number(d.speed).toFixed(1) + ' km/h' : 'N/A';
+      var alt = d.alt != null ? Math.round(Number(d.alt)) + ' m' : 'N/A';
+      var frame = d.frame != null ? '#' + d.frame : '&ndash;';
+      var activeClass = s.age < 120 ? ' active-decode' : '';
+      return '<div class="sonde-card' + activeClass + '" onclick="focusSonde(\'' + esc(s.id) + '\')">' +
+        '<div class="sonde-header">' +
+          '<div><span class="sonde-serial">' + esc(s.id) + '</span><span class="sonde-meta">' + fmtLocalTs(d.time) + '</span></div>' +
+          '<span class="sonde-type" style="background:' + color + '">' + esc(typeFull) + '</span>' +
+        '</div>' +
+        '<div class="sonde-data">' +
+          '<div class="data-item"><i class="fa fa-rss"></i><span class="data-value">' + freq + '</span></div>' +
+          '<div class="data-item"><i class="fa ' + climbIcon + '"></i><span class="data-value">' + climb + '</span></div>' +
+          '<div class="data-item"><i class="fa fa-tachometer"></i><span class="data-value">' + speed + '</span></div>' +
+          '<div class="data-item"><i class="fa fa-map-marker"></i><span class="data-value">' + alt + '</span></div>' +
+          '<div class="data-item"><i class="fa fa-hashtag"></i><span class="data-value">' + frame + '</span></div>' +
+          '<div class="data-item"><i class="fa fa-clock-o"></i><span class="data-value">' + s.age + 's</span></div>' +
+        '</div>' +
+        '<div class="sonde-gateways">' + sondeGatewaysHtml(s.id, s.source) + '</div>' +
+      '</div>';
+    }).join(''));
+  }
+
+  function activeSondeIds() {
+    var now = Date.now();
+    return Object.keys(sondes).filter(function (id) { return now - sondes[id].lastSeen < SONDE_ACTIVE_MS; });
+  }
+
+  function renderSystemStats() {
+    var ids = activeSondeIds();
+    $('#stat-active-sondes').text(ids.length);
+    $('#stat-total-frames').text(fmtNum(lastRxInfo.frames));
+    var freqs = {};
+    ids.forEach(function (id) {
+      var f = sondes[id].data.freq;
+      if (f != null) freqs[Number(f).toFixed(3)] = true;
     });
-    body.html(html + '</tbody></table>');
+    var list = Object.keys(freqs).sort();
+    $('#stat-frequencies').html(list.length ? list.map(function (f) { return f + ' MHz'; }).join('<br>') : '&ndash;');
+    var now = Date.now();
+    $('#stat-gateways').text(Object.keys(gwRegistry).filter(function (n) { return now - gwRegistry[n].lastMs < GW_ACTIVE_MS; }).length);
+  }
+
+  function renderHealth() {
+    var now = Date.now();
+    $('#health-rx').text(rxOnline ? 'Connected' : 'Offline')
+      .css('color', rxOnline ? '#28a745' : '#dc3545');
+    $('#dot-rx').attr('class', 'status-indicator ' + (rxOnline ? 'status-healthy' : 'status-error'));
+
+    var activeGw = Object.keys(gwRegistry).filter(function (n) { return now - gwRegistry[n].lastMs < GW_ACTIVE_MS; }).length;
+    $('#health-gateways').text(activeGw);
+    $('#dot-gateways').attr('class', 'status-indicator ' + (activeGw > 0 ? 'status-healthy' : 'status-error'));
+    $('#health-sondes').text(activeSondeIds().length);
+
+    if (!lastFrameMs) {
+      $('#health-lastframe').text('Never');
+      $('#dot-lastframe').attr('class', 'status-indicator status-error');
+    } else {
+      var age = Math.floor((now - lastFrameMs) / 1000);
+      $('#health-lastframe').text(age <= 1 ? 'just now' : age + 's ago');
+      $('#dot-lastframe').attr('class', 'status-indicator ' + (age < 60 ? 'status-healthy' : (age < 180 ? 'status-warning' : 'status-error')));
+    }
+  }
+
+  function renderGwDevices() {
+    var now = Date.now();
+    var names = Object.keys(gwRegistry).sort();
+    var tb = $('#gwDevicesBody');
+    if (!names.length) {
+      tb.html('<tr><td colspan="6" style="padding:15px;text-align:center;color:#adb5bd;">No gateways yet&hellip;</td></tr>');
+      return;
+    }
+    tb.html(names.map(function (n) {
+      var g = gwRegistry[n];
+      var ageMs = now - g.lastMs;
+      var dotClass = ageMs < 60000 ? 'status-healthy' : (ageMs < GW_ACTIVE_MS ? 'status-warning' : 'status-error');
+      var statusTxt = ageMs < 60000 ? 'Online' : (ageMs < GW_ACTIVE_MS ? 'Idle' : 'Offline');
+      var ageTxt = ageMs < 2000 ? '0s' : Math.floor(ageMs / 1000) + 's';
+      var sondeCount = gwActiveSondeCount(g);
+      var rowClass = sondeCount > 0 && ageMs < 60000 ? ' class="gw-decoding"' : '';
+      return '<tr' + rowClass + '>' +
+        '<td style="text-align:center;"><span class="status-indicator ' + dotClass + '"></span></td>' +
+        '<td><span class="gw-dev-name">' + esc(n) + '</span></td>' +
+        '<td>' + sondeCount + '</td>' +
+        '<td class="mono">' + fmtNum(g.frames) + '</td>' +
+        '<td>' + statusTxt + '</td>' +
+        '<td class="mono">' + ageTxt + '</td></tr>';
+    }).join(''));
   }
 
   function renderScanTable(sondeList) {
@@ -315,19 +517,21 @@
     });
   }
 
-  function renderReceiver(j) {
+  function renderReceiverModal(j) {
     var rx = j.rx || {};
-    $('#rx-state').removeClass('label-default label-danger').addClass('label-success').text('online');
+    $('#rx-state').removeClass('label-default label-danger label-success').addClass('label-success').text('online');
+    $('#rx-call').text(rx.call || '-');
     $('#rx-fw').text((rx.name || '-') + ' ' + (rx.version || ''));
     $('#rx-fs').text(rx.fs || '-');
+    $('#rx-board').text(rx.board || '-');
     $('#rx-uptime').text(rx.uptime != null ? fmtDuration(rx.uptime) : '-');
     $('#rx-heap').text(rx.heap != null ? (rx.heap / 1024).toFixed(1) + ' kB' : '-');
     $('#rx-ip').text((rx.ip || '-') + (rx.ap ? ' (AP)' : ''));
     $('#rx-wifirssi').text(rx.wifirssi != null ? rx.wifirssi + ' dBm' : '-');
     $('#rx-eph').text(rx.eph || '-');
     $('#about-fw-en,#about-fw-de').text((rx.name || '-') + ' ' + (rx.version || '') + ' / ' + (rx.fs || ''));
-    $('#about-ip-en,#about-ip-de').text(rx.ip || '-');
-    if (rx.version) { $('#nav-version').text('DL2MF – ' + rx.version); }
+    $('#about-ip-en,#about-ip-de').text((rx.call || '') + ' ' + (rx.ip || '-'));
+    if (rx.version) { $('#nav-version').text((rx.call || 'DL2MF') + ' – ' + rx.version); }
 
     var cur = j.sonde || {};
     $('#cur-ch').text(rx.current != null ? rx.current + 1 : '-');
@@ -351,25 +555,10 @@
       if (cur.lat != null) {
         $('#gps-dist').text(fmtDist(haversine(g.lat, g.lon, cur.lat, cur.lon)));
         $('#gps-bear').text(Math.round(bearing(g.lat, g.lon, cur.lat, cur.lon)) + '°');
-      } else {
-        $('#gps-dist,#gps-bear').text('-');
-      }
+      } else { $('#gps-dist,#gps-bear').text('-'); }
     } else {
       $('#gps-src').text('none');
       $('#gps-lat,#gps-lon,#gps-alt,#gps-sat,#gps-hdop,#gps-dist,#gps-bear').text('-');
-    }
-  }
-
-  function updateRxMarker(g) {
-    if (!g || g.lat == null) return;
-    lastRx = [Number(g.lat), Number(g.lon)];
-    var html = '<div class="std-popup"><div class="popup-hdr"><strong>Receiver</strong></div>' +
-      fmtLatLon(g.lat, g.lon) + (g.alt != null ? '<br>Alt=' + g.alt + ' m' : '') +
-      (g.sat ? '<br>Satellites: ' + g.sat : '') + '</div>';
-    if (rxMarker) {
-      rxMarker.setLatLng(lastRx).setPopupContent(html);
-    } else {
-      rxMarker = L.marker(lastRx, { icon: rxIcon }).addTo(map).bindPopup(html, { closeButton: false });
     }
   }
 
@@ -393,46 +582,64 @@
 
   /* -------------------------------------------------------- device polling */
 
-  var failCount = 0, firstFix = true;
+  var failCount = 0, firstFix = true, lastFrameCount = null;
 
   function poll() {
     $.ajax({ url: 'live.json', dataType: 'json', cache: false, timeout: 4000 })
       .done(function (j) {
         failCount = 0;
+        rxOnline = true;
         wifiBlink();
         setBadge('TTGO connected', 'label-success');
-        renderReceiver(j);
-        updateRxMarker(j.gps);
+        lastRxInfo = j.rx || {};
+
+        if (lastRxInfo.frames != null && lastRxInfo.frames !== lastFrameCount) {
+          if (lastFrameCount !== null) lastFrameMs = Date.now();
+          lastFrameCount = lastRxInfo.frames;
+        }
+
+        renderReceiverModal(j);
+        if (j.gps && j.gps.lat != null) { updateGatewayMarker(j.gps); }
         renderScanTable(j.sondes);
 
         var list = j.sondes || [];
+        var gwName = lastRxInfo.call || 'TTGO';
+        var g = touchGateway(gwName, { source: 'ttgo', frames: lastRxInfo.frames });
         list.forEach(function (s) {
           if (!s.id || s.lat == null) return;
           if (s.freq != null) { s.freq = Number(s.freq); }
           upsertSonde(s.id, s, 'ttgo');
+          if (g) g.sondes[s.id] = Date.now();
         });
-        /* fall back to the single tuned sonde when the firmware is older */
         if (!list.length && j.sonde && j.sonde.id && j.sonde.lat != null) {
-          var d = j.sonde;
-          d.tuned = 1;
+          var d = j.sonde; d.tuned = 1;
           upsertSonde(d.id, d, 'ttgo');
+          if (g) g.sondes[d.id] = Date.now();
         }
-        if (firstFix && lastRx) {
-          map.setView(lastRx, 9);
-          homeView = lastRx;
-          firstFix = false;
-        }
-        renderLivePanel();
+        if (firstFix && lastRx) { map.setView(lastRx, 9); homeView = lastRx; firstFix = false; }
+        refreshSidebar();
       })
       .fail(function () {
         if (++failCount > 2) {
+          rxOnline = false;
           setBadge('TTGO unreachable', 'label-danger');
           $('#rx-state').removeClass('label-success').addClass('label-danger').text('offline');
+          renderHealth();
         }
       });
   }
+
+  function refreshSidebar() {
+    renderSondeCards();
+    renderSystemStats();
+    renderHealth();
+    renderGwDevices();
+    var name = lastRxInfo.call || 'TTGO';
+    if (gatewayMarkers[name]) gatewayMarkers[name].setPopupContent(gatewayPopupHtml(name));
+  }
+
   setInterval(poll, 1000);
-  setInterval(renderLivePanel, 1000);
+  setInterval(refreshSidebar, 1000);
   poll();
 
   /* ------------------------------------------------------------ MQTT (opt) */
@@ -449,13 +656,20 @@
     return d;
   }
 
+  function setMqttHealth(text, cls) {
+    $('#health-mqtt-row').show();
+    $('#health-mqtt').text(text).css('color', cls === 'status-healthy' ? '#28a745' : (cls === 'status-warning' ? '#ffc107' : '#dc3545'));
+    $('#dot-mqtt').attr('class', 'status-indicator ' + cls);
+  }
+
   function startMqtt() {
     if (!opts.mqtt || !opts.mqttUrl) return;
+    setMqttHealth('Connecting', 'status-warning');
     if (typeof mqtt === 'undefined') {
       var sc = document.createElement('script');
       sc.src = 'https://unpkg.com/mqtt/dist/mqtt.min.js';
       sc.onload = startMqtt;
-      sc.onerror = function () { setBadge('MQTT library blocked', 'label-warning'); };
+      sc.onerror = function () { setMqttHealth('Library blocked', 'status-error'); };
       document.head.appendChild(sc);
       return;
     }
@@ -465,28 +679,33 @@
         clientId: 'owxttgo_' + Math.random().toString(16).substr(2, 8), clean: true, keepalive: 60
       });
       mqttClient.on('connect', function () {
+        setMqttHealth('Connected', 'status-healthy');
         opts.mqttTopics.split(',').forEach(function (t) {
           t = t.trim();
           if (t) mqttClient.subscribe(t);
         });
       });
+      mqttClient.on('reconnect', function () { setMqttHealth('Reconnecting', 'status-warning'); });
+      mqttClient.on('close', function () { setMqttHealth('Disconnected', 'status-error'); });
+      mqttClient.on('error', function () { setMqttHealth('Error', 'status-error'); });
       mqttClient.on('message', function (topic, msg) {
         wifiBlink();
         var d;
         try { d = JSON.parse(msg.toString()); } catch (e) { return; }
         d = normalizePayload(d);
         if (!d.id || d.lat == null) return;
+        touchGateway(d.gw || d.user || 'remote', { source: 'mqtt', sondeId: d.id });
         if (sondes[d.id] && sondes[d.id].source === 'ttgo') return;  /* local data wins */
         upsertSonde(d.id, d, 'mqtt');
       });
-      mqttClient.on('error', function () { /* keep the local map running */ });
-    } catch (e) { /* keep the local map running */ }
+    } catch (e) { setMqttHealth('Error', 'status-error'); }
   }
   function stopMqtt() {
     if (mqttClient) {
       try { mqttClient.end(true); } catch (e) {}
       mqttClient = null;
     }
+    $('#health-mqtt-row').hide();
   }
 
   /* ------------------------------------------------------------- settings */

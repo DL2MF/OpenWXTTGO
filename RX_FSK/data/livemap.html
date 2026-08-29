@@ -27,22 +27,62 @@ html,body{height:100%;margin:0;overflow:hidden;}
 .about-btn-orange{color:#ffcc88;border-color:#ffcc88;}
 .about-btn-orange:hover,.about-btn-orange:focus{color:#2b1a00;background-color:#ffcc88;border-color:#ffcc88;}
 .navbar-text-owx{color:rgba(255,255,255,0.45);margin-left:40px;font-size:0.85rem;}
-#map{position:fixed;top:64px;left:0;right:0;bottom:0;width:100%;z-index:1;}
-.owx-status-badge{position:absolute;top:78px;right:12px;z-index:500;}
-.owx-panel{position:absolute;top:118px;right:12px;z-index:500;min-width:280px;max-width:380px;max-height:calc(100% - 190px);overflow-y:auto;background:rgba(0,0,0,0.85);color:#00ff88;border-radius:8px;padding:8px 12px;box-shadow:0 3px 10px rgba(0,0,0,.5);border:2px solid rgba(139,69,19,0.8);font-family:monospace;font-size:12px;font-weight:bold;}
-.owx-panel .small{color:#aaa;}
-.owx-panel table{width:100%;margin-top:5px;border-collapse:collapse;}
-.owx-panel th{text-align:left;padding:3px 5px;border-bottom:1px solid rgba(0,0,0,0.85);font-size:11px;color:#00ffaa;background:rgba(139,69,19,0.4);}
-.owx-panel td{padding:2px 5px;font-size:11px;border-bottom:1px solid rgba(139,69,19,0.2);}
-.owx-panel tr:hover{cursor:pointer;}
-.owx-panel tr:hover td{background:rgba(139,69,19,0.3);}
-.owx-panel tr.tuned td{background:rgba(139,69,19,0.22);}
-.owx-sonde-id{color:#00ff88;text-decoration:none;font-weight:bold;}
-.owx-sonde-id:hover{color:#00ffff;text-decoration:underline;}
-.owx-time-fresh{color:#00ff00;}
-.owx-time-warn{color:orange;}
-.owx-time-stale{color:red;}
-.owx-rssi{color:#fff;}
+
+/* ---- OpenWXSDR-style layout: map + right sidebar ---- */
+.content-wrap{position:fixed;top:64px;left:0;right:0;bottom:0;display:flex;overflow:hidden;}
+.map-pane{position:relative;flex:1;height:100%;min-width:0;}
+#map{position:absolute;inset:0;height:100%;width:100%;z-index:1;}
+.owx-sidebar{width:400px;flex:0 0 400px;height:100%;overflow-y:auto;background:#fff;border-left:1px solid #dee2e6;box-shadow:-2px 0 8px rgba(0,0,0,0.05);color:#212529;}
+.section-header{background:#f8f9fa;padding:12px 20px;border-bottom:1px solid #dee2e6;border-top:1px solid #dee2e6;font-weight:600;font-size:14px;text-transform:uppercase;letter-spacing:0.5px;color:#495057;display:flex;align-items:center;justify-content:space-between;}
+.section-header i{color:#3f84dd;margin-right:6px;}
+/* stat cards */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px;padding:20px;}
+.stat-card{text-align:center;padding:15px;background:#f8f9fa;border-radius:8px;border:1px solid #e9ecef;}
+.stat-value{font-size:32px;font-weight:700;color:#3f84dd;line-height:1;}
+.stat-value.small-font{font-size:15px;line-height:1.3;word-break:break-word;}
+.stat-label{font-size:12px;color:#6c757d;text-transform:uppercase;letter-spacing:0.5px;margin-top:8px;}
+/* sonde cards */
+.sonde-list{padding:10px 20px 20px;}
+.sonde-card{background:#fff;border:1px solid #dee2e6;border-radius:8px;padding:15px;margin-bottom:10px;cursor:pointer;transition:all 0.2s ease;}
+.sonde-card.active-decode{background:#d4edda;border-color:#c3e6cb;}
+.sonde-card:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,0.1);border-color:#3f84dd;}
+.sonde-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.sonde-serial{font-weight:600;font-size:16px;color:#212529;}
+.sonde-meta{font-size:0.72em;color:#999;white-space:nowrap;margin-left:4px;}
+.sonde-type{display:inline-block;padding:4px 12px;border-radius:12px;font-size:12px;font-weight:600;color:#fff;}
+.sonde-data{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px 8px;font-size:13px;}
+.data-item{color:#6c757d;}
+.data-item i{color:#3f84dd;margin-right:3px;}
+.data-value{font-weight:600;color:#212529;}
+.sonde-gateways{margin-top:12px;padding-top:10px;border-top:1px solid #f1f3f5;font-size:12px;color:#6c757d;white-space:normal;}
+.sonde-gateways i{color:#3f84dd;margin-right:4px;}
+.sonde-gateways .gw-name{font-weight:600;color:#0d8a72;}
+.no-sondes{text-align:center;padding:40px 20px;color:#6c757d;}
+.no-sondes i{font-size:48px;margin-bottom:15px;opacity:0.3;display:block;}
+/* health */
+.health-status{padding:15px 20px;}
+.health-item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f1f3f5;}
+.health-item:last-child{border-bottom:none;}
+.health-label{font-size:13px;color:#495057;display:flex;align-items:center;gap:8px;}
+.health-value{font-size:13px;font-weight:600;}
+.status-indicator{width:8px;height:8px;border-radius:50%;display:inline-block;background:#adb5bd;}
+.status-healthy{background:#28a745;}
+.status-warning{background:#ffc107;}
+.status-error{background:#dc3545;}
+/* SDR gateway table */
+.gw-devices{overflow-x:auto;padding-bottom:20px;}
+.gw-devices table{width:100%;border-collapse:collapse;font-size:12px;}
+.gw-devices th{padding:8px;text-align:left;border-bottom:1px solid #dee2e6;color:#6c757d;font-weight:600;background:#f8f9fa;}
+.gw-devices td{padding:8px;border-bottom:1px solid #f1f3f5;}
+.gw-devices tr.gw-decoding{background:#eafaf1;}
+.gw-devices .gw-dev-name{font-weight:700;color:#212529;}
+.gw-devices .mono{font-family:monospace;}
+@media (max-width:992px){
+  .content-wrap{flex-direction:column;overflow-y:auto;}
+  .map-pane{flex:0 0 55vh;height:55vh;width:100%;}
+  .owx-sidebar{width:100%;flex:1 1 auto;height:auto;border-left:none;border-top:1px solid #dee2e6;}
+}
+.owx-status-badge{position:absolute;top:14px;right:14px;z-index:1200;}
 .modal-body .panel{margin-bottom:15px;}
 #map .leaflet-top,#map .leaflet-bottom{z-index:1200;}
 #map .leaflet-top.leaflet-left{top:10px;left:12px;}
@@ -63,11 +103,25 @@ html,body{height:100%;margin:0;overflow:hidden;}
 .leaflet-popup-content{margin:10px 14px;}
 .leaflet-popup-content-wrapper{border-radius:6px;}
 .lang-btn.active{background:#555;color:#fff;border-color:#555;}
-.owx-nomap{position:fixed;top:64px;left:0;right:0;bottom:0;background:#222;color:#F0F0F0;padding:40px;text-align:center;font-family:Arial;z-index:2000;}
-.owx-nomap a{color:#4DA6FF;}
+/* ---- gateway popup, OpenWXSDR 1.0.62 style ---- */
+.gw-popup{font-size:13px;line-height:1.6;color:#212529;min-width:270px;}
+.gw-popup .gw-hdr{font-size:14px;font-weight:600;margin-bottom:6px;}
+.gw-popup .gw-hdr i{color:#3f84dd;margin-right:6px;}
+.gw-popup .gw-key{color:#495057;}
+.gw-popup b{color:#212529;}
+.gw-popup .gw-online{color:#28a745;font-weight:600;}
+.gw-popup .gw-offline{color:#dc3545;font-weight:600;}
+.gw-popup hr{margin:10px 0 8px;border-top:1px solid #e9ecef;}
+.gw-popup .gw-sub{font-weight:600;color:#495057;margin-bottom:4px;}
+.gw-popup .gw-sub i{color:#6c757d;margin-right:6px;}
+.gw-popup .gw-rx-id{color:#3f84dd;font-weight:600;}
+.gw-popup .gw-rx-line{color:#6c757d;font-size:12px;}
+.gw-popup .gw-none{color:#adb5bd;font-size:12px;}
 .kv{width:100%;font-size:12px;}
 .kv td{padding:2px 6px;border-bottom:1px solid #eee;}
 .kv td:first-child{color:#666;width:45%;}
+.owx-nomap{position:fixed;top:64px;left:0;right:0;bottom:0;background:#222;color:#F0F0F0;padding:40px;text-align:center;font-family:Arial;z-index:2000;}
+.owx-nomap a{color:#4DA6FF;}
 </style>
 </head>
 <body>
@@ -89,12 +143,71 @@ html,body{height:100%;margin:0;overflow:hidden;}
   </div>
 </nav>
 
-<div id="map"></div>
-<div class="label label-danger owx-status-badge" id="owx-badge">Connecting</div>
+<div class="content-wrap">
+  <div class="map-pane">
+    <div id="map"></div>
+    <div class="label label-danger owx-status-badge" id="owx-badge">Connecting</div>
+  </div>
 
-<div class="owx-panel">
-  <div><i class="fa fa-signal"></i> Live sondes (<span id="owxlive-count">0</span>)</div>
-  <div id="owxlive-body"><div style="text-align:center;color:#888;font-size:11px;margin-top:5px;">No active sondes</div></div>
+  <div class="owx-sidebar">
+    <!-- System Statistics -->
+    <div class="section-header"><span><i class="fa fa-line-chart"></i> System Statistics</span></div>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value" id="stat-active-sondes">0</div>
+        <div class="stat-label">Active Sondes</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-total-frames">0</div>
+        <div class="stat-label">Frames (session)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value small-font" id="stat-frequencies">&ndash;</div>
+        <div class="stat-label">Frequencies</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-gateways">0</div>
+        <div class="stat-label">Gateways</div>
+      </div>
+    </div>
+    <!-- Active Radiosondes -->
+    <div class="section-header"><span><i class="fa fa-rss"></i> Active Radiosondes</span></div>
+    <div class="sonde-list" id="sondesList"><div class="no-sondes"><i class="fa fa-search"></i><p>No active radiosondes received</p><small>Waiting for TTGO data&hellip;</small></div></div>
+    <!-- System Health -->
+    <div class="section-header"><span><i class="fa fa-heartbeat"></i> System Health</span></div>
+    <div class="health-status">
+      <div class="health-item">
+        <span class="health-label"><span class="status-indicator" id="dot-rx"></span> TTGO Receiver</span>
+        <span class="health-value" id="health-rx">Connecting</span>
+      </div>
+      <div class="health-item" id="health-mqtt-row" style="display:none;">
+        <span class="health-label"><span class="status-indicator" id="dot-mqtt"></span> MQTT Broker</span>
+        <span class="health-value" id="health-mqtt">Disabled</span>
+      </div>
+      <div class="health-item">
+        <span class="health-label"><span class="status-indicator" id="dot-gateways"></span> Active Gateways</span>
+        <span class="health-value" id="health-gateways">0</span>
+      </div>
+      <div class="health-item">
+        <span class="health-label"><i class="fa fa-rss" style="color:#3f84dd;"></i> Active Sondes</span>
+        <span class="health-value" id="health-sondes">0</span>
+      </div>
+      <div class="health-item">
+        <span class="health-label"><span class="status-indicator status-error" id="dot-lastframe"></span> Last Frame</span>
+        <span class="health-value" id="health-lastframe">Never</span>
+      </div>
+    </div>
+    <!-- SDR Gateways -->
+    <div class="section-header"><span><i class="fa fa-server"></i> SDR Gateways</span></div>
+    <div class="gw-devices">
+      <table>
+        <thead>
+          <tr><th></th><th>Gateway</th><th>Sondes</th><th>Frames</th><th>Status</th><th>Last</th></tr>
+        </thead>
+        <tbody id="gwDevicesBody"><tr><td colspan="6" style="padding:15px;text-align:center;color:#adb5bd;">No gateways yet&hellip;</td></tr></tbody>
+      </table>
+    </div>
+  </div>
 </div>
 
 <div class="modal fade" id="receiverStatusModal" tabindex="-1" role="dialog">
@@ -106,8 +219,10 @@ html,body{height:100%;margin:0;overflow:hidden;}
           <div class="col-md-4"><div class="panel panel-primary"><div class="panel-heading"><strong>Receiver</strong></div><div class="panel-body">
             <table class="kv">
               <tr><td>State</td><td><span id="rx-state" class="label label-default">Unknown</span></td></tr>
+              <tr><td>Station</td><td><span id="rx-call">-</span></td></tr>
               <tr><td>Firmware</td><td><span id="rx-fw">-</span></td></tr>
               <tr><td>Filesystem</td><td><span id="rx-fs">-</span></td></tr>
+              <tr><td>Board</td><td><span id="rx-board">-</span></td></tr>
               <tr><td>Uptime</td><td><span id="rx-uptime">-</span></td></tr>
               <tr><td>Free heap</td><td><span id="rx-heap">-</span></td></tr>
               <tr><td>IP address</td><td><span id="rx-ip">-</span></td></tr>

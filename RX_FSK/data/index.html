@@ -6,24 +6,28 @@
   <meta charset="UTF-8">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" type="text/css" href="style.css">
+  <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css">
 </head>
-<body>
+<body class="owx-setup">
  <div class="wrapper"><div class="header">
   <!--h2>rdzTTGOSonde Server</h2-->
-<div class="topnav" id="myTopnav">
-	<a href="#qrg" onclick="selTab(event,'QRG')" class="tablinks" id="defaultTab">QRG</a>
-	<a href="#data" onclick="selTab(event,'Data')" class="tablinks">Data</a>
-	<!--a href="#map" onclick="selTab(event,'Map')" class="tablinks">OpenWX</a-->
-	<a href="#map" onclick="selTab(event,'Map')" class="tablinks">%MAP_NAME%</a>	
-	<a href="#live" onclick="document.location.href='livemap.html'" class="tablinks">LiveMap</a>
-	<a href="#ctrl" onclick="selTab(event,'Control')" class="tablinks">Control</a>
-	<a href="#config" onclick="selTab(event,'Config')" class="tablinks">Config</a>
-	<a href="#wifi" onclick="selTab(event,'WiFi')" class="tablinks">WiFi</a>
-	<a href="#about" onclick="selTab(event,'About')" class="tablinks">About</a>
-	<a href="javascript:void(0);" class="icon" onclick="myFunction()">
-		<span class="hamburger"></span>
-	</a>
-</div>
+<nav class="owx-navbar" id="myTopnav">
+	<span class="owx-brand">
+		<span class="openwx-open">Open</span><span class="openwx-wx">WX</span>
+		<span class="openwx-open"><i class="fa fa-microchip"></i> TTGO</span>
+	</span>
+	<div class="navbar-btns">
+		<a href="#qrg" onclick="selTab(event,'QRG')" class="btn-owx menu-btn-green tablinks" id="defaultTab"><i class="fa fa-list"></i> QRG</a>
+		<a href="#data" onclick="selTab(event,'Data')" class="btn-owx btn-owx-info tablinks"><i class="fa fa-table"></i> Data</a>
+		<a href="#map" onclick="selTab(event,'Map')" class="btn-owx btn-owx-info tablinks"><i class="fa fa-globe"></i> %MAP_NAME%</a>
+		<a href="#live" onclick="document.location.href='livemap.html'" class="btn-owx btn-owx-info tablinks"><i class="fa fa-map-marker"></i> LiveMap</a>
+		<a href="#ctrl" onclick="selTab(event,'Control')" class="btn-owx btn-owx-info tablinks"><i class="fa fa-exchange"></i> Control</a>
+		<a href="#config" onclick="selTab(event,'Config')" class="btn-owx btn-owx-info tablinks"><i class="fa fa-cog"></i> Config</a>
+		<a href="#wifi" onclick="selTab(event,'WiFi')" class="btn-owx btn-owx-info tablinks"><i class="fa fa-wifi"></i> WiFi</a>
+		<a href="#about" onclick="selTab(event,'About')" class="btn-owx about-btn-orange tablinks"><i class="fa fa-info-circle"></i> About</a>
+		<span class="navbar-text-owx">%VERSION_ID%</span>
+	</div>
+</nav>
 </div>
 
 <div id="QRG" class="tabcontent" data-src="qrg.html">
@@ -105,17 +109,6 @@ function selTab(evt, id) {
 		var iframe = act.getElementsByTagName("iframe")[0];
 		iframe.setAttribute("src", link);
 	}
-	var x = document.getElementById("myTopnav");
-    x.className = "topnav";
-}
-/* Toggle between adding and removing the "responsive" class to topnav when the user clicks on the icon */
-function myFunction() {
-  var x = document.getElementById("myTopnav");
-  if (x.className === "topnav") {
-    x.className += " responsive";
-  } else {
-    x.className = "topnav";
-  }
 }
 document.getElementById("defaultTab").click();
 </script>

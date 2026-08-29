@@ -116,6 +116,9 @@ unsigned long time_last_update = 0;
 
 boolean forceReloadScreenConfig = false;
 
+// Frames decoded successfully since boot (reported in live.json)
+unsigned long totalFrames = 0;
+
 
 
 static int lastDisplay = 1;
@@ -688,6 +691,7 @@ void loopDecoder() {
 
   // network active => forward the decoded frame
   SondeInfo *s = &sonde.sondeList[rxtask.receiveSonde];
+  if ((res & 0xff) == 0) totalFrames++;
   if ((res & 0xff) == 0 && connected) {
 #if FEATURE_SONDEHUB
     if (sonde.config.sondehub.active) {

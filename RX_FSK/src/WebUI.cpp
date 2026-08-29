@@ -28,6 +28,7 @@
 AsyncWebServer server(80);
 
 /* defined in RX_FSK.ino */
+extern unsigned long totalFrames;
 extern boolean forceReloadScreenConfig;
 extern int currentDisplay;
 extern void setCurrentDisplay(int value);
@@ -338,11 +339,7 @@ const char *createSondeHubMap() {
   strcpy(ptr, HTMLHEAD); strcat(ptr, "</head>");
   HTMLBODY(ptr, "map.html");
 #if FEATURE_OPENWX
-  if ((*s->d.ser == 0) && ( !isnan(sonde.config.rxlat))) {
-    sprintf(ptr + strlen(ptr), "<iframe src=\"https://v2.openwx.de/start.php\" style=\"border:0px solid #00A3D3;border-radius:0px;height:100vh\"></iframe>");
-  } else {
-    sprintf(ptr + strlen(ptr), "<iframe src=\"https://v2.openwx.de/start.php?mode=mobile\" style=\"border:0px solid #00A3D3;border-radius:0px;height:100vh\"></iframe>");
-  }
+  sprintf(ptr + strlen(ptr), "<iframe src=\"http://mqtt.openwx.de\" style=\"border:0px solid #00A3D3;border-radius:0px;height:100vh\"></iframe>");
 #else
   if (!sonde.config.sondehub.active) {
     strcat(ptr, "<div class=\"warning\">NOTE: SondeHub uploading is not enabled, detected sonde will not be visable on map</div>");
@@ -486,12 +483,29 @@ const char *createLiveJson() {
 
   }
 
-  /* Receiver status, used by the livemap sidebar */
-  sprintf(ptr + strlen(ptr), ", \"rx\": {\"name\": \"%s\", \"version\": \"%s\", \"fs\": \"%c%d\", \"uptime\": %lu, \"heap\": %u, \"ip\": \"%s\", \"ap\": %d, \"wifirssi\": %d, \"nsonde\": %d, \"current\": %d, \"eph\": \"%s\"}",
-          version_name, version_id, SPIFFS_MAJOR + 'A' - 1, SPIFFS_MINOR,
-          (unsigned long)(millis() / 1000), (unsigned)ESP.getFreeHeap(),
-          sonde.ipaddr.c_str(), sonde.isAP ? 1 : 0, (int)WiFi.RSSI(),
-          sonde.config.maxsonde, sonde.currentSonde, ephtxt[ephstate]);
+  /* Receiver status, used by the livemap sidebar and the gateway popup */
+  {
+    /* Station name: MQTT id if configured, else the mDNS name */
+    const char *call = sonde.config.mqtt.id;
+    if (*call == 0 || strcmp(call, "NOCALL") == 0) call = sonde.config.mdnsname;
+    /* Board description from the startup GPIO fingerprint */
+    const char *board = "Unknown board";
+    for (int i = 0; fingerprintValue[i] != -1; i++) {
+      if (fingerprintValue[i] == sonde.fingerprint) { board = fingerprintText[i]; break; }
+    }
+    const char *antenna = "";
+#if FEATURE_OPENWX
+    antenna = sonde.config.openwx.antenna;
+#elif FEATURE_SONDEHUB
+    antenna = sonde.config.sondehub.antenna;
+#endif
+    sprintf(ptr + strlen(ptr), ", \"rx\": {\"name\": \"%s\", \"version\": \"%s\", \"fs\": \"%c%d\", \"call\": \"%s\", \"board\": \"%s\", \"antenna\": \"%s\", \"radio\": \"SX1276/78 FSK\", \"uptime\": %lu, \"heap\": %u, \"ip\": \"%s\", \"ap\": %d, \"wifirssi\": %d, \"nsonde\": %d, \"current\": %d, \"frames\": %lu, \"eph\": \"%s\"}",
+            version_name, version_id, SPIFFS_MAJOR + 'A' - 1, SPIFFS_MINOR,
+            call, board, antenna,
+            (unsigned long)(millis() / 1000), (unsigned)ESP.getFreeHeap(),
+            sonde.ipaddr.c_str(), sonde.isAP ? 1 : 0, (int)WiFi.RSSI(),
+            sonde.config.maxsonde, sonde.currentSonde, totalFrames, ephtxt[ephstate]);
+  }
 
   /* Full scan list, so the map can show every channel and not just the tuned one */
   strcat(ptr, ", \"sondes\": [");
