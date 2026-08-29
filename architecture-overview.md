@@ -77,15 +77,13 @@ RX_FSK/
     GPSTask.cpp/.h     180   MicroNMEA GPS background task, u-blox setup
     InputKeys.cpp/.h   280   buttons, capacitive touch, LED, ISR-safe my_millis()
     -- network --
-    WebIf.cpp/.h      1288   async HTTP server, config UI, live JSON/KML/GPX,
+    WebUI.cpp/.h      1330   async HTTP server, config UI, live JSON/KML/GPX,
                              SPIFFS editor, config_list[], channel/WiFi/config tables
     WifiMgr.cpp/.h     443   WiFi scan/connect/AP, background state machine
     OTAUpdate.cpp/.h   268   HTTP firmware + filesystem update
-    aprs.cpp/.h        446   APRS frames, AX.25 raw + KISS framing, station beacon
     mqtt.cpp/.h        277   MQTT publisher (data, uptime, AWTRIX notify)
     FEATURE_API.*      365   OpenWX telemetry upload + frequency import
     FEATURE_SONDEHUB.* 539   SondeHub v2 upload (compiled out in this build)
-    Chasemapper.cpp/.h  45   Chasemapper UDP (compiled out in this build)
     ShFreqImport.cpp/.h 274  streaming JSON parser for the frequency-import reply
     -- small shared headers --
     MainState.h              MainState enum + enterMode()
@@ -122,7 +120,6 @@ Helper scripts in `scripts/`: `esptool.py`, `makeimage.py`, `makefsupdate.py`, `
 | Flag | Value | Effect |
 |---|---|---|
 | `FEATURE_SONDEHUB` | 0 | SondeHub v2 uplink compiled out |
-| `FEATURE_CHASEMAPPER` | 0 | Chasemapper UDP compiled out |
 | `FEATURE_OPENWX` | 1 | OpenWX branding, map links, `openwx.*` config block |
 | `FEATURE_MQTT` | 1 | MQTT client |
 | `FEATURE_API` | 1 | OpenWX upload API + frequency import |
@@ -377,15 +374,15 @@ forced ≥5 min, `fimaxdist` capped at 199 km, with several magic sentinel value
   in C into one shared static buffer `char message[10240*4 - 2048]` — the code comments that overflow
   is *not* checked.
 * **mDNS** under `config.mdnsname` (default `rdzsonde`).
+* **LiveMap** at `/livemap.html`: Leaflet map fed by `/live.json` (1 s polling), with an
+  optional MQTT-over-WebSocket feed for sondes received elsewhere. `/live.json` carries the
+  tuned channel (`sonde`), the receiver position (`gps`), device status (`rx`) and every active
+  channel (`sondes`).
 * **NTP** against `pool.ntp.org`, UTC, no DST offset.
-* **KISS TNC server** on TCP 14580 (`tncserver`) for APRSdroid.
 * **rdz JSON server** on TCP 14570 (`rdzserver`) for the companion Android app; it is bidirectional —
   incoming JSON is fed to `parseGpsJson()` so the phone can supply the receiver's GPS position.
   Both servers are announced via mDNS unconditionally but only `begin()`-ed when
   `config.kisstnc.active` is set — one flag gates two unrelated services.
-* **AXUDP** out via `WiFiUDP udp` to `config.udpfeed` (default port 9002).
-* **APRS-IS** out via `AsyncClient tcpclient` to `config.tcpfeed`, rate-limited by `tcpfeed.highrate`;
-  `aprs_station_update()` beacons the receiver position every 10 min (fixed) or 20 s (chase).
 * **OTA**: `execOTA()` (state `ST_UPDATE`) pulls a `.bin` over plain HTTP from
   `ttgo.dl2mf.de` with prefix `/master/` or `/devel/` and streams it into `Update`.
 
@@ -393,17 +390,13 @@ forced ≥5 min, `fimaxdist` capped at 199 km, with several magic sentinel value
 
 | Path | Guard | Notes |
 |---|---|---|
-| AXUDP | `connected && udpfeed` | `aprs_senddata()` → `aprsstr_mon2raw()` |
-| KISS/TCP | `tncclient.connected()` | `aprsstr_mon2kiss()` |
-| APRS-IS | `config.tcpfeed.active` | rate-limited, reconnects on disconnect |
 | rdz JSON | `rdzclient.connected()` | ~1 KB `snprintf` of the full `SondeData` + GPS |
 | MQTT | `FEATURE_MQTT && mqttEnabled` | topics `<prefix>data` and `<prefix>uptime`, QoS 1, retained |
 | AWTRIX | `FEATURE_AWTRIX` | `<iot_prefix>notify`, throttled to 30 s, only below `iot.info_alt` |
 | OpenWX API | `FEATURE_API && sondeapi.active` | `FEATURE_API.cpp`, chunked HTTP POST state machine |
 | SondeHub v2 | `FEATURE_SONDEHUB` | present but compiled out |
-| Chasemapper | `FEATURE_CHASEMAPPER` | present but compiled out |
 
-Position reporting mode is shared between APRS and the HTTP uplinks:
+Position reporting mode for the HTTP uplinks:
 `SH_LOC_OFF / SH_LOC_FIXED / SH_LOC_CHASE / SH_LOC_AUTO`, where AUTO switches to chase once the GPS fix
 is more than `MIN_LOC_AUTO_DIST` (200 m) from the configured fixed position.
 
@@ -445,7 +438,7 @@ Structural, not stylistic — these are the places where the current shape will 
    `int handlePMUirq()` while the definition returns `void` (links only because C++ name mangling
    ignores the return type).
 6. **Unbounded string building.** All web forms are `sprintf`'d into one ~39 KB buffer (now
-   `MESSAGE_BUFSZ` in `WebIf.cpp`) with an explicit "not checked" comment; several uplink builders
+   `MESSAGE_BUFSZ` in `WebUI.cpp`) with an explicit "not checked" comment; several uplink builders
    use fixed 1 KB stack buffers.
 7. **Single build target.** One PlatformIO environment for six board families that are separated only at
    runtime by a GPIO fingerprint; the fonts-partition path is half-wired (script present, partition CSV
@@ -467,9 +460,13 @@ Structural, not stylistic — these are the places where the current shape will 
 | 2026-08-29 | OTA update -> `src/OTAUpdate`, `MainState` enum -> `src/MainState.h` | build |
 | 2026-08-29 | OpenWX upload API -> `src/FEATURE_API` (file was previously dead), `src/Uplink.h` added | build |
 | 2026-08-29 | SondeHub v2 uplink -> `src/FEATURE_SONDEHUB` (file was previously dead), `src/WifiState.h` added | build, both FEATURE_SONDEHUB settings |
-| 2026-08-29 | web interface -> `src/WebIf`, `src/VersionInfo.h` added | build, both FEATURE_SONDEHUB settings |
+| 2026-08-29 | web interface -> `src/WebIf` (later renamed `WebUI`), `src/VersionInfo.h` added | build, both FEATURE_SONDEHUB settings |
 | 2026-08-29 | WiFi station/AP handling -> `src/WifiMgr` | build, both FEATURE_SONDEHUB settings |
 | 2026-08-29 | APRS station beacon -> `src/aprs` | build |
+| 2026-08-29 | `src/WebIf` renamed to `src/WebUI` | build |
+| 2026-08-29 | Chasemapper support removed | build |
+| 2026-08-29 | all APRS support removed (aprs.*, AXUDP, KISS, APRS-IS, beacon, config keys) | build, both FEATURE_SONDEHUB settings |
+| 2026-08-29 | livemap rebuilt in the OpenWX status-page style; `live.json` extended with `rx` and `sondes` | build, node --check, id cross-check |
 
 Every move was checked line-by-line against the pre-refactor sketch: apart from eight intentional
 linkage changes (`wifi_state` losing `static`, the `networks[]` struct gaining the name
