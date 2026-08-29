@@ -423,3 +423,206 @@ p{
 body.owx-setup { margin: 0; }
 body.owx-setup .wrapper { padding-top: 64px; height: 100vh; box-sizing: border-box; }
 body.owx-setup .tabcontent { text-align: left; }
+
+/* ---------------------------------------------------------------------------
+ * OpenWXSDR corporate identity - used by the generated QRG / Data pages that
+ * run inside the setup iframes, and by dashboard.html.
+ * ------------------------------------------------------------------------ */
+:root {
+  --owx-accent: #667eea;
+  --owx-accent2: #764ba2;
+  --owx-ink: #2d3748;
+  --owx-muted: #718096;
+  --owx-line: #e2e8f0;
+  --owx-soft: #f7fafc;
+}
+body.owx-page {
+  margin: 0;
+  padding: 18px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background-attachment: fixed;
+  min-height: 100vh;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  color: var(--owx-ink);
+  text-align: left;
+}
+.owx-page .owx-card {
+  background: #fff;
+  border-radius: 15px;
+  padding: 22px 25px;
+  margin: 0 auto 20px;
+  max-width: 1100px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+}
+.owx-page .owx-card-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--owx-ink);
+  margin: 0 0 14px;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.owx-page .owx-card-title .owx-sub {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--owx-muted);
+}
+/* data tables */
+.owx-page table.owx-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  font-size: 14px;
+}
+.owx-page table.owx-table th {
+  background: var(--owx-soft);
+  color: var(--owx-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-size: 12px;
+  text-align: left;
+  padding: 10px 12px;
+  border: none;
+  border-bottom: 2px solid var(--owx-line);
+}
+.owx-page table.owx-table td {
+  padding: 8px 12px;
+  border: none;
+  border-bottom: 1px solid #edf2f7;
+  background: #fff;
+  color: var(--owx-ink);
+}
+.owx-page table.owx-table tr:hover td { background: var(--owx-soft); }
+.owx-page table.owx-table input[type=text] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 1px solid var(--owx-line);
+  border-radius: 6px;
+  font-size: 14px;
+  color: var(--owx-ink);
+}
+.owx-page table.owx-table input[type=text]:focus {
+  outline: none;
+  border-color: var(--owx-accent);
+  box-shadow: 0 0 0 3px rgba(102,126,234,0.15);
+}
+.owx-page table.owx-table select {
+  padding: 6px 8px;
+  border: 1px solid var(--owx-line);
+  border-radius: 6px;
+  background: #fff;
+  font-size: 14px;
+  color: var(--owx-ink);
+}
+.owx-page table.owx-table td.owx-ch {
+  color: var(--owx-muted);
+  font-weight: 600;
+  width: 44px;
+  text-align: center;
+}
+.owx-page tr.owx-off td { opacity: 0.55; }
+/* buttons */
+.owx-page .save, .owx-page input.save {
+  background: var(--owx-accent);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 11px 22px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-block;
+  transition: all 0.3s;
+}
+.owx-page .save:hover, .owx-page input.save:hover {
+  background: #5568d3;
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(102,126,234,0.4);
+}
+/* sonde cards on the Data page */
+.owx-page .owx-sonde {
+  background: #fff;
+  border-radius: 15px;
+  padding: 20px 24px;
+  margin: 0 auto 18px;
+  max-width: 1100px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+  border-left: 6px solid var(--owx-accent);
+}
+.owx-page .owx-sonde.owx-idle { border-left-color: #cbd5e0; }
+.owx-page .owx-sonde-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.owx-page .owx-freq { font-size: 22px; font-weight: 700; color: var(--owx-ink); }
+.owx-page .owx-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--owx-accent);
+}
+.owx-page .owx-badge.owx-rs41 { background: #3f84dd; }
+.owx-page .owx-badge.owx-rs92 { background: #4DA6FF; }
+.owx-page .owx-badge.owx-dfm  { background: #4facfe; }
+.owx-page .owx-badge.owx-m10  { background: #43e97b; }
+.owx-page .owx-badge.owx-m20  { background: #38d9a9; }
+.owx-page .owx-badge.owx-mp3h { background: #f6a5c0; }
+.owx-page .owx-badge.owx-none { background: #cbd5e0; color: #4a5568; }
+.owx-page .owx-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px 18px;
+}
+.owx-page .owx-kv { font-size: 14px; }
+.owx-page .owx-kv .k {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--owx-muted);
+}
+.owx-page .owx-kv .v { font-weight: 600; color: var(--owx-ink); word-break: break-word; }
+.owx-page .owx-links {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #edf2f7;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.owx-page .owx-links a {
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 2px solid var(--owx-accent);
+  color: var(--owx-accent);
+  background: #fff;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  transition: all 0.3s;
+}
+.owx-page .owx-links a:hover {
+  background: var(--owx-accent);
+  color: #fff;
+  transform: translateY(-2px);
+}
+.owx-page .owx-empty {
+  max-width: 1100px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 15px;
+  padding: 40px;
+  text-align: center;
+  color: var(--owx-muted);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+}

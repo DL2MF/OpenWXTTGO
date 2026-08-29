@@ -1,5 +1,13 @@
 #include <Arduino.h>
+#include <time.h>
+
 #include "mqtt.h"
+#include "JsonUtil.h"
+#include "Display.h"      /* gpsPos */
+#include "VersionInfo.h"
+
+/* defined in RX_FSK.ino */
+extern unsigned long totalFrames;
 #include <WiFi.h>
 #include <AsyncMqttClient.h>
 #include <ESPmDNS.h>
@@ -41,52 +49,69 @@ void MQTT::connectToMqtt() {
   mqttClient.connect();
 }
 
-void MQTT::publishUptime(const char *username, double rxlat, double rxlon, int MQTT_VER, int MQTT_SUB, const char *MQTT_SWID)
+/* Gateway heartbeat, byte-compatible with the OpenWXSDR status topic:
+ * {"gateway_id":..,"online":true,"last_seen":..,"receiver":..,"antenna":..,
+ *  "lat":..,"lon":..,"total_frames":..,"active_sondes":..,"hardware":..,
+ *  "active":..,"version":..}
+ * Published retained on <prefix>status, replacing the old <prefix>uptime. */
+void MQTT::publishStatus(const char *gwid)
 {
     mqttClient.connect(); // ensure we've got connection
 
-    this->username = username;
-	this->rxlat = rxlat;
-	this->rxlon = rxlon;
-	this->MQTT_VER = MQTT_VER;
-	this->MQTT_SUB = MQTT_SUB;
-	this->MQTT_SWID = MQTT_SWID;	
+    /* position: live GPS if we have a fix, otherwise the configured location */
+    double lat = sonde.config.rxlat, lon = sonde.config.rxlon;
+    if (gpsPos.valid) { lat = gpsPos.lat; lon = gpsPos.lon; }
 
-
-    Serial.println("[MQTT] writing");
-    char payload[1024];
-
-    snprintf(payload, 1024, "{\"uptime\": %lu,"
-        "\"user\": \"%s\"",
-		millis(), 		
-		username );
-	
-	if( !isnan(sonde.config.rxlat) && !isnan(sonde.config.rxlon) ) {
-        snprintf(payload, 1024, "%s,\"rxlat\": %.5f,\"rxlon\": %.5f", payload, sonde.config.rxlat, sonde.config.rxlon);
+    /* channels that are currently decoding */
+    int activeSondes = 0;
+    for (int i = 0; i < sonde.config.maxsonde; i++) {
+        SondeInfo *si = &sonde.sondeList[i];
+        if (si->active && si->lastState == 1 && si->d.validID) activeSondes++;
     }
-	
-	if ( !isnan( MQTT_VER ) ) {
-        snprintf(payload, 1024, "%s%s%d", payload, ",\"VER\": ",MQTT_VER);		
-    }
-    if ( !isnan( MQTT_SUB ) ) {
-        snprintf(payload, 1024, "%s%s%d", payload, ",\"SUB\": ",MQTT_SUB);		
-    }	
-	
-	snprintf(payload, 1024, "%s%s\"%s\"", payload, ",\"SW\": ",MQTT_SWID);		
-	
-    snprintf(payload, 1024, "%s%s", payload, "}" ); // terminate payload string	
+
+    const char *antenna = "";
+#if FEATURE_OPENWX
+    antenna = sonde.config.openwx.antenna;
+#elif FEATURE_SONDEHUB
+    antenna = sonde.config.sondehub.antenna;
+#endif
+    if (*antenna == 0) antenna = "Unknown";
+
+    char jgw[80], jrx[64], jant[96], jhw[128], jver[96];
+    char version[96];
+    snprintf(version, sizeof(version), "%s %s", version_name, version_id);
+
+    char payload[640];
+    int n = snprintf(payload, sizeof(payload),
+        "{\"gateway_id\":\"%s\",\"online\":true,\"last_seen\":%lu,"
+        "\"receiver\":\"%s\",\"antenna\":\"%s\",",
+        jsonstr(gwid, jgw, sizeof(jgw)),
+        (unsigned long)time(NULL),
+        jsonstr("SX1276/78 FSK", jrx, sizeof(jrx)),
+        jsonstr(antenna, jant, sizeof(jant)));
+
+    if (!isnan(lat) && !isnan(lon))
+        n += snprintf(payload + n, sizeof(payload) - n, "\"lat\":%.5f,\"lon\":%.5f,", lat, lon);
+
+    snprintf(payload + n, sizeof(payload) - n,
+        "\"total_frames\":%lu,\"active_sondes\":%d,\"hardware\":\"%s\","
+        "\"active\":%lu,\"version\":\"%s\"}",
+        totalFrames, activeSondes,
+        jsonstr(boardName(sonde.fingerprint, fingerprintValue, fingerprintText), jhw, sizeof(jhw)),
+        (unsigned long)(millis() / 1000),
+        jsonstr(version, jver, sizeof(jver)));
 
     char topic[128];
-    snprintf(topic, 128, "%s%s", this->prefix, "uptime");
+    snprintf(topic, sizeof(topic), "%s%s", this->prefix, "status");
+    Serial.printf("[MQTT] %s %s\n", topic, payload);
     mqttClient.publish(topic, 1, 1, payload);
-	
 }
 
-void MQTT::publishPacket(SondeInfo *si, const char *username)
+void MQTT::publishPacket(SondeInfo *si, const char *gwid)
 {
     SondeData *s = &(si->d);
     mqttClient.connect(); // ensure we've got connection
-    this->username = username;	
+    this->username = gwid;	
 
     char payload[1024];
 	
@@ -124,7 +149,7 @@ void MQTT::publishPacket(SondeInfo *si, const char *username)
         "\"burstKT\": %d",
         //"\"countKT\": %d,"
         //"\"crefKT\": %d",
-		username,
+		gwid,
         (int)si->active,
         si->freq,
         s->id,

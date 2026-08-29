@@ -95,11 +95,9 @@ WiFiServer rdzserver(14570);
 WiFiClient rdzclient;
 
 #if FEATURE_MQTT
-unsigned long lastMqttUptime = 0;
+unsigned long lastMqttStatus = 0;
 unsigned long lastMqttAwtrix = 0;
 boolean mqttEnabled;
-int MQTT_VER = SPIFFS_MAJOR;
-int MQTT_SUB = SPIFFS_MINOR;
 MQTT mqttclient;
 #endif
 
@@ -709,7 +707,7 @@ void loopDecoder() {
     // send to MQTT if enabledson
     if (connected && mqttEnabled) {
       Serial.println("Sending sonde info via MQTT");
-      mqttclient.publishPacket(s, sonde.config.mqtt.username);
+      mqttclient.publishPacket(s, sonde.config.mqtt.id);
 #if FEATURE_AWTRIX
     delay(100); 	
     int data_now = millis();
@@ -956,10 +954,9 @@ void loop() {
 
 #if FEATURE_MQTT
   int now = millis();
-  if (mqttEnabled && (lastMqttUptime == 0 || (lastMqttUptime + 60000 < now) || (lastMqttUptime > now))) {
-    /* mqttclient.publishUptime(sonde.config.mqtt.username, sonde.config.rxlat, sonde.config.rxlon); */
-    mqttclient.publishUptime(sonde.config.mqtt.username, sonde.config.rxlat, sonde.config.rxlon, MQTT_VER, MQTT_SUB, version_id);
-    lastMqttUptime = now;
+  if (mqttEnabled && (lastMqttStatus == 0 || (lastMqttStatus + 60000 < now) || (lastMqttStatus > now))) {
+    mqttclient.publishStatus(sonde.config.mqtt.id);
+    lastMqttStatus = now;
   }
 #endif
 

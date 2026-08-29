@@ -41,10 +41,10 @@ public:
 	const char *color5;	
 
     void init(const char *host, uint16_t port, const char *id, const char *username, const char *password, const char *prefix);
-    void publishPacket(SondeInfo *s, const char *username);
+    void publishPacket(SondeInfo *s, const char *gwid);
     void publishAwtrix(SondeInfo *s, const char *username, const char *iot_prefix);	
-    /* void publishUptime(); */
-    void publishUptime(const char *username, double rxlat, double rxlon, int MQTT_VER, int MQTT_SUB, const char *MQTT_SWID);	
+    /* Gateway heartbeat in the OpenWXSDR status format, on <prefix>status. */
+    void publishStatus(const char *gwid);
 private:
     void connectToMqtt();
 };

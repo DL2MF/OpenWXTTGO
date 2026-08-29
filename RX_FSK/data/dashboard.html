@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenWXTTGO Dashboard</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+  padding: 20px;
+}
+.dashboard-container { max-width: 1600px; margin: 0 auto; }
+.dashboard-header {
+  background: white; border-radius: 15px; padding: 30px; margin-bottom: 25px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+}
+.dashboard-title { font-size: 36px; font-weight: 700; color: #2d3748; margin-bottom: 10px; }
+.openwx-open { color: #667eea; font-weight: bold; }
+.openwx-wx { color: #667eea; font-weight: bold; }
+.openwx-sdr { color: #764ba2; font-weight: bold; }
+.dashboard-subtitle { color: #718096; font-size: 16px; }
+.action-buttons { margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap; }
+.btn-action { padding: 10px 20px; border-radius: 8px; font-weight: 600; text-decoration: none; transition: all 0.3s; }
+.btn-primary-action { background: #667eea; color: white; border: none; }
+.btn-primary-action:hover { background: #5568d3; color: #fff; transform: translateY(-2px); box-shadow: 0 5px 15px rgba(102,126,234,0.4); }
+.btn-secondary-action { background: white; color: #667eea; border: 2px solid #667eea; }
+.btn-secondary-action:hover { background: #667eea; color: white; transform: translateY(-2px); }
+.about-btn-orange { color: #d97706; border-color: #d97706; }
+.about-btn-orange:hover { background: #d97706; color: #fff; }
+.stats-overview {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px; margin-bottom: 25px;
+}
+.stat-card {
+  background: white; border-radius: 15px; padding: 25px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.1); transition: transform 0.3s;
+}
+.stat-card:hover { transform: translateY(-5px); }
+.stat-icon { font-size: 32px; color: #667eea; margin-bottom: 15px; }
+.stat-value { font-size: 36px; font-weight: 700; color: #2d3748; margin-bottom: 5px; }
+.stat-label { color: #718096; font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px; }
+.section-card {
+  background: white; border-radius: 15px; padding: 30px; margin-bottom: 25px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+}
+.section-title {
+  font-size: 24px; font-weight: 700; color: #2d3748; margin-bottom: 20px;
+  display: flex; align-items: center; gap: 10px;
+}
+.section-icon { color: #667eea; }
+.receivers-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+.receiver-card { background: #f7fafc; border: 2px solid #e2e8f0; border-radius: 12px; padding: 20px; transition: all 0.3s; }
+.receiver-card.scanning { border-color: #4299e1; background: #ebf8ff; }
+.receiver-card.decoding { border-color: #48bb78; background: #f0fff4; }
+.receiver-card.idle { border-color: #cbd5e0; background: #f7fafc; }
+.receiver-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.receiver-name { font-size: 18px; font-weight: 700; color: #2d3748; }
+.receiver-status { padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+.status-scanning { background: #4299e1; color: white; }
+.status-decoding { background: #48bb78; color: white; }
+.status-idle { background: #cbd5e0; color: #4a5568; }
+.receiver-info { font-size: 14px; }
+.info-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #edf2f7; }
+.info-row:last-child { border-bottom: none; }
+.info-label { color: #718096; }
+.info-value { font-weight: 600; color: #2d3748; }
+.config-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+.config-item { background: #f7fafc; border-radius: 10px; padding: 15px; }
+.config-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: #718096; margin-bottom: 6px; }
+.config-value { font-weight: 600; color: #2d3748; word-break: break-word; }
+.sondes-table { width: 100%; font-size: 14px; }
+.sondes-table th {
+  background: #f7fafc; color: #718096; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.5px; font-size: 12px; padding: 10px 12px; border-bottom: 2px solid #e2e8f0; text-align: left;
+}
+.sondes-table td { padding: 10px 12px; border-bottom: 1px solid #edf2f7; color: #2d3748; }
+.sondes-table tr.highlight td { background: #fffbeb; }
+.badge-sonde-type { padding: 4px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+.badge-rs41 { background: #bee3f8; color: #2a4365; }
+.badge-rs92 { background: #c3dafe; color: #2a4365; }
+.badge-dfm  { background: #fed7d7; color: #742a2a; }
+.badge-m10, .badge-m20 { background: #c6f6d5; color: #22543d; }
+.badge-mp3h { background: #fed7e2; color: #702459; }
+.badge-none { background: #e2e8f0; color: #4a5568; }
+.update-time { text-align: center; color: rgba(255,255,255,0.85); font-size: 14px; padding-bottom: 10px; }
+.empty-note { text-align: center; color: #718096; padding: 30px 10px; }
+.empty-note i { font-size: 40px; opacity: 0.3; display: block; margin-bottom: 10px; }
+@media (max-width: 768px) {
+  .dashboard-header { padding: 20px; }
+  .dashboard-title { font-size: 26px; }
+  .stats-overview { grid-template-columns: 1fr 1fr; }
+  .receivers-grid { grid-template-columns: 1fr; }
+  .config-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="dashboard-container">
+
+  <div class="dashboard-header">
+    <div class="d-flex justify-content-between align-items-start">
+      <div>
+        <h1 class="dashboard-title">
+          <span class="openwx-open">Open</span><span class="openwx-wx">WX</span>
+          <span class="openwx-sdr"><i class="bi bi-broadcast"></i></span>
+          <span class="openwx-open">TTGO</span>
+        </h1>
+        <p class="dashboard-subtitle">Receiver Dashboard &amp; Monitoring</p>
+      </div>
+      <h2 class="text-end" style="color:#667eea;font-weight:700;margin:0;" id="stationName">-</h2>
+    </div>
+    <div class="action-buttons">
+      <a href="livemap.html" class="btn btn-action btn-primary-action"><i class="bi bi-map"></i> Map View</a>
+      <a href="index.html" class="btn btn-action btn-secondary-action"><i class="bi bi-sliders"></i> Setup</a>
+      <a href="status.html" class="btn btn-action btn-secondary-action"><i class="bi bi-list-ul"></i> Decoder Data</a>
+      <button class="btn btn-action btn-secondary-action about-btn-orange" id="aboutBtn"><i class="bi bi-info-circle"></i> About</button>
+    </div>
+  </div>
+
+  <div class="stats-overview">
+    <div class="stat-card">
+      <div class="stat-icon"><i class="bi bi-broadcast-pin"></i></div>
+      <div class="stat-value" id="totalSondes">-</div>
+      <div class="stat-label">Active Sondes</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon"><i class="bi bi-file-earmark-bar-graph"></i></div>
+      <div class="stat-value" id="totalFrames">-</div>
+      <div class="stat-label">Frames (session)</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon"><i class="bi bi-hdd"></i></div>
+      <div class="stat-value" id="uniqueSondes">-</div>
+      <div class="stat-label">Unique Sondes</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon"><i class="bi bi-clock-history"></i></div>
+      <div class="stat-value" id="uptime">-</div>
+      <div class="stat-label">System Uptime</div>
+    </div>
+  </div>
+
+  <div class="section-card">
+    <h2 class="section-title"><i class="bi bi-reception-4 section-icon"></i> Scan Channels</h2>
+    <div class="receivers-grid" id="receiversGrid">
+      <div class="empty-note"><i class="bi bi-hourglass-split"></i>Loading channel data&hellip;</div>
+    </div>
+  </div>
+
+  <div class="section-card">
+    <h2 class="section-title"><i class="bi bi-gear section-icon"></i> Receiver Configuration</h2>
+    <div class="config-grid" id="configGrid">
+      <div class="config-item"><div class="config-label">Station</div><div class="config-value" id="configCallsign">-</div></div>
+      <div class="config-item"><div class="config-label">Receiver</div><div class="config-value" id="configRadio">-</div></div>
+      <div class="config-item"><div class="config-label">Antenna</div><div class="config-value" id="configAntenna">-</div></div>
+      <div class="config-item"><div class="config-label">Hardware</div><div class="config-value" id="configHardware">-</div></div>
+      <div class="config-item"><div class="config-label">Firmware</div><div class="config-value" id="configFirmware">-</div></div>
+      <div class="config-item"><div class="config-label">Filesystem</div><div class="config-value" id="configFs">-</div></div>
+      <div class="config-item"><div class="config-label">IP address</div><div class="config-value" id="configIp">-</div></div>
+      <div class="config-item"><div class="config-label">WiFi signal</div><div class="config-value" id="configWifi">-</div></div>
+      <div class="config-item"><div class="config-label">Free heap</div><div class="config-value" id="configHeap">-</div></div>
+      <div class="config-item"><div class="config-label">Receiver position</div><div class="config-value" id="configPos">-</div></div>
+      <div class="config-item"><div class="config-label">RS92 ephemeris</div><div class="config-value" id="configEph">-</div></div>
+      <div class="config-item"><div class="config-label">Channels configured</div><div class="config-value" id="configChannels">-</div></div>
+    </div>
+  </div>
+
+  <div class="section-card">
+    <h2 class="section-title"><i class="bi bi-broadcast-pin section-icon"></i> Decoded Radiosondes</h2>
+    <div id="sondesContainer">
+      <div class="empty-note"><i class="bi bi-hourglass-split"></i>Loading sonde data&hellip;</div>
+    </div>
+  </div>
+
+  <div class="update-time">Last updated: <span id="lastUpdate">-</span></div>
+</div>
+
+<div class="modal fade" id="aboutModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content" style="border-radius:15px;">
+      <div class="modal-header" style="border-bottom:1px solid #edf2f7;">
+        <h5 class="modal-title" style="font-weight:700;color:#2d3748;">
+          <span class="openwx-open">Open</span><span class="openwx-wx">WX</span>
+          <span class="openwx-sdr"><i class="bi bi-broadcast"></i></span>
+          <span class="openwx-open">TTGO</span>
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted">Local dashboard of this receiver. All values come from the TTGO itself
+           (<code>/live.json</code>), no server is involved.</p>
+        <div class="config-item mb-2"><div class="config-label">Firmware</div><div class="config-value" id="aboutFw">-</div></div>
+        <div class="config-item mb-2"><div class="config-label">Station</div><div class="config-value" id="aboutCall">-</div></div>
+        <p class="mt-3 mb-0"><i class="bi bi-envelope"></i> <a href="mailto:dl2mf@darc.de">dl2mf@darc.de</a><br>
+           <i class="bi bi-globe"></i> <a href="https://openwx.de" target="_blank">openwx.de</a></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="dashboard.js"></script>
+</body>
+</html>

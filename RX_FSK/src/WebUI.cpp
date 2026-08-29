@@ -23,6 +23,7 @@
 #include "Display.h"
 #include "RS41.h"
 #include "geteph.h"
+#include "JsonUtil.h"
 #include "InputKeys.h"
 
 AsyncWebServer server(80);
@@ -194,7 +195,7 @@ void setupChannelList() {
 
 const char *HTMLHEAD = "<html><head> <meta charset=\"UTF-8\"> <link rel=\"stylesheet\" type=\"text/css\" href=\"style.css\">";
 void HTMLBODY(char *ptr, const char *which) {
-  strcat(ptr, "<body><form class=\"wrapper\" action=\"");
+  strcat(ptr, "<body class=\"owx-page\"><form class=\"wrapper\" action=\"");
   strcat(ptr, which);
   strcat(ptr, "\" method=\"post\"><div class=\"content\">");
 }
@@ -222,7 +223,7 @@ const char *createQRGForm() {
     sprintf(ptr + strlen(ptr), "qrgs.push([%d, \"%.3f\", \"%s\", \"%c\"]);\n", si->active, si->freq, si->launchsite, sondeTypeChar[si->type] );
   }
   strcat(ptr, "</script>\n");
-  strcat(ptr, "<div id=\"divTable\"></div>");
+  strcat(ptr, "<div class=\"owx-card\"><div class=\"owx-card-title\">Scan list <span class=\"owx-sub\">frequencies and decoders</span></div><div id=\"divTable\"></div></div>");
   strcat(ptr, "<script> qrgTable() </script>\n");
   //</div><div class=\"footer\"><input type=\"submit\" class=\"update\" value=\"Update\"/>");
   HTMLSAVEBUTTON(ptr);
@@ -403,71 +404,95 @@ void addSondeStatus(char *ptr, int i)
 {
   struct tm ts;
   SondeInfo *s = &sonde.sondeList[i];
-  strcat(ptr, "<table>");
-  sprintf(ptr + strlen(ptr), "<tr><td id=\"sfreq\">%3.3f MHz, Type: %s</td><tr><td>ID: %s", s->freq, sondeTypeLongStr[sonde.realType(s)],
-          s->d.validID ? s->d.id : "<?""?>");
-  if (s->d.validID && (TYPE_IS_DFM(s->type) || TYPE_IS_METEO(s->type) || s->type == STYPE_MP3H) ) {
-    sprintf(ptr + strlen(ptr), " (ser: %s)", s->d.ser);
+  SondeType t = sonde.realType(s);
+  const char *badge = "owx-none";
+  switch (t) {
+    case STYPE_RS41: badge = "owx-rs41"; break;
+    case STYPE_RS92: badge = "owx-rs92"; break;
+    case STYPE_DFM:  badge = "owx-dfm";  break;
+    case STYPE_M10:  badge = "owx-m10";  break;
+    case STYPE_M20:  case STYPE_M10M20: badge = "owx-m20"; break;
+    case STYPE_MP3H: badge = "owx-mp3h"; break;
+    default: break;
   }
-  sprintf(ptr + strlen(ptr), "</td></tr><tr><td>QTH: %.6f,%.6f h=%.0fm</td></tr>\n", s->d.lat, s->d.lon, s->d.alt);
-  const time_t t = s->d.time;
-  ts = *gmtime(&t);
-  sprintf(ptr + strlen(ptr), "<tr><td>Frame# %u, Sats=%d, %04d-%02d-%02d %02d:%02d:%02d</td></tr>",
-          s->d.frame, s->d.sats, ts.tm_year + 1900, ts.tm_mon + 1, ts.tm_mday, ts.tm_hour, ts.tm_min, ts.tm_sec);
-  if (s->type == STYPE_RS41) {
-    sprintf(ptr + strlen(ptr), "<tr><td>Burst-KT=%d Launch-KT=%d Countdown=%d (vor %ds)</td></tr>\n",
-            s->d.burstKT, s->d.launchKT, s->d.countKT, ((uint16_t)s->d.frame - s->d.crefKT));
-  }
-#if FEATURE_OPENWX
-  sprintf(ptr + strlen(ptr), "<tr><td><a target=\"_empty\" href=\"geo:%.6f,%.6f\">GEO-App</a> | ", s->d.lat, s->d.lon);
-  sprintf(ptr + strlen(ptr), "<a target=\"_empty\" href=\"https://v2.openwx.de/start.php?sonde=%s\">OpenWX</a> | ", s->d.id);
-  sprintf(ptr + strlen(ptr), "<a target=\"_empty\" href=\"https://v2.openwx.de/archive.php?debug=%s\">OWX Archive</a> | ", s->d.id);
-  sprintf(ptr + strlen(ptr), "<a target=\"_empty\" href=\"https://v2.openwx.de/db/sondecheck.php?sonde=%s\">Dashboard</a> ", s->d.id);
-#else
-  sprintf(ptr + strlen(ptr), "<tr><td><a target=\"_empty\" href=\"geo:%.6f,%.6f\">GEO-App</a> - ", s->d.lat, s->d.lon);
-  sprintf(ptr + strlen(ptr), "<a target=\"_empty\" href=\"https://radiosondy.info/sonde_archive.php?sondenumber=%s\">radiosondy.info</a> - ", s->d.id);
-  sprintf(ptr + strlen(ptr), "<a target=\"_empty\" href=\"https://tracker.sondehub.org/%s\">SondeHub Tracker</a> - ", s->d.ser);
-  sprintf(ptr + strlen(ptr), "<a target=\"_empty\" href=\"https://www.openstreetmap.org/?mlat=%.6f&mlon=%.6f&zoom=14\">OSM</a> - ", s->d.lat, s->d.lon);
-  sprintf(ptr + strlen(ptr), "<a target=\"_empty\" href=\"https://www.google.com/maps/search/?api=1&query=%.6f,%.6f\">Google</a></td></tr>", s->d.lat, s->d.lon);
-#endif
+  bool live = s->d.validID;
 
-  strcat(ptr, "</table><p/>\n");
+  sprintf(ptr + strlen(ptr), "<div class=\"owx-sonde%s\">", live ? "" : " owx-idle");
+  sprintf(ptr + strlen(ptr), "<div class=\"owx-sonde-head\"><span class=\"owx-freq\">%3.3f MHz</span>"
+          "<span class=\"owx-badge %s\">%s</span></div>",
+          s->freq, badge, sondeTypeLongStr[t]);
+
+  strcat(ptr, "<div class=\"owx-grid\">");
+  sprintf(ptr + strlen(ptr), "<div class=\"owx-kv\"><span class=\"k\">Sonde ID</span><span class=\"v\">%s</span></div>",
+          live ? s->d.id : "&mdash;");
+  if (live && (TYPE_IS_DFM(s->type) || TYPE_IS_METEO(s->type) || s->type == STYPE_MP3H))
+    sprintf(ptr + strlen(ptr), "<div class=\"owx-kv\"><span class=\"k\">Serial</span><span class=\"v\">%s</span></div>", s->d.ser);
+  sprintf(ptr + strlen(ptr), "<div class=\"owx-kv\"><span class=\"k\">Launch site</span><span class=\"v\">%s</span></div>",
+          *s->launchsite ? s->launchsite : "&mdash;");
+  if (VALIDPOS(s->d.validPos))
+    sprintf(ptr + strlen(ptr), "<div class=\"owx-kv\"><span class=\"k\">Position</span><span class=\"v\">%.6f, %.6f</span></div>",
+            s->d.lat, s->d.lon);
+  else
+    strcat(ptr, "<div class=\"owx-kv\"><span class=\"k\">Position</span><span class=\"v\">&mdash;</span></div>");
+  if (VALIDALT(s->d.validPos))
+    sprintf(ptr + strlen(ptr), "<div class=\"owx-kv\"><span class=\"k\">Altitude</span><span class=\"v\">%.0f m</span></div>", s->d.alt);
+  sprintf(ptr + strlen(ptr), "<div class=\"owx-kv\"><span class=\"k\">RSSI</span><span class=\"v\">%d dBm</span></div>", -s->rssi / 2);
+  sprintf(ptr + strlen(ptr), "<div class=\"owx-kv\"><span class=\"k\">Frame</span><span class=\"v\">%u</span></div>", s->d.frame);
+  sprintf(ptr + strlen(ptr), "<div class=\"owx-kv\"><span class=\"k\">Satellites</span><span class=\"v\">%d</span></div>", s->d.sats);
+  if (s->d.validTime) {
+    const time_t tt = s->d.time;
+    ts = *gmtime(&tt);
+    sprintf(ptr + strlen(ptr), "<div class=\"owx-kv\"><span class=\"k\">GPS time</span><span class=\"v\">%04d-%02d-%02d %02d:%02d:%02d</span></div>",
+            ts.tm_year + 1900, ts.tm_mon + 1, ts.tm_mday, ts.tm_hour, ts.tm_min, ts.tm_sec);
+  }
+  if (s->type == STYPE_RS41 && live) {
+    sprintf(ptr + strlen(ptr), "<div class=\"owx-kv\"><span class=\"k\">Burst / launch KT</span><span class=\"v\">%d / %d</span></div>",
+            s->d.burstKT, s->d.launchKT);
+    sprintf(ptr + strlen(ptr), "<div class=\"owx-kv\"><span class=\"k\">Countdown</span><span class=\"v\">%d s (%ds ago)</span></div>",
+            s->d.countKT, ((uint16_t)s->d.frame - s->d.crefKT));
+  }
+  strcat(ptr, "</div>");
+
+  if (live) {
+    strcat(ptr, "<div class=\"owx-links\">");
+    sprintf(ptr + strlen(ptr), "<a href=\"dashboard.html?sonde=%s\" target=\"_top\">Dashboard</a>", s->d.id);
+    if (VALIDPOS(s->d.validPos))
+      sprintf(ptr + strlen(ptr), "<a target=\"_empty\" href=\"geo:%.6f,%.6f\">GEO-App</a>", s->d.lat, s->d.lon);
+#if FEATURE_OPENWX
+    sprintf(ptr + strlen(ptr), "<a target=\"_empty\" href=\"https://v2.openwx.de/start.php?sonde=%s\">OpenWX</a>", s->d.id);
+    sprintf(ptr + strlen(ptr), "<a target=\"_empty\" href=\"https://v2.openwx.de/archive.php?debug=%s\">OWX Archive</a>", s->d.id);
+#else
+    sprintf(ptr + strlen(ptr), "<a target=\"_empty\" href=\"https://radiosondy.info/sonde_archive.php?sondenumber=%s\">radiosondy.info</a>", s->d.id);
+    sprintf(ptr + strlen(ptr), "<a target=\"_empty\" href=\"https://tracker.sondehub.org/%s\">SondeHub</a>", s->d.ser);
+#endif
+    strcat(ptr, "</div>");
+  }
+  strcat(ptr, "</div>\n");
 }
 
 const char *createStatusForm() {
   char *ptr = message;
   strcpy(ptr, HTMLHEAD);
-  strcat(ptr, "<meta http-equiv=\"refresh\" content=\"5\"></head><body>");
+  strcat(ptr, "<meta http-equiv=\"refresh\" content=\"5\"></head><body class=\"owx-page\">");
 
+  /* One card is roughly 2 kB. The form buffer is shared and unbounded elsewhere,
+   * so stop before it can overflow rather than corrupting the heap. */
+  const size_t RESERVE = 2600;
+  int shown = 0, skipped = 0;
   for (int i = 0; i < sonde.config.maxsonde; i++) {
     int snum = (i + sonde.currentSonde) % sonde.config.maxsonde;
-    if (sonde.sondeList[snum].active) {
-      addSondeStatus(ptr, snum);
-    }
+    if (!sonde.sondeList[snum].active) continue;
+    if (strlen(message) + RESERVE >= MESSAGE_BUFSZ) { skipped++; continue; }
+    addSondeStatus(ptr, snum);
+    shown++;
   }
+  if (skipped)
+    sprintf(ptr + strlen(ptr), "<div class=\"owx-empty\">%d further channel%s not shown: page limit reached.</div>",
+            skipped, skipped == 1 ? "" : "s");
+  if (!shown) strcat(ptr, "<div class=\"owx-empty\">No channel is active. Enable one on the QRG page.</div>");
   strcat(ptr, "</body></html>");
   Serial.printf("Status form: size=%d bytes\n", strlen(message));
   return message;
-}
-
-/* Copy src into buf as the body of a JSON string, escaping the characters that
- * would otherwise break the document. Needed because several strings reach
- * live.json from user config or from tables that contain quotes - the board
- * descriptions in fingerprintText[] carry things like: 0.9" OLED@21,22 */
-static const char *jsonstr(const char *src, char *buf, size_t buflen) {
-  size_t o = 0;
-  if (!src) src = "";
-  while (*src && o + 7 < buflen) {
-    unsigned char c = (unsigned char)*src++;
-    if (c == '"' || c == '\\') { buf[o++] = '\\'; buf[o++] = c; }
-    else if (c == '\n') { buf[o++] = '\\'; buf[o++] = 'n'; }
-    else if (c == '\r') { buf[o++] = '\\'; buf[o++] = 'r'; }
-    else if (c == '\t') { buf[o++] = '\\'; buf[o++] = 't'; }
-    else if (c < 0x20) { o += snprintf(buf + o, buflen - o, "\\u%04x", c); }
-    else buf[o++] = c;
-  }
-  buf[o] = 0;
-  return buf;
 }
 
 const char *createLiveJson() {
@@ -509,11 +534,7 @@ const char *createLiveJson() {
     /* Station name: MQTT id if configured, else the mDNS name */
     const char *call = sonde.config.mqtt.id;
     if (*call == 0 || strcmp(call, "NOCALL") == 0) call = sonde.config.mdnsname;
-    /* Board description from the startup GPIO fingerprint */
-    const char *board = "Unknown board";
-    for (int i = 0; fingerprintValue[i] != -1; i++) {
-      if (fingerprintValue[i] == sonde.fingerprint) { board = fingerprintText[i]; break; }
-    }
+    const char *board = boardName(sonde.fingerprint, fingerprintValue, fingerprintText);
     const char *antenna = "";
     char jbuf2[192], jbuf3[192];
 #if FEATURE_OPENWX
@@ -1219,6 +1240,16 @@ void SetupAsyncServer() {
     // and the %PLACEHOLDER% pass pairs '%' characters sequentially, which would
     // delete everything between them. The map centre comes from /live.json.
     AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/livemap.html", "text/html");
+    request->send(response);
+  });
+  // Local dashboard. Both files are served statically: their CSS contains '%'
+  // units which the %PLACEHOLDER% pass would eat.
+  server.on("/dashboard.html", HTTP_GET, [](AsyncWebServerRequest * request) {
+    request->send(request->beginResponse(SPIFFS, "/dashboard.html", "text/html"));
+  });
+  server.on("/dashboard.js", HTTP_GET, [](AsyncWebServerRequest * request) {
+    AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/dashboard.js", "application/javascript");
+    response->addHeader("Cache-Control", "max-age=60");
     request->send(response);
   });
   server.on("/livemap.js", HTTP_GET, [](AsyncWebServerRequest * request) {
