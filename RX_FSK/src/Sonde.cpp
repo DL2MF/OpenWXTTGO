@@ -25,6 +25,7 @@ const char *sondeTypeStr[NSondeTypes] = { "*API", "DFM ", "RS41", "RS92", "Mxx "
 const char *sondeTypeLongStr[NSondeTypes] = { "API-Import", "DFM (all)", "RS41", "RS92", "M10/M20", "M10 ", "M20 ", "MP3-H1" };
 const char sondeTypeChar[NSondeTypes] = { 'A', 'D', '4', 'R', 'M', 'M', '2', '3' };
 const char *manufacturer_string[]={"OpenWX", "Graw", "Vaisala", "Vaisala", "Meteomodem", "Meteomodem", "Meteomodem", "Meteo-Radiy"};
+const char *DEFEPH="gssc.esa.int/gnss/data/daily/%1$04d/brdc/brdc%2$03d0.%3$02dn.gz";
 
 int fingerprintValue[]={ 17, 31, 64, 4, 55, 48, 23, 128+23, 119, 128+119, -1 };
 const char *fingerprintText[]={
@@ -233,6 +234,7 @@ void Sonde::defaultConfig() {
 	config.channelbw=10;
 	config.marker=0;
 	config.freqofs=0;
+	config.rxgain=0;	
 	config.rs41.agcbw=12500;
 	config.rs41.rxbw=6300;
 	config.rs92.rxbw=12500;
@@ -251,19 +253,36 @@ void Sonde::defaultConfig() {
 	config.udpfeed.highrate = 1;
 	config.tcpfeed.active = 0;
 	config.tcpfeed.type = 1;
-	strcpy(config.tcpfeed.host, "please no aprs.fi");
+	strcpy(config.tcpfeed.host, "0.0.0.0");
 	strcpy(config.tcpfeed.symbol, "/O");
-	config.tcpfeed.port = 12345;
-	config.tcpfeed.highrate = 15;
+	config.tcpfeed.port = 14590;
+	config.tcpfeed.highrate = 10;
 	config.kisstnc.active = 0;
-	strcpy(config.ephftp,"igs.bkg.bund.de/IGS/BRDC/");
+	strcpy(config.ephftp,DEFEPH);	
 
 	config.mqtt.active = 0;
-	strcpy(config.mqtt.id, "yourcall");
-	config.mqtt.port = 8883;
-	strcpy(config.mqtt.username, "/0");
-	strcpy(config.mqtt.password, "/0");
-	strcpy(config.mqtt.prefix, "owx_ttgo:/");
+	strcpy(config.mqtt.id, "NOCALL");
+	config.mqtt.port = 1883;
+	strcpy(config.mqtt.username, "user");
+	strcpy(config.mqtt.password, "pass");
+	strcpy(config.mqtt.prefix, "owx_ttgo:");
+
+	config.iot.active = 0;
+	strcpy(config.iot.host, "127.0.0.1");	
+	config.iot.port = 1883;	
+	strcpy(config.iot.username, "user");
+	strcpy(config.iot.password, "pass");
+	strcpy(config.iot.prefix, "awtrix/");
+	config.iot.iconid = 45467;
+	config.iot.iconmode = 1;
+	config.iot.hold = 1;
+	config.iot.repeat = 2;	
+	config.iot.lat1 = 52.0;		
+	config.iot.lon1 = 10.0;
+	config.iot.lat2 = 53.0;
+	config.iot.lon2 = 11.0;
+	config.iot.info_alt = 5000;		
+	config.iot.alarm_alt = 2000;	
 }
 
 extern struct st_configitems config_list[];
@@ -294,6 +313,9 @@ void Sonde::checkConfig() {
 	if(config.sondehub.fimaxage>24) config.sondehub.fimaxage = 24;
 	if(config.sondehub.fimaxdist==0) config.sondehub.fimaxdist = 50;
 	if(config.sondehub.fimaxage==0) config.sondehub.fimaxage = 2;
+    
+	// auto upgrade config to new version with format arguments in string
+    if(!strchr(sonde.config.ephftp,'%')) strcpy(sonde.config.ephftp,DEFEPH);	
 	
 	if(config.tcpfeed.highrate==-1) config.tcpfeed.highrate = 1111;			// 20220311 - special operation	
 	if(config.tcpfeed.highrate<10) config.tcpfeed.highrate = 30;			// 20220311 - DL2MF - if configuring agressive APRS rate set this to 30 sec.

@@ -1,4 +1,0 @@
-const char *version_name = "rdzTTGO";
-const char *version_id = "DL2MF-20220111";
-const int SPIFFS_MAJOR=2;
-const int SPIFFS_MINOR=17;

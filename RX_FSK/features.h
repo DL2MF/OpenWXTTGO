@@ -10,6 +10,7 @@
 #define FEATURE_OPENWX 1
 #define FEATURE_MQTT 1
 #define FEATURE_API 1
+#define FEATURE_AWTRIX 1
 
 #define FEATURE_RS92 1
 

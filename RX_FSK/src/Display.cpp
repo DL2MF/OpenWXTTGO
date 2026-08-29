@@ -314,6 +314,7 @@ void U8x8Display::drawString(uint16_t x, uint16_t y, const char *s, int16_t widt
 	if(width<0) {
 		int l = strlen(buf);
 		memset(buf, ' ', width-l);
+		memset(buf, ' ', -width-l);		
 		utf2latin15(s, buf+l, 50-l);
 	}
 	u8x8->drawString(x, y, buf);
@@ -531,7 +532,7 @@ void ILI9225Display::setFont(uint8_t fontindex) {
 	//if(fontindex==1 || fontindex==2) { fontindex=3; }
 	findex = fontindex;
 	switch(fontindex) {
-	case 0: tft->setFont(NULL); tft->setTextSize(1); break;
+	//case 0: tft->setFont(NULL); tft->setTextSize(1); break;
 	//case 1: tft->setFont(NULL); tft->setTextSize(2); break;
 	//case 2: tft->setFont(NULL); tft->setTextSize(2); break;
 	default: tft->setFont(gfl[fontindex-1]);
@@ -1540,12 +1541,15 @@ void Display::drawGPS(DispEntry *de) {
 		// equirectangular approximation is good enough
 		if( !VALIDPOS(sonde.si()->d.validPos) ) {
 			snprintf(buf, 16, "no pos ");
-			if(de->extra && *de->extra=='5') buf[5]=0;
+			//if(de->extra && *de->extra=='5') buf[5]=0;
+			if(de->extra[1]=='5') buf[5]=0;			
 		} else if( disp.gpsDist < 0 ) {
 			snprintf(buf, 16, "no gps ");
-			if(de->extra && *de->extra=='5') buf[5]=0;
+			//if(de->extra && *de->extra=='5') buf[5]=0;
+			if(de->extra[1]=='5') buf[5]=0;			
 		} else {
-			if(de->extra && *de->extra=='5') { // 5-character version: ****m / ***km / **e6m
+			//if(de->extra && *de->extra=='5') { // 5-character version: ****m / ***km / **e6m
+			if(de->extra[1]=='5') { // 5-character version: ****m / ***km / **e6m
 				if(disp.gpsDist>999999) snprintf(buf, 16, "%de6m  ", (int)(disp.gpsDist/1000000));
 				if(disp.gpsDist>9999) snprintf(buf, 16, "%dkm   ", (int)(disp.gpsDist/1000));
 				else snprintf(buf, 16, "%dm    ", (int)disp.gpsDist);
@@ -1670,6 +1674,7 @@ void Display::drawBatt(DispEntry *de) {
 		rdis->setFont(de->fmt);
 		drawString(de, buf);
 	} else {
+	*buf = 0;	
 	xSemaphoreTake( axpSemaphore, portMAX_DELAY );
 	switch(de->extra[0]) {
 	case 'S':
@@ -1712,8 +1717,6 @@ void Display::drawBatt(DispEntry *de) {
 		val = axp.getTemp();  // fixed in newer versions of libraray: -144.7 no longer needed here!
 		snprintf(buf, 30, "%.2f%s", val, de->extra+1);
 		break;
-	default:
-		*buf=0;
 	}
 	xSemaphoreGive( axpSemaphore );
         rdis->setFont(de->fmt);

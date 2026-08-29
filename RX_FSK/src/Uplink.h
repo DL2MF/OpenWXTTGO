@@ -18,6 +18,7 @@
 #include "../features.h"
 #include "Sonde.h"
 #include "Display.h"   /* gpsPos, used by SH_LOC_AUTO_IS_CHASE */
+#include "VersionInfo.h"
 
 /* SH_LOC_OFF: never send position information to SondeHub
    SH_LOC_FIXED: send fixed position (if specified in config) to sondehub
@@ -37,8 +38,6 @@ extern float calcLatLonDist(float lat1, float lon1, float lat2, float lon2);
 extern boolean connected;
 extern const char *sondeTypeStrSH[NSondeTypes];
 extern const char *dfmSubtypeStrSH[16];
-extern const char *version_name;
-extern const char *version_id;
 
 #if FEATURE_SONDEHUB || FEATURE_OPENWX
 extern WiFiClient shclient;

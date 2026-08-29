@@ -1,5 +1,4 @@
 let stypes=new Map();
-stypes.set('A', '*API');
 stypes.set('4', 'RS41');
 stypes.set('R', 'RS92');
 stypes.set('D', 'DFM');

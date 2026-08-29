@@ -160,6 +160,8 @@ public:
 	DispInfo *layouts;
 	int nLayouts;
 	static RawDisplay *rdis;
+	uint16_t dispstate;
+	// in newer release needs dependencies!! uint16_t dispstate;
 
 	Display();
 	void init();

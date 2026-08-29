@@ -107,15 +107,16 @@
 #      Mid press activates Spectrum display, long press activates Wifi scan
 # - key2 has no function
 @Scanner
-timer=-1,11,1
+timer=-1,0,0
 key1action=D,#,F,W
 key2action=D,#,#,#
-timeaction=#,+,+
+timeaction=#,D,+
 0,0=XScan
 0,5=S#:
 0,9=T
 3,0=F MHz
 5,0,16=S
+7,0=gV
 7,5=n
 
 ############
@@ -131,10 +132,10 @@ timeaction=#,+,+
 #   (norx timer: if no signal for >20 seconds: go back to scanner mode)
 #
 @Legacy
-timer=-1,11,1
+timer=-1,-1,N
 key1action=+,0,F,W
 key2action=>,#,#,#
-timeaction=#,+,+
+timeaction=#,#,0
 0,5=f MHz
 1,8=c
 0,0=t
@@ -151,10 +152,10 @@ timeaction=#,+,+
 # Configuratoon for "Field" display (display 2)
 # similar to @Legacy, but no norx timer, and Key2 goes to display 4
 @Field
-timer=-1,11,1
+timer=-1,-1,N
 key1action=+,0,F,W
 key2action=>,#,#,#
-timeaction=#,+,+
+timeaction=#,#,#
 2,0=L
 4,0=O
 3,10=h
@@ -167,10 +168,10 @@ timeaction=#,+,+
 # Configuration for "Field2" display (display 3)
 # similar to @Field
 @Field2
-timer=-1,11,1
+timer=-1,-1,N
 key1action=+,0,F,W
 key2action=>,#,#,#
-timeaction=#,+,+
+timeaction=#,#,#
 2,0=L
 4,0=O
 1,12=t

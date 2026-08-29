@@ -56,21 +56,13 @@ void MQTT::publishUptime(const char *username, double rxlat, double rxlon, int M
     Serial.println("[MQTT] writing");
     char payload[1024];
 
-	/*snprintf(payload, 1024, "%lu,", millis()); */
-
-    /*snprintf(payload, 1024, "{\"uptime\": ", "%lu,%s%s", millis(), 
-        "\"user\": \"%s\",", username );*/
-    
     snprintf(payload, 1024, "{\"uptime\": %lu,"
         "\"user\": \"%s\"",
 		millis(), 		
 		username );
 	
-	if ( !isnan( rxlat ) ) {
-        snprintf(payload, 1024, "%s%s%.5f", payload, ",\"rxlat\": ",rxlat);		
-    }
-    if ( !isnan( rxlon ) ) {
-        snprintf(payload, 1024, "%s%s%.5f", payload, ",\"rxlon\": ",rxlon);		
+	if( !isnan(sonde.config.rxlat) && !isnan(sonde.config.rxlon) ) {
+        snprintf(payload, 1024, "%s,\"rxlat\": %.5f,\"rxlon\": %.5f", payload, sonde.config.rxlat, sonde.config.rxlon);
     }
 	
 	if ( !isnan( MQTT_VER ) ) {
@@ -87,6 +79,7 @@ void MQTT::publishUptime(const char *username, double rxlat, double rxlon, int M
     char topic[128];
     snprintf(topic, 128, "%s%s", this->prefix, "uptime");
     mqttClient.publish(topic, 1, 1, payload);
+	
 }
 
 void MQTT::publishPacket(SondeInfo *si, const char *username)
@@ -97,7 +90,7 @@ void MQTT::publishPacket(SondeInfo *si, const char *username)
 
     char payload[1024];
 	
-	if ( !isnan(si->freq) && !isnan(s->lat)  && !isnan(s->lon)  && !isnan(s->alt)  && !isnan(s->vs)  && !isnan(s->hs)  && !isnan(s->dir)  && !isnan(s->sats)  && !isnan(s->time)  && !isnan(s->frame)  && !isnan(s->launchKT)  && !isnan(s->burstKT) ) {
+	if ( !isnan(si->freq) && !isnan(s->lat)  && !isnan(s->lon)  && !isnan(s->alt)  && !isnan(s->vs)  && !isnan(s->hs)  && !isnan(s->dir)  && !isnan(s->sats)  && !isnan(s->time)  && !isnan(s->frame)  && !isnan(s->launchKT)  && !isnan(s->burstKT)   && !isnan(s->batteryVoltage)) {
 
     snprintf(payload, 1024, "{"
         "\"gw\": \"%s\","
@@ -174,7 +167,7 @@ void MQTT::publishPacket(SondeInfo *si, const char *username)
         //snprintf(payload, 1024, "%s%s%.1f", payload, ",\"pressure\": ", s->pressure );
         snprintf(payload, 1024, "%s%s%.1f", payload, ",\"pres\": ", s->pressure );		
     }
-    if ( !isnan( s->batteryVoltage && s->batteryVoltage > 0 ) ) {
+    if ( !isnan( s->batteryVoltage ) && s->batteryVoltage > 0 ) {
         //snprintf(payload, 1024, "%s%s%.1f", payload, ",\"batt\": ", s->batteryVoltage );
         snprintf(payload, 1024, "%s%s%.1f", payload, ",\"batt\": ", s->batteryVoltage );		
     }
@@ -188,5 +181,98 @@ void MQTT::publishPacket(SondeInfo *si, const char *username)
     char topic[128];
     //snprintf(topic, 128, "%s%s", this->prefix, "packet");
     snprintf(topic, 128, "%s%s", this->prefix, "data");	
+    mqttClient.publish(topic, 1, 1, payload);
+}
+
+void MQTT::publishAwtrix(SondeInfo *si, const char *username, const char *iot_prefix)
+{
+    SondeData *s = &(si->d);
+    mqttClient.connect(); // ensure we've got connection
+    this->username = username;
+    this->iot_prefix = iot_prefix;	
+
+    char payload[1024];
+	this->holdmsg = "false";
+	
+
+	/*  Sample MQTT to AWTRIX publish notification
+		{"name": "OpenWX",
+		"duration": 10, 
+		"icon": 46475,
+		"text": [ 
+			{ "t": "OpenWX Alarm T1320233 : ","c": "FF0000"}, 
+			{ "t": "405.70MHz Bergen ","c": "00FF00"}, 
+			{ "t": "52.6108 10.2830 ","c": "0000FF"}, 
+			{ "t": " Alt:86.8m Vs:0.2m/s","c": "FFFF00"}
+			],
+			"pushIcon": 1,
+			"repeat": 2}
+	*/
+	this->icon = 46475;
+	if (sonde.config.iot.iconid != 0) this->icon = sonde.config.iot.iconid;
+	this->pushIcon = sonde.config.iot.iconmode;
+	this->repeat   = sonde.config.iot.repeat;
+	
+	if (sonde.config.iot.hold != 0) holdmsg = "true";
+	
+	this->color1   = "#FF0000";
+	this->color2   = "#00FF00";
+	this->color3   = "#0000FF";
+	this->color4   = "#FFFF00";
+	this->color5   = "#FFFFFF";	
+
+    //snprintf(payload, 1024, "{\"name\": \"OpenWX\", \"hold\":true, \"icon\": \"%lu\"," "\"text\": [ {", icon);
+    // -> tested & ok! snprintf(payload, 1024, "{\"name\": \"OpenWX\", \"duration\": 10, \"icon\": %lu," "\"text\": [ {", icon);	
+	snprintf(payload, 1024, "{\"name\": \"OpenWX\", \"hold\":%s, \"stack\":false, \"icon\": %lu," "\"text\": [ {", holdmsg, icon);	
+	
+	
+	//if ((username != "") && (s->alt < sonde.config.iot.alt)) {
+	if (username != "") {	
+		if( !isnan(s->lat) && !isnan(s->lon) && s->alt > 15000 ) {
+			snprintf(payload, 1024, "%s \"t\": \"OpenWX Info %s : \",\"c\": \"%s\"}, {", payload, s->id, color5);	
+			snprintf(payload, 1024, "%s \"t\": \"%.2fMHz \",\"c\": \"%s\"}, {", payload, si->freq, color2);
+			snprintf(payload, 1024, "%s \"t\": \"%.2f %.2f \",\"c\": \"%s\"}, {", payload, s->lat, s->lon, color3);
+			snprintf(payload, 1024, "%s \"t\": \" Alt:%.0fm Vs:%.1fm/s\",\"c\": \"%s\"}", payload, s->alt, s->vs, color4);
+		
+		} else if( !isnan(s->lat) && !isnan(s->lon) && s->alt > 10000 ) {
+			snprintf(payload, 1024, "%s \"t\": \"OpenWX Info %s : \",\"c\": \"%s\"}, {", payload, s->id, color5);		
+			snprintf(payload, 1024, "%s \"t\": \"%.2fMHz %s \",\"c\": \"%s\"}, {", payload, si->freq, si->launchsite, color2);	
+			snprintf(payload, 1024, "%s \"t\": \"%.3f %.3f \",\"c\": \"%s\"}, {", payload, s->lat, s->lon, color3);
+			snprintf(payload, 1024, "%s \"t\": \" Alt:%.0fm Vs:%.1fm/s\",\"c\": \"%s\"}", payload, s->alt, s->vs, color4);
+		
+		} else if( !isnan(s->lat) && !isnan(s->lon) && s->alt > 5000 ) {
+			snprintf(payload, 1024, "%s \"t\": \"OpenWX Info %s : \",\"c\": \"%s\"}, {", payload, s->id, color4);	
+			snprintf(payload, 1024, "%s \"t\": \"%.2fMHz %s \",\"c\": \"%s\"}, {", payload, si->freq, si->launchsite, color2);	
+			snprintf(payload, 1024, "%s \"t\": \"%.4f %.4f \",\"c\": \"%s\"}, {", payload, s->lat, s->lon, color3);
+			snprintf(payload, 1024, "%s \"t\": \" Alt:%.0fm Vs:%.1fm/s\",\"c\": \"%s\"}", payload, s->alt, s->vs, color4);
+			
+		} else if( !isnan(s->lat) && !isnan(s->lon) && s->alt > sonde.config.iot.alarm_alt ) {
+			snprintf(payload, 1024, "%s \"t\": \"OpenWX Info %s : \",\"c\": \"%s\"}, {", payload, s->id, color4);	
+			snprintf(payload, 1024, "%s \"t\": \"%.2fMHz %s \",\"c\": \"%s\"}, {", payload, si->freq, si->launchsite, color2);	
+			snprintf(payload, 1024, "%s \"t\": \"%.4f %.4f \",\"c\": \"%s\"}, {", payload, s->lat, s->lon, color3);
+			snprintf(payload, 1024, "%s \"t\": \" Alt:%.1fm Vs:%.1fm/s\",\"c\": \"%s\"}", payload, s->alt, s->vs, color4);
+		
+		} else if( !isnan(s->lat) && !isnan(s->lon) && (s->alt < sonde.config.iot.alarm_alt) && (s->vs < 0)) {
+			snprintf(payload, 1024, "%s \"t\": \"OpenWX Alarm %s : \",\"c\": \"%s\"}, {", payload, s->id, color1);
+			snprintf(payload, 1024, "%s \"t\": \"%.2fMHz %s \",\"c\": \"%s\"}, {", payload, si->freq, si->launchsite, color2);	
+			snprintf(payload, 1024, "%s \"t\": \"%.5f %.5f \",\"c\": \"%s\"}, {", payload, s->lat, s->lon, color3);
+			snprintf(payload, 1024, "%s \"t\": \" Alt:%.2fm Vs:%.1fm/s\",\"c\": \"%s\"}", payload, s->alt, s->vs, color4);		
+		} 	
+	}
+	
+	/*
+	if( (s->alt < sonde.config.iot.alt)) {	
+		snprintf(payload, 1024, "%s \"t\": \" Alt:%.1fm Vs:%.1fm/s\",\"c\": \"%s\"}", payload, s->alt, s->vs, color4);
+	}
+	*/
+
+	// AWTRIX satinize and terminate the API params
+    snprintf(payload, 1024, "%s%s", payload, "]" ); // terminate text array string		
+    snprintf(payload, 1024, "%s%s%d", payload, ",\"pushIcon\": ",pushIcon);		
+    snprintf(payload, 1024, "%s%s%d", payload, ",\"repeat\": ",repeat);		
+    snprintf(payload, 1024, "%s%s", payload, "}" ); // terminate payload string	
+
+    char topic[256];
+    snprintf(topic, 256, "%s%s", this->iot_prefix, "notify");
     mqttClient.publish(topic, 1, 1, payload);
 }

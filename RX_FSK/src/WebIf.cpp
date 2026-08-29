@@ -1,0 +1,1288 @@
+/*
+ * WebIf.cpp
+ * Async HTTP server: configuration UI, status/live JSON, KML/GPX export and
+ * the SPIFFS file editor.
+ *
+ * Extracted verbatim from RX_FSK.ino; no functional change.
+ *
+ * SPDX-License-Identifier: GPL-2.0+
+ */
+
+#include <Arduino.h>
+#include <WiFi.h>
+#include <SPIFFS.h>
+#include <ESPAsyncWebServer.h>
+
+#include "WebIf.h"
+#include "../features.h"
+#include "VersionInfo.h"
+#include "MainState.h"
+#include "OTAUpdate.h"
+#include "Uplink.h"
+#include "Sonde.h"
+#include "Display.h"
+#include "RS41.h"
+#include "geteph.h"
+#include "InputKeys.h"
+
+AsyncWebServer server(80);
+
+/* defined in RX_FSK.ino */
+extern boolean forceReloadScreenConfig;
+extern int currentDisplay;
+extern void setCurrentDisplay(int value);
+
+// Read line from file, independent of line termination (LF or CR LF)
+String readLine(Stream &stream) {
+  String s = stream.readStringUntil('\n');
+  int len = s.length();
+  if (len == 0) return s;
+  if (s.charAt(len - 1) == '\r') s.remove(len - 1);
+  return s;
+}
+
+// Read line from file, without using dynamic memory allocation (String class)
+// returns length line.
+int readLine(Stream &stream, char *buffer, int maxlen) {
+  int n = stream.readBytesUntil('\n', buffer, maxlen);
+  buffer[n] = 0;
+  if (n <= 0) return 0;
+  if (buffer[n - 1] == '\r') {
+    buffer[n - 1] = 0;
+    n--;
+  }
+  return n;
+}
+
+
+// Replaces placeholder with LED state value
+String processor(const String& var) {
+  Serial.println(var);
+  if (var == "MAPCENTER") {
+    double lat, lon;
+    if (gpsPos.valid) {
+      lat = gpsPos.lat;
+      lon = gpsPos.lon;
+    }
+    else {
+      lat = sonde.config.rxlat;
+      lon = sonde.config.rxlon;
+    }
+    if ( !isnan(lat) && !isnan(lon) ) {
+      char p[40];
+      snprintf(p, 40, "%g,%g", lat, lon);
+      return String(p);
+    } else {
+      return String("48,13");
+    }
+  }
+  if (var == "VERSION_NAME") {
+    return String(version_name);
+  }
+  if (var == "VERSION_ID") {
+    return String(version_id);
+  }
+  if (var == "MAP_NAME") {
+    return String(map_name);
+  }
+  if (var == "FULLNAMEID") {
+    char tmp[128];
+    snprintf(tmp, 128, "%s-%c%d", version_id, SPIFFS_MAJOR + 'A' - 1, SPIFFS_MINOR);
+    return String(tmp);
+  }
+  if (var == "AUTODETECT_INFO") {
+    char tmpstr[128];
+    const char *fpstr;
+    int i = 0;
+    while (fingerprintValue[i] != sonde.fingerprint && fingerprintValue[i] != -1) i++;
+    if (fingerprintValue[i] == -1) {
+      fpstr = "Unknown board";
+    } else {
+      fpstr = fingerprintText[i];
+    }
+    snprintf(tmpstr, 128, "Fingerprint %d (%s)", sonde.fingerprint, fpstr);
+    return String(tmpstr);
+  }
+  if (var == "EPHSTATE") {
+    return String(ephtxt[ephstate]);
+  }
+  return String();
+}
+
+const String sondeTypeSelect(int activeType) {
+  String sts = "";
+  for (int i = 0; i < NSondeTypes; i++) {
+    sts += "<option value=\"";
+    sts += sondeTypeLongStr[i];
+    sts += "\"";
+    if (activeType == i) {
+      sts += " selected";
+    }
+    sts += ">";
+    sts += sondeTypeLongStr[i];
+    sts += "</option>";
+  }
+  return sts;
+}
+
+
+//trying to work around
+//"assertion "heap != NULL && "free() target pointer is outside heap areas"" failed:"
+// which happens if request->send is called in createQRGForm!?!??
+// Shared scratch buffer for all generated HTML forms.
+// Size is overridable at build time (CI builds use a smaller value); the
+// default is unchanged. NOTE: no bounds checking is done on this buffer.
+#ifndef MESSAGE_BUFSZ
+#define MESSAGE_BUFSZ (10240 * 4 - 2048)
+#endif
+char message[MESSAGE_BUFSZ]; //needs to be large enough for all forms (not checked in code)
+// QRG form is currently about 24kb with 100 entries
+
+///////////////////////// Functions for Reading / Writing QRG list from/to qrg.txt
+
+void setupChannelList() {
+  File file = SPIFFS.open("/qrg.txt", "r");
+  if (!file) {
+    Serial.println("There was an error opening the file '/qrg.txt' for reading");
+    return;
+  }
+  int i = 0;
+  char launchsite[17] = "                ";
+  sonde.clearSonde();
+  Serial.println("Reading channel config:");
+  while (file.available()) {
+    String line = readLine(file);   //file.readStringUntil('\n');
+    String sitename;
+    if (line[0] == '#') continue;
+    char *space = strchr(line.c_str(), ' ');
+    if (!space) continue;
+    *space = 0;
+    float freq = atof(line.c_str());
+    SondeType type;
+    if (space[1] == '4') {
+      type = STYPE_RS41;
+    } else if (space[1] == 'R') {
+      type = STYPE_RS92;
+    }
+    else if (space[1] == 'D' || space[1] == '9' || space[1] == '6') {
+      type = STYPE_DFM;
+    }
+    else if (space[1] == 'M') {
+      type = STYPE_M10M20;
+    }
+    else if (space[1] == '2') {
+      type = STYPE_M10M20;
+    }
+    else if (space[1] == '3') {
+      type = STYPE_MP3H;
+    }
+    else continue;
+    int active = space[3] == '+' ? 1 : 0;
+    if (space[4] == ' ') {
+      memset(launchsite, ' ', 16);
+      strncpy(launchsite, space + 5, 16);
+      if (sonde.config.debug == 1) {
+        Serial.printf("Add %f - sondetype: %d (on/off: %d) - site #%d - name: %s\n ", freq, type, active, i, launchsite);
+      }
+    }
+    sonde.addSonde(freq, type, active, launchsite);
+    i++;
+  }
+  file.close();
+}
+
+const char *HTMLHEAD = "<html><head> <meta charset=\"UTF-8\"> <link rel=\"stylesheet\" type=\"text/css\" href=\"style.css\">";
+void HTMLBODY(char *ptr, const char *which) {
+  strcat(ptr, "<body><form class=\"wrapper\" action=\"");
+  strcat(ptr, which);
+  strcat(ptr, "\" method=\"post\"><div class=\"content\">");
+}
+void HTMLBODYEND(char *ptr) {
+  strcat(ptr, "</div></form></body></html>");
+}
+void HTMLSAVEBUTTON(char *ptr) {
+  strcat(ptr, "</div><div class=\"footer\"><input type=\"submit\" class=\"save\" value=\"Save changes\"/>");
+}
+
+const char *createQRGForm() {
+  char *ptr = message;
+  strcpy(ptr, HTMLHEAD);
+#if FEATURE_API
+  strcat(ptr, "<script src=\"owxapi.js\"></script></head>");
+#else
+  strcat(ptr, "<script src=\"rdz.js\"></script></head>");
+#endif
+
+  HTMLBODY(ptr, "qrg.html");
+  //strcat(ptr, "<body><form class=\"wrapper\" action=\"qrg.html\" method=\"post\"><div class=\"content\"><table><tr><th>CH</th><th>Active</th><th>Frequency</th><th>Launchsite</th><th>Decoder</th></tr>");
+  strcat(ptr, "<script>\nvar qrgs = [];\n");
+  for (int i = 0; i < sonde.config.maxsonde; i++) {
+    SondeInfo *si = &sonde.sondeList[i];
+    sprintf(ptr + strlen(ptr), "qrgs.push([%d, \"%.3f\", \"%s\", \"%c\"]);\n", si->active, si->freq, si->launchsite, sondeTypeChar[si->type] );
+  }
+  strcat(ptr, "</script>\n");
+  strcat(ptr, "<div id=\"divTable\"></div>");
+  strcat(ptr, "<script> qrgTable() </script>\n");
+  //</div><div class=\"footer\"><input type=\"submit\" class=\"update\" value=\"Update\"/>");
+  HTMLSAVEBUTTON(ptr);
+  HTMLBODYEND(ptr);
+  Serial.printf("QRG form: size=%d bytes\n", strlen(message));
+  return message;
+}
+
+const char *handleQRGPost(AsyncWebServerRequest * request) {
+  char label[10];
+  // parameters: a_i, f_1, t_i  (active/frequency/type)
+  File file = SPIFFS.open("/qrg.txt", "w");
+  if (!file) {
+    Serial.println("Error while opening '/qrg.txt' for writing");
+    return "Error while opening '/qrg.txt' for writing";
+  }
+  Serial.println("Handling post request");
+#if 0
+  int params = request->params();
+  for (int i = 0; i < params; i++) {
+    String pname = request->getParam(i)->name();
+    Serial.println(pname.c_str());
+  }
+#endif
+  for (int i = 1; i <= sonde.config.maxsonde; i++) {
+    snprintf(label, 10, "A%d", i);
+    AsyncWebParameter *active = request->getParam(label, true);
+    snprintf(label, 10, "F%d", i);
+    AsyncWebParameter *freq = request->getParam(label, true);
+    snprintf(label, 10, "S%d", i);
+    AsyncWebParameter *launchsite = request->getParam(label, true);
+    if (!freq) continue;
+    snprintf(label, 10, "T%d", i);
+    AsyncWebParameter *type = request->getParam(label, true);
+    if (!type) continue;
+    String fstring = freq->value();
+    String tstring = type->value();
+    String sstring = launchsite->value();
+    const char *fstr = fstring.c_str();
+    const char *tstr = tstring.c_str();
+    const char *sstr = sstring.c_str();
+    if (*tstr == '6' || *tstr == '9') tstr = "D";
+    Serial.printf("Processing a=%s, f=%s, t=%s, site=%s\n", active ? "YES" : "NO", fstr, tstr, sstr);
+    char typech = tstr[0];
+    file.printf("%3.3f %c %c %s\n", atof(fstr), typech, active ? '+' : '-', sstr);
+  }
+  file.close();
+
+  Serial.println("Channel setup finished\n");
+  setupChannelList();
+  return "";
+}
+
+
+/////////////////// Functions for reading/writing Wifi networks from networks.txt
+
+int nNetworks;
+struct WifiNetwork networks[MAX_WIFI];
+
+// FIXME: For now, we don't uspport wifi networks that contain newline or null characters
+// ... would require a more sophisicated file format (currently one line SSID; one line Password
+void setupWifiList() {
+  File file = SPIFFS.open("/networks.txt", "r");
+  if (!file) {
+    Serial.println("There was an error opening the file '/networks.txt' for reading");
+    networks[0].id = "RDZsonde";
+    networks[0].pw = "RDZsonde";
+    return;
+  }
+  int i = 0;
+
+  while (file.available()) {
+    String line = readLine(file);  //file.readStringUntil('\n');
+    if (!file.available()) break;
+    networks[i].id = line;
+    networks[i].pw = readLine(file); // file.readStringUntil('\n');
+    i++;
+  }
+  nNetworks = i;
+  Serial.print(i); Serial.println(" networks in networks.txt\n");
+  for (int j = 0; j < i; j++) {
+    Serial.print(networks[j].id);
+    Serial.print(": ");
+    Serial.println(networks[j].pw);
+  }
+}
+
+
+const char *createWIFIForm() {
+  char *ptr = message;
+  char tmp[4];
+  strcpy(ptr, HTMLHEAD); strcat(ptr, "</head>");
+  HTMLBODY(ptr, "wifi.html");
+  strcat(ptr, "<table><tr><th>Nr</th><th>SSID</th><th>Password</th></tr>");
+  for (int i = 0; i < MAX_WIFI; i++) {
+    sprintf(tmp, "%d", i);
+    sprintf(ptr + strlen(ptr), "<tr><td>%s</td><td><input name=\"S%d\" type=\"text\" value=\"%s\"/></td>"
+            "<td><input name=\"P%d\" type=\"text\" value=\"%s\"/></td>",
+            i == 0 ? "<b>AP</b>" : tmp,
+            i + 1, i < nNetworks ? networks[i].id.c_str() : "",
+            i + 1, i < nNetworks ? networks[i].pw.c_str() : "");
+  }
+  strcat(ptr, "</table>");
+  //</div><div class=\"footer\"><input type=\"submit\" class=\"update\" value=\"Update\"/>");
+  HTMLSAVEBUTTON(ptr);
+  HTMLBODYEND(ptr);
+  Serial.printf("WIFI form: size=%d bytes\n", strlen(message));
+  return message;
+}
+
+const char *createSondeHubMap() {
+  SondeInfo *s = &sonde.sondeList[0];
+  char *ptr = message;
+  strcpy(ptr, HTMLHEAD); strcat(ptr, "</head>");
+  HTMLBODY(ptr, "map.html");
+#if FEATURE_OPENWX
+  if ((*s->d.ser == 0) && ( !isnan(sonde.config.rxlat))) {
+    sprintf(ptr + strlen(ptr), "<iframe src=\"https://v2.openwx.de/start.php\" style=\"border:0px solid #00A3D3;border-radius:0px;height:100vh\"></iframe>");
+  } else {
+    sprintf(ptr + strlen(ptr), "<iframe src=\"https://v2.openwx.de/start.php?mode=mobile\" style=\"border:0px solid #00A3D3;border-radius:0px;height:100vh\"></iframe>");
+  }
+#else
+  if (!sonde.config.sondehub.active) {
+    strcat(ptr, "<div class=\"warning\">NOTE: SondeHub uploading is not enabled, detected sonde will not be visable on map</div>");
+    if ((*s->d.ser == 0) && ( !isnan(sonde.config.rxlat))) {
+      sprintf(ptr + strlen(ptr), "<iframe src=\"https://sondehub.org/#!mc=%f,%f&mz=8\" style=\"border:1px solid #00A3D3;border-radius:20px;height:95vh\"></iframe>", sonde.config.rxlat, sonde.config.rxlon);
+    } else {
+      sprintf(ptr + strlen(ptr), "<iframe src=\"https://sondehub.org/%s\" style=\"border:1px solid #00A3D3;border-radius:20px;height:95vh\"></iframe>", s->d.ser);
+    }
+  } else {
+    if ((*s->d.ser == 0) && (!isnan(sonde.config.rxlat))) {
+      sprintf(ptr, "<iframe src=\"https://sondehub.org/#!mc=%f,%f&mz=8\" style=\"border:1px solid #00A3D3;border-radius:20px;height:98vh;width:100%%\"></iframe>", sonde.config.rxlat, sonde.config.rxlon);
+    } else {
+      sprintf(ptr, "<iframe src=\"https://sondehub.org/%s\" style=\"border:1px solid #00A3D3;border-radius:20px;height:98vh;width:100%%\"></iframe>", s->d.ser);
+    }
+  }
+#endif
+  HTMLBODYEND(ptr);
+  return message;
+}
+
+const char *handleWIFIPost(AsyncWebServerRequest * request) {
+  char label[10];
+  // parameters: a_i, f_1, t_i  (active/frequency/type)
+#if 1
+  File f = SPIFFS.open("/networks.txt", "w");
+  if (!f) {
+    Serial.println("Error while opening '/networks.txt' for writing");
+    return "Error while opening '/networks.txt' for writing";
+  }
+#endif
+  Serial.println("Handling post request");
+#if 0
+  int params = request->params();
+  for (int i = 0; i < params; i++) {
+    String param = request->getParam(i)->name();
+    Serial.println(param.c_str());
+  }
+#endif
+  for (int i = 1; i <= MAX_WIFI; i++) {
+    snprintf(label, 10, "S%d", i);
+    AsyncWebParameter *ssid = request->getParam(label, true);
+    if (!ssid) continue;
+    snprintf(label, 10, "P%d", i);
+    AsyncWebParameter *pw = request->getParam(label, true);
+    if (!pw) continue;
+    String sstring = ssid->value();
+    String pstring = pw->value();
+    const char *sstr = sstring.c_str();
+    const char *pstr = pstring.c_str();
+    if (strlen(sstr) == 0) continue;
+    Serial.printf("Processing S=%s, P=%s\n", sstr, pstr);
+    f.printf("%s\n%s\n", sstr, pstr);
+  }
+  f.close();
+  setupWifiList();
+  return "";
+}
+
+// Show current status
+void addSondeStatus(char *ptr, int i)
+{
+  struct tm ts;
+  SondeInfo *s = &sonde.sondeList[i];
+  strcat(ptr, "<table>");
+  sprintf(ptr + strlen(ptr), "<tr><td id=\"sfreq\">%3.3f MHz, Type: %s</td><tr><td>ID: %s", s->freq, sondeTypeLongStr[sonde.realType(s)],
+          s->d.validID ? s->d.id : "<?""?>");
+  if (s->d.validID && (TYPE_IS_DFM(s->type) || TYPE_IS_METEO(s->type) || s->type == STYPE_MP3H) ) {
+    sprintf(ptr + strlen(ptr), " (ser: %s)", s->d.ser);
+  }
+  sprintf(ptr + strlen(ptr), "</td></tr><tr><td>QTH: %.6f,%.6f h=%.0fm</td></tr>\n", s->d.lat, s->d.lon, s->d.alt);
+  const time_t t = s->d.time;
+  ts = *gmtime(&t);
+  sprintf(ptr + strlen(ptr), "<tr><td>Frame# %u, Sats=%d, %04d-%02d-%02d %02d:%02d:%02d</td></tr>",
+          s->d.frame, s->d.sats, ts.tm_year + 1900, ts.tm_mon + 1, ts.tm_mday, ts.tm_hour, ts.tm_min, ts.tm_sec);
+  if (s->type == STYPE_RS41) {
+    sprintf(ptr + strlen(ptr), "<tr><td>Burst-KT=%d Launch-KT=%d Countdown=%d (vor %ds)</td></tr>\n",
+            s->d.burstKT, s->d.launchKT, s->d.countKT, ((uint16_t)s->d.frame - s->d.crefKT));
+  }
+#if FEATURE_OPENWX
+  sprintf(ptr + strlen(ptr), "<tr><td><a target=\"_empty\" href=\"geo:%.6f,%.6f\">GEO-App</a> | ", s->d.lat, s->d.lon);
+  sprintf(ptr + strlen(ptr), "<a target=\"_empty\" href=\"https://v2.openwx.de/start.php?sonde=%s\">OpenWX</a> | ", s->d.id);
+  sprintf(ptr + strlen(ptr), "<a target=\"_empty\" href=\"https://v2.openwx.de/archive.php?debug=%s\">OWX Archive</a> | ", s->d.id);
+  sprintf(ptr + strlen(ptr), "<a target=\"_empty\" href=\"https://v2.openwx.de/db/sondecheck.php?sonde=%s\">Dashboard</a> ", s->d.id);
+#else
+  sprintf(ptr + strlen(ptr), "<tr><td><a target=\"_empty\" href=\"geo:%.6f,%.6f\">GEO-App</a> - ", s->d.lat, s->d.lon);
+  sprintf(ptr + strlen(ptr), "<a target=\"_empty\" href=\"https://radiosondy.info/sonde_archive.php?sondenumber=%s\">radiosondy.info</a> - ", s->d.id);
+  sprintf(ptr + strlen(ptr), "<a target=\"_empty\" href=\"https://tracker.sondehub.org/%s\">SondeHub Tracker</a> - ", s->d.ser);
+  sprintf(ptr + strlen(ptr), "<a target=\"_empty\" href=\"https://www.openstreetmap.org/?mlat=%.6f&mlon=%.6f&zoom=14\">OSM</a> - ", s->d.lat, s->d.lon);
+  sprintf(ptr + strlen(ptr), "<a target=\"_empty\" href=\"https://www.google.com/maps/search/?api=1&query=%.6f,%.6f\">Google</a></td></tr>", s->d.lat, s->d.lon);
+#endif
+
+  strcat(ptr, "</table><p/>\n");
+}
+
+const char *createStatusForm() {
+  char *ptr = message;
+  strcpy(ptr, HTMLHEAD);
+  strcat(ptr, "<meta http-equiv=\"refresh\" content=\"5\"></head><body>");
+
+  for (int i = 0; i < sonde.config.maxsonde; i++) {
+    int snum = (i + sonde.currentSonde) % sonde.config.maxsonde;
+    if (sonde.sondeList[snum].active) {
+      addSondeStatus(ptr, snum);
+    }
+  }
+  strcat(ptr, "</body></html>");
+  Serial.printf("Status form: size=%d bytes\n", strlen(message));
+  return message;
+}
+
+const char *createLiveJson() {
+  char *ptr = message;
+  strcpy(ptr, "{");
+
+  SondeInfo *s = &sonde.sondeList[sonde.currentSonde];
+  sprintf(ptr + strlen(ptr), "\"sonde\": {\"rssi\": %d, \"vframe\": %d, \"time\": %d,\"id\": \"%s\", \"freq\": %3.3f, \"type\": \"%s\"",
+          s->rssi, s->d.vframe, s->d.time, s->d.id, s->freq, sondeTypeStr[sonde.realType(s)]);
+
+  if ( !isnan(s->d.lat) && !isnan(s->d.lon) )
+    sprintf(ptr + strlen(ptr), ", \"lat\": %.6f, \"lon\": %.6f", s->d.lat, s->d.lon);
+  if ( !isnan(s->d.alt) )
+    sprintf(ptr + strlen(ptr), ", \"alt\": %.0f", s->d.alt);
+  if ( !isnan(s->d.dir) )
+    sprintf(ptr + strlen(ptr), ", \"dir\": %.0f", s->d.dir);
+  if ( !isnan(s->d.vs) )
+    sprintf(ptr + strlen(ptr), ", \"climb\": %.1f", s->d.vs);
+  if ( !isnan(s->d.hs) )
+    sprintf(ptr + strlen(ptr), ", \"speed\": %.1f", s->d.hs);
+
+  sprintf(ptr + strlen(ptr), ", \"launchsite\": \"%s\", \"res\": %d }", s->launchsite, s->rxStat[0]);
+
+  if (gpsPos.valid) {
+    sprintf(ptr + strlen(ptr), ", \"gps\": {\"lat\": %g, \"lon\": %g, \"alt\": %d, \"sat\": %d, \"speed\": %g, \"dir\": %d, \"hdop\": %d }", gpsPos.lat, gpsPos.lon, gpsPos.alt, gpsPos.sat, gpsPos.speed, gpsPos.course, gpsPos.hdop);
+    //}
+  } else {
+    // no GPS position, but maybe a fixed position
+    if ((!isnan(sonde.config.rxlat)) && (!isnan(sonde.config.rxlon))) {
+      int alt = isnan(sonde.config.rxalt) ? 0 : (int)sonde.config.rxalt;
+      sprintf(ptr + strlen(ptr), ", \"gps\": {\"lat\": %g, \"lon\": %g, \"alt\": %d, \"sat\": 0, \"speed\": 0, \"dir\": 0, \"hdop\": 0 }", sonde.config.rxlat, sonde.config.rxlon, alt);
+    }
+
+  }
+
+  strcat(ptr, "}");
+  return message;
+}
+///////////////////// Config form
+
+
+void setupConfigData() {
+  File file = SPIFFS.open("/config.txt", "r");
+  if (!file) {
+    Serial.println("There was an error opening the file '/config.txt' for reading");
+    return;
+  }
+  while (file.available()) {
+    String line = readLine(file);  //file.readStringUntil('\n');
+    sonde.setConfig(line.c_str());
+  }
+  sonde.checkConfig(); // eliminate invalid entries
+#if FEATURE_SONDEHUB || FEATURE_API
+  shImportInterval = 15;   // refresh now in 5 seconds ## DL2MF -> changed to 15 sec!!
+#endif
+}
+
+
+struct st_configitems config_list[] = {
+  /* General config settings */
+  {"wifi", 0, &sonde.config.wifi},
+  {"debug", 0, &sonde.config.debug},
+  {"maxsonde", 0, &sonde.config.maxsonde},
+  {"rxlat", -7, &sonde.config.rxlat},
+  {"rxlon", -7, &sonde.config.rxlon},
+  {"rxalt", -7, &sonde.config.rxalt},
+  {"screenfile", 0, &sonde.config.screenfile},
+  {"display", -6, sonde.config.display},
+  /* Spectrum display settings */
+  {"spectrum", 0, &sonde.config.spectrum},
+  {"startfreq", 0, &sonde.config.startfreq},
+  {"channelbw", 0, &sonde.config.channelbw},
+  {"marker", 0, &sonde.config.marker},
+  {"noisefloor", 0, &sonde.config.noisefloor},
+  /* decoder settings */
+  {"freqofs", 0, &sonde.config.freqofs},
+  {"rxgain", 0, &sonde.config.rxgain},
+  {"rs41.agcbw", 0, &sonde.config.rs41.agcbw},
+  {"rs41.rxbw", 0, &sonde.config.rs41.rxbw},
+  {"rs92.rxbw", 0, &sonde.config.rs92.rxbw},
+  {"rs92.alt2d", 0, &sonde.config.rs92.alt2d},
+  {"dfm.agcbw", 0, &sonde.config.dfm.agcbw},
+  {"dfm.rxbw", 0, &sonde.config.dfm.rxbw},
+  {"m10m20.agcbw", 0, &sonde.config.m10m20.agcbw},
+  {"m10m20.rxbw", 0, &sonde.config.m10m20.rxbw},
+  {"mp3h.agcbw", 0, &sonde.config.mp3h.agcbw},
+  {"mp3h.rxbw", 0, &sonde.config.mp3h.rxbw},
+  {"ephftp", 79, &sonde.config.ephftp},
+  /* APRS settings */
+  {"call", 9, sonde.config.call},
+  {"passcode", 0, &sonde.config.passcode},
+  /* KISS tnc settings */
+  {"kisstnc.active", 0, &sonde.config.kisstnc.active},
+  /* AXUDP settings */
+  {"axudp.active", -3, &sonde.config.udpfeed.active},
+  {"axudp.host", 63, sonde.config.udpfeed.host},
+  {"axudp.port", 0, &sonde.config.udpfeed.port},
+  {"axudp.highrate", 0, &sonde.config.udpfeed.highrate},
+  /* APRS TCP settings, current not used */
+  {"tcp.active", -3, &sonde.config.tcpfeed.active},
+  {"tcp.host", 63, sonde.config.tcpfeed.host},
+  {"tcp.port", 0, &sonde.config.tcpfeed.port},
+  {"tcp.chase", 0, &sonde.config.chase},
+  {"tcp.comment", 30, sonde.config.comment},
+  {"tcp.objcall", 9, sonde.config.objcall},
+  {"tcp.beaconsym", 4, sonde.config.beaconsym},
+  {"tcp.highrate", 0, &sonde.config.tcpfeed.highrate},
+#if FEATURE_MQTT
+  /* MQTT */
+  {"mqtt.active", -3, &sonde.config.mqtt.active},
+  {"mqtt.id", 63, &sonde.config.mqtt.id},
+  {"mqtt.host", 63, &sonde.config.mqtt.host},
+  {"mqtt.port", 0, &sonde.config.mqtt.port},
+  {"mqtt.username", 63, &sonde.config.mqtt.username},
+  {"mqtt.password", 63, &sonde.config.mqtt.password},
+  {"mqtt.prefix", 63, &sonde.config.mqtt.prefix},
+#endif
+#if FEATURE_OPENWX
+  /* OpenWX */
+  {"openwx.active", -3, &sonde.config.openwx.active},
+  {"openwx.host", 63, &sonde.config.openwx.host},
+  {"openwx.status", 0, &sonde.config.openwx.status},
+  {"openwx.password", 63, &sonde.config.openwx.password},
+  {"openwx.antenna", 63, &sonde.config.openwx.antenna},
+  {"openwx.email", 63, &sonde.config.openwx.email},
+#endif
+#if FEATURE_AWTRIX
+  {"iot.active", -3, &sonde.config.iot.active},
+  {"iot.host", 63, &sonde.config.iot.host},
+  {"iot.port", 0, &sonde.config.iot.port},
+  {"iot.username", 63, &sonde.config.iot.username},
+  {"iot.password", 63, &sonde.config.iot.password},
+  {"iot.prefix", 63, &sonde.config.iot.prefix},
+  {"iot.iconid", 0, &sonde.config.iot.iconid},  
+  {"iot.iconmode", -3, &sonde.config.iot.iconmode},
+  {"iot.repeat", -3, &sonde.config.iot.repeat},
+  {"iot.hold", -3, &sonde.config.iot.hold},
+  {"iot.lat1", 63, &sonde.config.iot.lat1},
+  {"iot.lon1", 63, &sonde.config.iot.lon1},
+  {"iot.lat2", 63, &sonde.config.iot.lat2},
+  {"iot.lon2", 63, &sonde.config.iot.lon2},
+  {"iot.info_alt", 0, &sonde.config.iot.info_alt},
+  {"iot.alarm_alt", 0, &sonde.config.iot.alarm_alt},  
+#endif
+#if FEATURE_API
+  /* Import API */
+  {"sondeapi.active", -3, &sonde.config.sondeapi.active},
+  {"sondeapi.host", 63, &sonde.config.sondeapi.host},
+  {"sondeapi.fiactive", -3, &sonde.config.sondeapi.fiactive},
+  {"sondeapi.fiinterval", 0, &sonde.config.sondeapi.fiinterval},
+  {"sondeapi.fimaxdist", 0, &sonde.config.sondeapi.fimaxdist},
+  {"sondeapi.fimaxage", -7, &sonde.config.sondeapi.fimaxage},
+#endif
+#if FEATURE_CHASEMAPPER
+  /* Chasemapper settings */
+  {"cm.active", -3, &sonde.config.cm.active},
+  {"cm.host", 63, &sonde.config.cm.host},
+  {"cm.port", 0, &sonde.config.cm.port},
+#endif
+
+  /* Hardware dependeing settings */
+  {"disptype", 0, &sonde.config.disptype},
+  {"norx_timeout", 0, &sonde.config.norx_timeout},
+  {"oled_sda", 0, &sonde.config.oled_sda},
+  {"oled_scl", 0, &sonde.config.oled_scl},
+  {"oled_rst", 0, &sonde.config.oled_rst},
+  {"tft_rs", 0, &sonde.config.tft_rs},
+  {"tft_cs", 0, &sonde.config.tft_cs},
+  {"tft_orient", 0, &sonde.config.tft_orient},
+  {"tft_spifreq", 0, &sonde.config.tft_spifreq},
+  {"button_pin", -4, &sonde.config.button_pin},
+  {"button2_pin", -4, &sonde.config.button2_pin},
+  {"button2_axp", 0, &sonde.config.button2_axp},
+  {"touch_thresh", 0, &sonde.config.touch_thresh},
+  {"power_pout", 0, &sonde.config.power_pout},
+  {"led_pout", 0, &sonde.config.led_pout},
+  {"gps_rxd", 0, &sonde.config.gps_rxd},
+  {"gps_txd", 0, &sonde.config.gps_txd},
+  {"batt_adc", 0, &sonde.config.batt_adc},
+#if 1
+  {"sx1278_ss", 0, &sonde.config.sx1278_ss},
+  {"sx1278_miso", 0, &sonde.config.sx1278_miso},
+  {"sx1278_mosi", 0, &sonde.config.sx1278_mosi},
+  {"sx1278_sck", 0, &sonde.config.sx1278_sck},
+#endif
+  {"mdnsname", 14, &sonde.config.mdnsname},
+
+#if FEATURE_SONDEHUB
+  /* SondeHub settings */
+  {"sondehub.active", -3, &sonde.config.sondehub.active},
+  {"sondehub.chase", 0, &sonde.config.sondehub.chase},
+  {"sondehub.host", 63, &sonde.config.sondehub.host},
+  {"sondehub.callsign", 63, &sonde.config.sondehub.callsign},
+  {"sondehub.antenna", 63, &sonde.config.sondehub.antenna},
+  {"sondehub.email", 63, &sonde.config.sondehub.email},
+  {"sondehub.fiactive", 0, &sonde.config.sondehub.fiactive},
+  {"sondehub.fiinterval", 0, &sonde.config.sondehub.fiinterval},
+  {"sondehub.fimaxdist", 0, &sonde.config.sondehub.fimaxdist},
+  {"sondehub.fimaxage", -7, &sonde.config.sondehub.fimaxage},
+#endif
+};
+
+const int N_CONFIG = (sizeof(config_list) / sizeof(struct st_configitems));
+
+const char *createConfigForm() {
+  char *ptr = message;
+  strcpy(ptr, HTMLHEAD); strcat(ptr, "</head>");
+  HTMLBODY(ptr, "config.html");
+  strcat(ptr, "<div id=\"cfgtab\"></div>");
+#if FEATURE_OPENWX
+#if FEATURE_SONDEHUB
+  strcat(ptr, "<script src=\"cfg.js\"></script>");
+#else
+  strcat(ptr, "<script src=\"openwx.js\"></script>");
+#endif
+#else
+  strcat(ptr, "<script src=\"cfg.js\"></script>");
+#endif
+  strcat(ptr, "<script>\n");
+  sprintf(ptr + strlen(ptr), "var scr=\"Parameter settings: /DATA/screens%d.txt", Display::getScreenIndex(sonde.config.screenfile));
+  for (int i = 0; i < disp.nLayouts; i++) {
+    sprintf(ptr + strlen(ptr), "<br>&nbsp;&nbsp;&nbsp;&nbsp;\u25B8 %d=%s", i, disp.layouts[i].label);
+  }
+  strcat(ptr, "\";\n");
+  strcat(ptr, "var cf=new Map();\n");
+  for (int i = 0; i < N_CONFIG; i++) {
+    sprintf(ptr + strlen(ptr), "cf.set(\"%s\", \"", config_list[i].name);
+    switch (config_list[i].type) {
+      case -4:
+      case -3:
+      case -2:
+      case 0:
+        sprintf(ptr + strlen(ptr), "%d", *(int *)config_list[i].data);
+        break;
+      case -6: // list
+        {
+          int8_t *l = (int8_t *)config_list[i].data;
+          if (*l == -1) strcat(ptr, "0");
+          else {
+            sprintf(ptr + strlen(ptr), "%d", l[0]);
+            l++;
+          }
+          while (*l != -1) {
+            sprintf(ptr + strlen(ptr), ",%d", *l);
+            l++;
+          }
+        }
+        break;
+      case -7: // double
+        if (!isnan(*(double *)config_list[i].data))
+          sprintf(ptr + strlen(ptr), "%g", *(double *)config_list[i].data);
+        break;
+      default: // string
+        strcat(ptr, (char *)config_list[i].data);
+    }
+    strcat(ptr, "\");\n");
+  }
+  strcat(ptr, "configTable();\n </script>");
+  HTMLSAVEBUTTON(ptr);
+  HTMLBODYEND(ptr);
+  Serial.printf("Config form: size=%d bytes\n", strlen(message));
+  return message;
+}
+
+
+const char *handleConfigPost(AsyncWebServerRequest * request) {
+  // parameters: a_i, f_1, t_i  (active/frequency/type)
+  Serial.println("Handling post request");
+#if 1
+  File f = SPIFFS.open("/config.txt", "w");
+  if (!f) {
+    Serial.println("Error while opening '/config.txt' for writing");
+    return "Error while opening '/config.txt' for writing";
+  }
+#endif
+  Serial.println("File open for writing.");
+  int params = request->params();
+#if 0
+  for (int i = 0; i < params; i++) {
+    String param = request->getParam(i)->name();
+    Serial.println(param.c_str());
+  }
+#endif
+  for (int i = 0; i < params; i++) {
+    String strlabel = request->getParam(i)->name();
+    const char *label = strlabel.c_str();
+    if (label[strlen(label) - 1] == '#') continue;
+    AsyncWebParameter *value = request->getParam(label, true);
+    if (!value) continue;
+    String strvalue = value->value();
+    if ( strcmp(label, "button_pin") == 0 ||
+         strcmp(label, "button2_pin") == 0) {
+      AsyncWebParameter *touch = request->getParam(strlabel + "#", true);
+      if (touch) {
+        int i = atoi(strvalue.c_str());
+        if (i != -1 && i != 255) i += 128;
+        strvalue = String(i);
+      }
+    }
+    Serial.printf("Processing %s=%s\n", label, strvalue.c_str());
+    //int wlen = f.printf("%s=%s\n", config_list[idx].name, strvalue.c_str());
+    int wlen = f.printf("%s=%s\n", label, strvalue.c_str());
+    Serial.printf("Written bytes: %d\n", wlen);
+  }
+  Serial.printf("Flushing file\n");
+  f.flush();
+  Serial.printf("Closing file\n");
+  f.close();
+  Serial.printf("Re-reading file file\n");
+  setupConfigData();
+  return "";
+}
+
+const char *ctrlid[] = {"rx", "scan", "spec", "wifi", "rx2", "scan2", "spec2", "wifi2", "reboot"};
+
+const char *ctrllabel[] = {"Receiver/next freq. (short keypress)", "Scanner (double keypress)", "Spectrum (medium keypress)", "WiFi (long keypress)",
+                           "Button 2/next screen (short keypress)", "Button 2 (double keypress)", "Button 2 (medium keypress)", "Button 2 (long keypress)",
+                           "Reboot"
+                          };
+
+const char *createControlForm() {
+  char *ptr = message;
+  strcpy(ptr, HTMLHEAD); strcat(ptr, "</head>");
+  HTMLBODY(ptr, "control.html");
+  for (int i = 0; i < 9; i++) {
+    strcat(ptr, "<input class=\"ctlbtn\" type=\"submit\" name=\"");
+    strcat(ptr, ctrlid[i]);
+    strcat(ptr, "\" value=\"");
+    strcat(ptr, ctrllabel[i]);
+    strcat(ptr, "\"></input>");
+    if (i == 3 || i == 7 ) {
+      strcat(ptr, "<p></p>");
+    }
+  }
+  HTMLBODYEND(ptr);
+  Serial.printf("Control form: size=%d bytes\n", strlen(message));
+  return message;
+}
+
+
+const char *handleControlPost(AsyncWebServerRequest * request) {
+  Serial.println("Handling post request");
+  int params = request->params();
+  for (int i = 0; i < params; i++) {
+    String param = request->getParam(i)->name();
+    Serial.println(param.c_str());
+    if (param.equals("rx")) {
+      Serial.println("equals rx");
+      button1.pressed = KP_SHORT;
+    }
+    else if (param.equals("scan")) {
+      Serial.println("equals scan");
+      button1.pressed = KP_DOUBLE;
+    }
+    else if (param.equals("spec")) {
+      Serial.println("equals spec");
+      button1.pressed = KP_MID;
+    }
+    else if (param.equals("wifi")) {
+      Serial.println("equals wifi");
+      button1.pressed = KP_LONG;
+    }
+    else if (param.equals("rx2")) {
+      Serial.println("equals rx2");
+      button2.pressed = KP_SHORT;
+    }
+    else if (param.equals("scan2")) {
+      Serial.println("equals scan2");
+      button2.pressed = KP_DOUBLE;
+    }
+    else if (param.equals("spec2")) {
+      Serial.println("equals spec2");
+      button2.pressed = KP_MID;
+    }
+    else if (param.equals("wifi2")) {
+      Serial.println("equals wifi2");
+      button2.pressed = KP_LONG;
+    }
+    else if (param.equals("reboot")) {
+      Serial.println("equals reboot");
+      ESP.restart();
+    }
+  }
+  return "";
+}
+
+void handleUpload(AsyncWebServerRequest * request, String filename, size_t index, uint8_t *data, size_t len, bool final) {
+  static File file;
+  if (!index) {
+    Serial.printf("UploadStart: %s\n", filename.c_str());
+    file = SPIFFS.open("/" + filename, "w");
+    if (!file) {
+      Serial.println("There was an error opening the file '/config.txt' for reading");
+    }
+  }
+  if (!file) return;
+  for (size_t i = 0; i < len; i++) {
+    file.write(data[i]);
+  }
+  if (final) {
+    Serial.printf("UploadEnd: %s, %u B\n", filename.c_str(), index + len);
+    file.close();
+  }
+}
+
+
+int streamEditForm(int &state, File & file, String filename, char *buffer, size_t maxlen, size_t index) {
+  Serial.printf("streamEdit: state=%d  max:%d idx:%d\n", state, maxlen, index);
+  int i = 0;
+  switch (state) {
+    case 0: // header
+      {
+        // we optimistically assume that on first invocation, maxlen is large enough to handle the header.....
+        strncpy(buffer, "<html><head><title>Editor</title></head><body><p>Edit: ", maxlen);
+        i = strlen(buffer);
+        strncpy(buffer + i, filename.c_str(), maxlen - i);
+        i += strlen(buffer + i);
+        strncpy(buffer + i, "</p><form action=\"edit.html?file=", maxlen - i);
+        i += strlen(buffer + i);
+        strncpy(buffer + i, filename.c_str(), maxlen - i);
+        i += strlen(buffer + i);
+        strncpy(buffer + i, "\" method=\"post\" enctype=\"multipart/form-data\"><textarea name=\"text\" cols=\"80\" rows=\"40\">", maxlen - i);
+        i += strlen(buffer + i);
+        if (i >= maxlen) {
+          strncpy(buffer, "Out of memory", maxlen);
+          state = 3;
+          return strlen(buffer);
+        }
+        state++;
+        Serial.printf("Wrote %d bytes. Header finished", i);
+        return i;
+        break;
+      }
+    case 1: // file content
+      while (file.available()) {
+        int cnt = readLine(file, buffer + i, maxlen - i - 1);
+        i += cnt;
+        buffer[i++] = '\n';
+        buffer[i] = 0;
+        if (i + 256 > maxlen) break; // max line length in file 256 chars
+      }
+      if (i > 0) return i;
+      file.close();
+      state++;  // intentional fall-through
+    case 2:  // footer
+      Serial.println("Appending footer\n");
+      strncpy(buffer, "</textarea><input type=\"submit\" value=\"Save\"></input></form></body></html>", maxlen);
+      state++;
+      return strlen(buffer);
+    case 3:  // end
+      return 0;
+  }
+  return 0;
+}
+
+// bad idea. prone to buffer overflow. use at your own risk...
+const char *createEditForm(String filename) {
+  Serial.println("Creating edit form");
+  char *ptr = message;
+  File file = SPIFFS.open("/" + filename, "r");
+  if (!file) {
+    Serial.println("There was an error opening the file '/config.txt' for reading");
+    return "<html><head><title>File not found</title></head><body>File not found</body></html>";
+  }
+
+  strcpy(ptr, "<html><head><title>Editor ");
+  strcat(ptr, filename.c_str());
+  strcat(ptr, "</title></head><body><form action=\"edit.html?file=");
+  strcat(ptr, filename.c_str());
+  strcat(ptr, "\" method=\"post\" enctype=\"multipart/form-data\">");
+  strcat(ptr, "<textarea name=\"text\" cols=\"80\" rows=\"40\">");
+  while (file.available()) {
+    String line = readLine(file);  //file.readStringUntil('\n');
+    strcat(ptr, line.c_str()); strcat(ptr, "\n");
+  }
+  strcat(ptr, "</textarea><input type=\"submit\" value=\"Save\"></input></form></body></html>");
+  Serial.printf("Edit form: size=%d bytes\n", strlen(message));
+  return message;
+}
+
+
+const char *handleEditPost(AsyncWebServerRequest * request) {
+  Serial.println("Handling post request");
+  int params = request->params();
+  Serial.printf("Post:, %d params\n", params);
+  for (int i = 0; i < params; i++) {
+    AsyncWebParameter* p = request->getParam(i);
+    String name = p->name();
+    String value = p->value();
+    if (name.c_str() == NULL) {
+      name = String("NULL");
+    }
+    if (value.c_str() == NULL) {
+      value = String("NULL");
+    }
+    if (p->isFile()) {
+      Serial.printf("_FILE[%s]: %s, size: %u\n", name.c_str(), value.c_str(), p->size());
+    } else if (p->isPost()) {
+      Serial.printf("_POST[%s]: %s\n", name.c_str(), value.c_str());
+    } else {
+      Serial.printf("_GET[%s]: %s\n", name.c_str(), value.c_str());
+    }
+  }
+
+  AsyncWebParameter *filep = request->getParam("file");
+  if (!filep) return NULL;
+  String filename = filep->value();
+  Serial.printf("Writing file <%s>\n", filename.c_str());
+  AsyncWebParameter *textp = request->getParam("text", true);
+  if (!textp) return NULL;
+  Serial.printf("Parameter size is %d\n", textp->size());
+  Serial.printf("Multipart: %d  contentlen=%d  \n",
+                request->multipart(), request->contentLength());
+  String content = textp->value();
+  if (content.length() == 0) {
+    Serial.println("File is empty. Not written.");
+    return NULL;
+  }
+  File file = SPIFFS.open("/" + filename, "w");
+  if (!file) {
+    Serial.println("There was an error opening the file '/" + filename + "'for writing");
+    return "";
+  }
+  Serial.printf("File is open for writing, content is %d bytes\n", content.length());
+  int len = file.print(content);
+  file.close();
+  Serial.printf("Written: %d bytes\n", len);
+  if (strncmp(filename.c_str(), "screens", 7) == 0) {
+    // screens update => reload
+    forceReloadScreenConfig = true;
+  }
+  return "";
+}
+
+// will be removed. its now in data/upd.html (for GET; POST to update.html still handled here)
+const char *createUpdateForm(boolean run) {
+  char *ptr = message;
+  strcpy(ptr, "<html><head><link rel=\"stylesheet\" type=\"text/css\" href=\"style.css\"></head><body><form action=\"update.html\" method=\"post\">");
+  if (run) {
+    strcat(ptr, "<p>Doing update, wait until reboot</p>");
+  } else {
+    sprintf(ptr + strlen(ptr), "<p>Currently installed: %s-%c%d</p>\n", version_id, SPIFFS_MAJOR + 'A' - 1, SPIFFS_MINOR);
+    strcat(ptr, "<p>Available master:: <iframe src=\"http://rdzsonde.mooo.com/master/update-info.html\" style=\"height:40px;width:400px\"></iframe><br>"
+           "Available devel: <iframe src=\"http://rdzsonde.mooo.com/devel/update-info.html\" style=\"height:40px;width:400px\"></iframe></p>");
+    strcat(ptr, "<input type=\"submit\" name=\"master\" value=\"Master-Update\"></input><br><input type=\"submit\" name=\"devel\" value=\"Devel-Update\">");
+    strcat(ptr, "<br><p>Note: If suffix is the same, update should work fully. If the number is different, update contains changes in the file system. A full re-flash is required to get all new features, but the update should not break anything. If the letter is different, a full re-flash is mandatory, update will not work</p>");
+  }
+  strcat(ptr, "</form></body></html>");
+  Serial.printf("Update form: size=%d bytes\n", strlen(message));
+  return message;
+}
+
+const char *handleUpdatePost(AsyncWebServerRequest * request) {
+  Serial.println("Handling post request");
+  int params = request->params();
+  for (int i = 0; i < params; i++) {
+    String param = request->getParam(i)->name();
+    Serial.println(param.c_str());
+    if (param.equals("devel")) {
+      Serial.println("equals devel");
+      updatePrefix = updatePrefixD;
+    }
+    else if (param.equals("master")) {
+      Serial.println("equals master");
+      updatePrefix = updatePrefixM;
+    }
+  }
+  Serial.printf("Updating: %supdate.ino.bin\n", updatePrefix);
+  enterMode(ST_UPDATE);
+  return "";
+}
+
+const char *createKMLLive(const char *myIP) {
+  char *ptr = message;
+
+  strcpy(ptr, "<?xml version=\"1.0\" encoding=\"UTF-8\"?><kml xmlns=\"http://www.opengis.net/kml/2.2\"><NetworkLink><name>loads dynamic.kml</name><Link><href>http://");
+  strcat(ptr, myIP);
+  strcat(ptr, "/dynamic.kml</href><refreshMode>onInterval</refreshMode><refreshInterval>10</refreshInterval></Link></NetworkLink></kml>");
+
+  return message;
+}
+
+void addSondeStatusKML(char *ptr, int i)
+{
+  SondeInfo *s = &sonde.sondeList[i];
+
+  if (!s->d.validID)
+  {
+    return;
+  }
+
+  sprintf(ptr + strlen(ptr), "<Placemark id=\"%s\"><name>%s</name><Point><altitudeMode>absolute</altitudeMode><coordinates>%.6f,%.6f,%.0f</coordinates></Point><description>%3.3f MHz, Type: %s, h=%.0fm</description></Placemark>",
+          s->d.id, s->d.id,
+          s->d.lon, s->d.lat, s->d.alt,
+          s->freq, sondeTypeStr[sonde.realType(s)], s->d.alt);
+}
+
+const char *createKMLDynamic() {
+  char *ptr = message;
+
+  strcpy(ptr, "<?xml version=\"1.0\" encoding=\"UTF-8\"?><kml xmlns=\"http://www.opengis.net/kml/2.2\"><Document>");
+
+  for (int i = 0; i < sonde.config.maxsonde; i++) {
+    int snum = (i + sonde.currentSonde) % sonde.config.maxsonde;
+    if (sonde.sondeList[snum].active) {
+      addSondeStatusKML(ptr, snum);
+    }
+  }
+
+  strcat(ptr, "</Document></kml>");
+
+  return message;
+}
+
+
+const char *sendGPX(AsyncWebServerRequest * request) {
+  Serial.println("\n\n\n********GPX request\n\n");
+  String url = request->url();
+  int index = atoi(url.c_str() + 1);
+  char *ptr = message;
+  if (index < 0 || index >= MAXSONDE) {
+    return "ERROR";
+  }
+  SondeInfo *si = &sonde.sondeList[index];
+  strcpy(si->d.id, "test");
+  si->d.lat = 48; si->d.lon = 11; si->d.alt = 500;
+  snprintf(ptr, 10240, "<?xml version='1.0' encoding='UTF-8'?>\n"
+           "<gpx version=\"1.1\" creator=\"http://rdzsonde.local\" xmlns=\"http://www.topografix.com/GPX/1/1\" "
+           "xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" "
+           "xsi:schemaLocation=\"http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd\">\n"
+           "<metadata>"
+           "<name>Sonde #%d (%s)</name>\n"
+           "<author>rdzTTGOsonde</author>\n"
+           "</metadata>\n"
+           "<wpt lat=\"%f\" lon=\"%f\">\n  <ele>%f</ele>\n  <name>%s</name>\n  <sym>Radio Beacon</sym><type>Sonde</type>\n"
+           "</wpt></gpx>\n", index, si->d.id, si->d.lat, si->d.lon, si->d.alt, si->d.id);
+  Serial.println(message);
+  return message;
+}
+
+
+const char* PARAM_MESSAGE = "message";
+void SetupAsyncServer() {
+  Serial.println("SetupAsyncServer()\n");
+  server.reset();
+  // Route for root / web page
+  server.on("/", HTTP_GET, [](AsyncWebServerRequest * request) {
+    request->send(SPIFFS, "/index.html", String(), false, processor);
+  });
+
+  server.on("/index.html", HTTP_GET, [](AsyncWebServerRequest * request) {
+    request->send(SPIFFS, "/index.html", String(), false, processor);
+  });
+
+  server.on("/test.html", HTTP_GET, [](AsyncWebServerRequest * request) {
+    request->send(SPIFFS, "/test.html", String(), false, processor);
+  });
+
+  server.on("/qrg.html", HTTP_GET,  [](AsyncWebServerRequest * request) {
+    request->send(200, "text/html", createQRGForm());
+  });
+  server.on("/qrg.html", HTTP_POST, [](AsyncWebServerRequest * request) {
+    handleQRGPost(request);
+    request->send(200, "text/html", createQRGForm());
+  });
+
+  server.on("/wifi.html", HTTP_GET,  [](AsyncWebServerRequest * request) {
+    request->send(200, "text/html", createWIFIForm());
+  });
+  server.on("/wifi.html", HTTP_POST, [](AsyncWebServerRequest * request) {
+    handleWIFIPost(request);
+    request->send(200, "text/html", createWIFIForm());
+  });
+
+  server.on("/map.html", HTTP_GET,  [](AsyncWebServerRequest * request) {
+    request->send(200, "text/html", createSondeHubMap());
+  });
+  server.on("/map.html", HTTP_POST, [](AsyncWebServerRequest * request) {
+    handleWIFIPost(request);
+    request->send(200, "text/html", createSondeHubMap());
+  });
+
+  server.on("/config.html", HTTP_GET,  [](AsyncWebServerRequest * request) {
+    request->send(200, "text/html", createConfigForm());
+  });
+  server.on("/config.html", HTTP_POST, [](AsyncWebServerRequest * request) {
+    handleConfigPost(request);
+    request->send(200, "text/html", createConfigForm());
+  });
+
+  server.on("/status.html", HTTP_GET,  [](AsyncWebServerRequest * request) {
+    request->send(200, "text/html", createStatusForm());
+  });
+  server.on("/live.json", HTTP_GET,  [](AsyncWebServerRequest * request) {
+    request->send(200, "text/json", createLiveJson());
+  });
+  server.on("/livemap.html", HTTP_GET, [](AsyncWebServerRequest * request) {
+    request->send(SPIFFS, "/livemap.html", String(), false, processor);
+  });
+  server.on("/livemap.js", HTTP_GET, [](AsyncWebServerRequest * request) {
+    request->send(SPIFFS, "/livemap.js", String(), false, processor);
+  });
+  server.on("/update.html", HTTP_GET,  [](AsyncWebServerRequest * request) {
+    request->send(200, "text/html", createUpdateForm(0));
+  });
+  server.on("/update.html", HTTP_POST, [](AsyncWebServerRequest * request) {
+    handleUpdatePost(request);
+    request->send(200, "text/html", createUpdateForm(1));
+  });
+
+  server.on("/control.html", HTTP_GET,  [](AsyncWebServerRequest * request) {
+    request->send(200, "text/html", createControlForm());
+  });
+  server.on("/control.html", HTTP_POST, [](AsyncWebServerRequest * request) {
+    handleControlPost(request);
+    request->send(200, "text/html", createControlForm());
+  });
+
+  server.on("/file", HTTP_GET,  [](AsyncWebServerRequest * request) {
+    String url = request->url();
+    const char *filename = url.c_str() + 5;
+    if (*filename == 0) {
+      request->send(400, "error");
+      return;
+    }
+    request->send(SPIFFS, filename, "text/plain");
+  });
+  server.on("/file", HTTP_POST,  [](AsyncWebServerRequest * request) {
+    request->send(200);
+  }, handleUpload);
+
+  server.on("/edit.html", HTTP_GET,  [](AsyncWebServerRequest * request) {
+    // new version:
+    // Open file
+    // store file object in request->_tempObject
+    //request->send(200, "text/html", createEditForm(request->getParam(0)->value()));
+    const String filename = request->getParam(0)->value();
+    File file = SPIFFS.open("/" + filename, "r");
+    int state = 0;
+    request->send("text/html", 0, [state, file, filename](uint8_t *buffer, size_t maxLen, size_t index) mutable -> size_t  {
+      Serial.printf("******* send callback: %d %d %d\n", state, maxLen, index);
+      return streamEditForm(state, file, filename, (char *)buffer, maxLen, index);
+    });
+  });
+  server.on("/edit.html", HTTP_POST, [](AsyncWebServerRequest * request) {
+    const char *ret = handleEditPost(request);
+    if (ret == NULL)
+      request->send(200, "text/html", "<html><head>ERROR</head><body><p>Something went wrong (probably ESP32 out of memory). Uploaded file is empty.</p></body></hhtml>");
+    else {
+      String f = request->getParam(0)->value();
+      request->redirect("/edit.html?file=" + f);
+      //request->send(200, "text/html", createEditForm(request->getParam(0)->value()));
+    }
+  },
+  NULL,
+  [](AsyncWebServerRequest * request, uint8_t *data, size_t len, size_t index, size_t total) {
+    Serial.printf("post data: index=%d len=%d total=%d\n", index, len, total);
+  });
+
+  // Route to load style.css file
+  server.on("/style.css", HTTP_GET, [](AsyncWebServerRequest * request) {
+    AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/style.css", "text/css");
+    response->addHeader("Cache-Control", "max-age=86400");
+    request->send(response);
+  });
+
+  // Route to set GPIO to HIGH
+  server.on("/test.php", HTTP_POST, [](AsyncWebServerRequest * request) {
+    request->send(SPIFFS, "/index.html", String(), false, processor);
+  });
+
+  server.on("/live.kml", HTTP_GET, [](AsyncWebServerRequest * request) {
+    request->send(200, "application/vnd.google-earth.kml+xml", createKMLLive(sonde.ipaddr.c_str()));
+  });
+
+  server.on("/dynamic.kml", HTTP_GET, [](AsyncWebServerRequest * request) {
+    request->send(200, "application/vnd.google-earth.kml+xml", createKMLDynamic());
+  });
+
+  server.on("/upd.html", HTTP_GET, [](AsyncWebServerRequest * request) {
+    request->send(SPIFFS, "/upd.html", String(), false, processor);
+  });
+
+  server.onNotFound([](AsyncWebServerRequest * request) {
+    if (request->method() == HTTP_OPTIONS) {
+      request->send(200);
+    } else {
+      String url = request->url();
+      if (url.endsWith(".gpx"))
+        request->send(200, "application/gpx+xml", sendGPX(request));
+      else {
+        // TODO: set correct type for .js
+        request->send(SPIFFS, url, "text/html");
+        Serial.printf("URL is %s\n", url.c_str());
+        //request->send(404);
+      }
+    }
+  });
+
+  // Start server
+  server.begin();
+}
+
+int fetchWifiIndex(const char *id) {
+  for (int i = 0; i < nNetworks; i++) {
+    if (strcmp(id, networks[i].id.c_str()) == 0) {
+      Serial.printf("Match for %s at %d\n", id, i);
+      return i;
+    }
+    //Serial.printf("No match: '%s' vs '%s'\n", id, networks[i].id.c_str());
+    const char *cfgid = networks[i].id.c_str();
+    int len = strlen(cfgid);
+    if (strlen(id) > len) len = strlen(id);
+  }
+  return -1;
+}
+
+const char *fetchWifiSSID(int i) {
+  return networks[i].id.c_str();
+}
+const char *fetchWifiPw(int i) {
+  return networks[i].pw.c_str();
+}
+
+const char *fetchWifiPw(const char *id) {
+  for (int i = 0; i < nNetworks; i++) {
+    //Serial.print("Comparing '");
+    //Serial.print(id);
+    //Serial.print("' and '");
+    //Serial.print(networks[i].id.c_str());
+    //Serial.println("'");
+    if (strcmp(id, networks[i].id.c_str()) == 0) return networks[i].pw.c_str();
+  }
+  return NULL;
+}

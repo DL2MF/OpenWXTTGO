@@ -1,4 +1,14 @@
-const char *version_name = "rdzTTGOwx";
-const char *version_id = "DL2MF-20220314";
-const int SPIFFS_MAJOR=2;
-const int SPIFFS_MINOR=21;
+#if FEATURE_OPENWX       // OpenWX version
+  const char *version_name = "rdzTTGOWX";
+  const char *version_id = "DL2MF-20251022";
+  const char *map_name = "OpenWX";  
+  extern const int SPIFFS_MAJOR=2;
+  extern const int SPIFFS_MINOR=35;
+#else                   // DL9RDZ version
+  const char *version_name = "rdzTTGOsonde";
+  const char *version_id = "devel20230829";
+  const char *map_name = "Map";    
+
+  extern const int SPIFFS_MAJOR=2;
+  extern const int SPIFFS_MINOR=17;
+#endif

@@ -259,7 +259,7 @@ static uint32_t dao91(double x)
 
 char b[251];
 //char raw[201];
-const char *destcall="APRRDZ";
+const char *destcall="APB2MF";
 
 char *aprs_send_beacon(const char *usercall, float lat, float lon, const char *sym, const char *comment) {
 	*b = 0;
@@ -382,7 +382,7 @@ int main(int argc, char *argv[])
 	sendudp(fd, raw, rawlen);
 
 	//str = "OE3XKC>APMI06,qAR,OE3XLR:;ER-341109*111111z4803.61NE01532.39E0145.650MHz R15k OE3XPA";
-	str = "DL0CN>APB2MF,qAR,OE3XLR:;ER-123456*111111z52375237.20NE01016.80E0439.275MHz 88.5Hz DB0CEL";	
+	str = "DL0CN>APB2MF,qAR,DL2MF:;ER-123456*111111z52375237.20NE01016.80E0439.275MHz 88.5Hz DB0CEL";	
 	rawlen = aprsstr_mon2raw(str, raw, APRS_MAXLEN);
 	sendudp(fd, &si, raw, rawlen);
 	lat += 0.002; lon += 0.01;

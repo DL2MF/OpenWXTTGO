@@ -17,14 +17,32 @@ public:
     const char *username;
     const char *password;
     const char *prefix;
+    const char *iot_prefix;	
     double rxlat;
     double rxlon;
 	int MQTT_VER;	
 	int MQTT_SUB;
-	const char *MQTT_SWID;	
+	const char *MQTT_SWID;
+	int icon;
+	int pushIcon;
+	int repeat;
+	int hold;
+	const char *holdmsg;
+    double lat1;
+    double lon1;
+    double lat2;
+    double lon2;
+    int info_alt;
+    int alarm_alt;	
+	const char *color1;
+	const char *color2;
+	const char *color3;
+	const char *color4;
+	const char *color5;	
 
     void init(const char *host, uint16_t port, const char *id, const char *username, const char *password, const char *prefix);
     void publishPacket(SondeInfo *s, const char *username);
+    void publishAwtrix(SondeInfo *s, const char *username, const char *iot_prefix);	
     /* void publishUptime(); */
     void publishUptime(const char *username, double rxlat, double rxlon, int MQTT_VER, int MQTT_SUB, const char *MQTT_SWID);	
 private:

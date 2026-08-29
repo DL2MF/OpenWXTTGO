@@ -209,6 +209,25 @@ struct st_mqtt {
 	char prefix[64];
 };
 
+struct st_iot {
+	int active;
+	char host[64];
+	int port;
+	char username[64];
+	char password[64];
+	char prefix[64];
+	int iconid;				// icon library number (default=46475 balloon)
+	int iconmode;			// icon scroll mode
+	int repeat;				// repeat message
+	int hold;				// hold message
+	double lat1;			// latitude lower left
+    double lon1;			// longitude lower left
+	double lat2;			// latitude upper right
+    double lon2;			// longitude upper right
+    int info_alt;				// notify altitude
+    int alarm_alt;				// ALERT altitude	
+};
+
 struct st_cm {
 	int active;
 	char host[64];
@@ -280,7 +299,7 @@ typedef struct st_rdzconfig {
 	double rxalt;
 	int wifi;				// connect to known WLAN 0=skip
 	int screenfile;
-	int8_t display[30];			// list of display mode (0:scanner, 1:default, 2,... additional modes)
+	int8_t display[30];		// list of display mode (0:scanner, 1:default, 2,... additional modes)
 	int startfreq;			// spectrum display start freq (400, 401, ...)
 	int channelbw;			// spectrum channel bandwidth (valid: 5, 10, 20, 25, 50, 100 kHz)	
 	int spectrum;			// show freq spectrum for n seconds -1=disable; 0=forever
@@ -291,16 +310,17 @@ typedef struct st_rdzconfig {
 	char mdnsname[15];		// mDNS-Name, defaults to rdzsonde
 	// receiver configuration
 	int freqofs;			// frequency offset (tuner config = rx frequency + freqofs) in Hz
+	int rxgain;				// enable/disbale SX1278 LNA gain
 	struct st_rs41config rs41;	// configuration options specific for RS41 receiver
 	struct st_rs92config rs92;
 	struct st_dfmconfig dfm;
 	struct st_m10m20config m10m20;
 	struct st_mp3hconfig mp3h;
-	char ephftp[40];
+	char ephftp[80];
 	// data feed configuration
 	// for now, one feed for each type is enough, but might get extended to more?
 	char call[10];			// APRS callsign
-	int passcode;		// APRS passcode
+	int passcode;			// APRS passcode
 	int chase;
 	char objcall[10];		// APRS object call (for wettersonde.net)
 	char beaconsym[5];		// APRS beacon symbol
@@ -309,6 +329,7 @@ typedef struct st_rdzconfig {
 	struct st_feedinfo tcpfeed;	// target for APRS-IS TCP connections
 	struct st_kisstnc kisstnc;	// target for KISS TNC (via TCP, mainly for APRSdroid)
 	struct st_mqtt mqtt;
+	struct st_iot iot;				// Internet of things / AWTRIX support
 	struct st_openwx openwx;		// OpenWX settings
 	struct st_sondeapi sondeapi;	// Freq import API (independent)
 	struct st_sondehub sondehub;

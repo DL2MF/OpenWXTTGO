@@ -59,15 +59,52 @@
 # B battery(T-Beam 1.0) S=status V=Batt.Volt C=charge current D=discharge current
 #                       U=USB volt I=USB current  T=IC temp
 #
+# fonts=x,y can be used to select font (x=small, y=large) for all items below
+# for SSD1306, x and y can be used to select one of those fonts:
+# (y should be a 1x2 font (1,5,6,7), x a small font)
+#                u8x8_font_chroma48medium8_r,        // 0 ** default small
+#                u8x8_font_7x14_1x2_f,               // 1 ** default large
+#                u8x8_font_amstrad_cpc_extended_f,   // 2
+#                u8x8_font_5x7_f,                    // 3
+#                u8x8_font_5x8_f,                    // 4
+#                u8x8_font_8x13_1x2_f,               // 5
+#                u8x8_font_8x13B_1x2_f,              // 6
+#                u8x8_font_7x14B_1x2_f,              // 7
+#                u8x8_font_artossans8_r,             // 8
+#                u8x8_font_artosserif8_r,            // 9
+#                u8x8_font_torussansbold8_r,         // 10 
+#                u8x8_font_victoriabold8_r,          // 11
+#                u8x8_font_victoriamedium8_r,        // 12
+#                u8x8_font_pressstart2p_f,           // 13
+#                u8x8_font_pcsenior_f,               // 14
+#                u8x8_font_pxplusibmcgathin_f,       // 15
+#                u8x8_font_pxplusibmcga_f,           // 16
+#                u8x8_font_pxplustandynewtv_f,       // 17
+#
+# for ILI9225, these fonts are available:
+# 	Terminal6x8		// 0
+#       Terminal11x16		// 1
+#       Terminal12x16		// 2
+#	FreeMono9pt7b,          // 3
+#       FreeMono12pt7b,         // 4
+#       FreeSans9pt7b,          // 5
+#       FreeSans12pt7b,         // 6
+#       Picopixel,  		// 7
+#
+# color=rrggbb,rrggbb  can be used to select color (foreground, background)
+# see https://github.com/Nkawu/TFT_22_ILI9225/wiki#color-reference for example (use without "#"-sign)
+#
+# for TFT display, coordinates and width are multiplied by xscale,yscale and later used in pixels
+# with scale=1,1 you can directly use pixel coordinates.  (default: xscale=13,yscale=22 => 8 lines, 16 columns)
 ###########
 
 ############
 # Scan display for large 2" TFT dispaly
 @ScannerTFT
-timer=-1,12,1
+timer=-1,0,0
 key1action=D,#,F,W
 key2action=D,#,#,#
-timeaction=#,+,+
+timeaction=#,D,+
 fonts=5,6
 0,0=XScan
 0,5,-3=S#:
@@ -78,10 +115,10 @@ fonts=5,6
 
 ############
 @MainTFT
-timer=-1,11,1
+timer=-1,-1,N
 key1action=+,0,F,W
 key2action=>,#,#,#
-timeaction=#,+,+
+timeaction=#,#,0
 color=FFD700
 0,0,10.5=Is
 color=0000FF
@@ -105,10 +142,10 @@ color=FFFFFF
 
 ############
 @PeilungTFT
-timer=-1,0,0
+timer=-1,-1,N
 key1action=+,0,F,W
 key2action=>,#,#,#
-timeaction=#,+,+
+timeaction=#,#,#
 color=ffff00,000033
 color=bbbbbb,000000
 0,2=xN Top:
@@ -126,7 +163,7 @@ color=ffffff,000000
 
 ############
 @GPSdataTFT
-timer=-1,11,1
+timer=-1,-1,N
 key1action=+,0,F,W
 key2action=>,#,#,#
 timeaction=#,#,#
@@ -161,10 +198,10 @@ timeaction=#,#,#
 ### Alternative display layouts based on https://gist.github.com/bazjo 
 # Scan display for large 2" TFT dispaly
 @Scan.TFT.Bazjo
-timer=-1,11,1
+timer=-1,0,0
 key1action=D,#,F,W
 key2action=D,#,#,#
-timeaction=#,+,+
+timeaction=#,D,+
 scale=11,10
 fonts=0,2
 color=e0e0e0
@@ -191,10 +228,10 @@ color=6C757D
 
 ############
 @Decode/General.TFT.Bazjo
-timer=-1,11,1
+timer=-1,-1,N
 key1action=+,0,F,W
 key2action=>,#,#,#
-timeaction=#,+,+
+timeaction=#,#,0
 scale=11,10
 fonts=0,2
 #Row 1
