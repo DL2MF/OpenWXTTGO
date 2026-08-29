@@ -1,7 +1,7 @@
 /*
  * Uplink.h
  * State and constants shared by the network telemetry uplinks
- * (APRS/SondeHub/OpenWX-API).
+ * (SondeHub / OpenWX API).
  *
  * Extracted verbatim from RX_FSK.ino; no functional change.
  * The variables declared here are still defined in RX_FSK.ino.
@@ -26,7 +26,7 @@
    SH_LOC_AUTO: if there is no valid GPS position, or GPS position < MIN_LOC_AUTO_DIST away from known fixed position: use FIXED mode
                 otherwise, i.e. if there is a valid GPS position and (either no fixed position in config, or GPS position is far away from fixed position), use CHASE mode.
 */
-// same constants used for SondeHub and APRS
+// position reporting mode
 enum { SH_LOC_OFF, SH_LOC_FIXED, SH_LOC_CHASE, SH_LOC_AUTO };
 /* auto mode is chase if valid GPS position and (no fixed location entered OR valid GPS position and distance in lat/lon deg to fixed location > threshold) */
 #define MIN_LOC_AUTO_DIST 200   /* meter */

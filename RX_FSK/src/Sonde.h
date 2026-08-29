@@ -182,23 +182,6 @@ struct st_mp3hconfig {
 };
 
 
-struct st_feedinfo {
-        bool active;
-        int type;       // 0:UDP(axudp), 1:TCP(aprs.fi)
-        char host[64];
-        int port;
-        char symbol[3];
-        int lowrate;
-        int highrate;
-        int lowlimit;
-};
-
-// maybe extend for external Bluetooth interface?
-// internal bluetooth consumes too much memory
-struct st_kisstnc {
-        bool active;
-};
-
 struct st_mqtt {
 	int active;
 	char id[64];
@@ -313,15 +296,6 @@ typedef struct st_rdzconfig {
 	char ephftp[80];
 	// data feed configuration
 	// for now, one feed for each type is enough, but might get extended to more?
-	char call[10];			// APRS callsign
-	int passcode;			// APRS passcode
-	int chase;
-	char objcall[10];		// APRS object call (for wettersonde.net)
-	char beaconsym[5];		// APRS beacon symbol
-	char comment[32];
-	struct st_feedinfo udpfeed;	// target for AXUDP messages
-	struct st_feedinfo tcpfeed;	// target for APRS-IS TCP connections
-	struct st_kisstnc kisstnc;	// target for KISS TNC (via TCP, mainly for APRSdroid)
 	struct st_mqtt mqtt;
 	struct st_iot iot;				// Internet of things / AWTRIX support
 	struct st_openwx openwx;		// OpenWX settings

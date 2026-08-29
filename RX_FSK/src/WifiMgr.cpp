@@ -10,9 +10,7 @@
 
 #include <Arduino.h>
 #include <WiFi.h>
-#include <WiFiUdp.h>
 #include <ESPmDNS.h>
-#include <AsyncTCP.h>
 #include <SPIFFS.h>
 
 #include "WifiMgr.h"
@@ -27,7 +25,6 @@
 #include "geteph.h"
 #include "rs92gps.h"
 
-#define LOCALUDPPORT 9002
 
 #if FEATURE_API
 #include "FEATURE_API.h"
@@ -47,10 +44,7 @@ const int   daylightOffset_sec = 0; //UTC
 boolean connected = false;
 
 /* all defined in RX_FSK.ino */
-extern WiFiUDP udp;
-extern WiFiServer tncserver;
 extern WiFiServer rdzserver;
-extern AsyncClient tcpclient;
 extern void startSpectrumDisplay();
 extern void setCurrentDisplay(int value);
 #if FEATURE_MQTT
@@ -84,14 +78,9 @@ void enableNetwork(bool enable) {
   if (enable) {
     MDNS.begin(sonde.config.mdnsname);
     SetupAsyncServer();
-    udp.begin(WiFi.localIP(), LOCALUDPPORT);
     MDNS.addService("http", "tcp", 80);
-    MDNS.addService("kiss-tnc", "tcp", 14580);
     MDNS.addService("jsonrdz", "tcp", 14570);
-    if (sonde.config.kisstnc.active) {
-      tncserver.begin();
-      rdzserver.begin();
-    }
+    rdzserver.begin();
 #if FEATURE_MQTT
     if (sonde.config.mqtt.active && strlen(sonde.config.mqtt.host) > 0) {
       mqttEnabled = true;
@@ -118,15 +107,6 @@ void enableNetwork(bool enable) {
     MDNS.end();
     connected = false;
   }
-  tcpclient.onConnect([](void *arg, AsyncClient * s) {
-    Serial.write("APRS: TCP connected\n");
-    char buf[128];
-    snprintf(buf, 128, "user %s pass %d vers %s %s\r\n", sonde.config.call, sonde.config.passcode, version_name, version_id);
-    s->write(buf, strlen(buf));
-  });
-  tcpclient.onData([](void *arg, AsyncClient * c, void *data, size_t len) {
-    Serial.write((const uint8_t *)data, len);
-  });
   Serial.println("enableNetwork done");
 }
 

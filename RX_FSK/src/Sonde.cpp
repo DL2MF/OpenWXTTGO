@@ -221,8 +221,6 @@ void Sonde::defaultConfig() {
 	}
 	//
 	config.noisefloor = -125;
-	strcpy(config.call,"NOCALL");
-	config.passcode = -1;
 	strcpy(config.mdnsname, "rdzsonde");
 	config.maxsonde=15;
 	config.debug=0;
@@ -245,19 +243,6 @@ void Sonde::defaultConfig() {
 	config.m10m20.rxbw=12500;
 	config.mp3h.agcbw=12500;
 	config.mp3h.rxbw=12500;
-	config.udpfeed.active = 1;
-	config.udpfeed.type = 0;
-	strcpy(config.udpfeed.host, "127.0.0.1");
-	strcpy(config.udpfeed.symbol, "/O");
-	config.udpfeed.port = 9002;
-	config.udpfeed.highrate = 1;
-	config.tcpfeed.active = 0;
-	config.tcpfeed.type = 1;
-	strcpy(config.tcpfeed.host, "0.0.0.0");
-	strcpy(config.tcpfeed.symbol, "/O");
-	config.tcpfeed.port = 14590;
-	config.tcpfeed.highrate = 10;
-	config.kisstnc.active = 0;
 	strcpy(config.ephftp,DEFEPH);	
 
 	config.mqtt.active = 0;
@@ -316,10 +301,6 @@ void Sonde::checkConfig() {
     
 	// auto upgrade config to new version with format arguments in string
     if(!strchr(sonde.config.ephftp,'%')) strcpy(sonde.config.ephftp,DEFEPH);	
-	
-	if(config.tcpfeed.highrate==-1) config.tcpfeed.highrate = 1111;			// 20220311 - special operation	
-	if(config.tcpfeed.highrate<10) config.tcpfeed.highrate = 30;			// 20220311 - DL2MF - if configuring agressive APRS rate set this to 30 sec.
-	if(config.tcpfeed.highrate==1111) config.tcpfeed.highrate = 1;			// 20220311 - special operation	
 }
 void Sonde::setConfig(const char *cfg) {
 	while(*cfg==' '||*cfg=='\t') cfg++;
@@ -378,14 +359,6 @@ void Sonde::setConfig(const char *cfg) {
 	if(i==N_CONFIG) {
 		Serial.printf("Invalid config option '%s'=%s \n", cfg, val);
 	}
-#if 0
-	// currently not in config_list. Maybe add later.
-	} else if(strcmp(cfg,"axudp.symbol")==0) {
-		strncpy(config.udpfeed.symbol, val, 3);
-	} else if(strcmp(cfg,"tcp.symbol")==0) {
-		strncpy(config.tcpfeed.symbol, val, 3);
-	}
-#endif
 }
 
 void Sonde::setIP(String ip, bool AP) {

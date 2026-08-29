@@ -20,7 +20,6 @@
 #include "src/Scanner.h"
 #include "src/geteph.h"
 #include "src/rs92gps.h"
-#include "src/aprs.h"
 #include "src/ShFreqImport.h"
 #include "src/RS41.h"
 #include "src/GPSTask.h"
@@ -57,7 +56,6 @@ uint8_t pmu_irq = 0;
 
 #define LOCALUDPPORT 9002
 
-WiFiUDP udp;
 // shared by OTAUpdate.cpp and geteph.cpp
 WiFiClient client;
 
@@ -92,14 +90,9 @@ char shImport = 0;
 unsigned long time_last_update = 0;
 #endif
 
-// KISS over TCP for communicating with APRSdroid
-WiFiServer tncserver(14580);
-WiFiClient tncclient;
-// JSON over TCP for communicating with my kotlin android test stuff
+// JSON over TCP for communicating with the rdzwx-go Android app
 WiFiServer rdzserver(14570);
 WiFiClient rdzclient;
-// APRS over TCP for radiosondy.info etc
-AsyncClient tcpclient;
 
 #if FEATURE_MQTT
 unsigned long lastMqttUptime = 0;
@@ -258,7 +251,6 @@ void setup()
   }
   Serial.println(" (before setup)");
   sonde.defaultConfig();  // including autoconfiguration
-  aprs_gencrctab();
 
   Serial.println("Initializing SPIFFS");
   // Initialize SPIFFS
@@ -662,20 +654,6 @@ void loopDecoder() {
     }
   }
 
-  if (!tncclient.connected()) {
-    //Serial.println("TNC client not connected");
-    tncclient = tncserver.available();
-    if (tncclient.connected()) {
-      Serial.println("new TCP KISS connection");
-    }
-  }
-  if (tncclient.available()) {
-    Serial.print("TCP KISS socket: recevied ");
-    while (tncclient.available()) {
-      Serial.print(tncclient.read());  // Check if we receive anything from from APRSdroid
-    }
-    Serial.println("");
-  }
   if (rdzserver.hasClient()) {
     Serial.println("TCP JSON socket: new connection");
     rdzclient.stop();
@@ -708,47 +686,9 @@ void loopDecoder() {
   sondehub_reply_handler(&shclient);
 #endif
 
-  // wifi (axudp) or bluetooth (bttnc) active => send packet
+  // network active => forward the decoded frame
   SondeInfo *s = &sonde.sondeList[rxtask.receiveSonde];
-  if ((res & 0xff) == 0 && (connected || tncclient.connected() )) {
-    //Send a packet with position information
-    // first check if ID and position lat+lonis ok
-
-    if (s->d.validID && ((s->d.validPos & 0x03) == 0x03)) {
-      char *str = aprs_senddata(s, sonde.config.call, sonde.config.objcall, sonde.config.udpfeed.symbol);
-      if (connected)  {
-        char raw[201];
-        int rawlen = aprsstr_mon2raw(str, raw, APRS_MAXLEN);
-        Serial.println("Sending AXUDP");
-        //Serial.println(raw);
-        udp.beginPacket(sonde.config.udpfeed.host, sonde.config.udpfeed.port);
-        udp.write((const uint8_t *)raw, rawlen);
-        udp.endPacket();
-      }
-      if (tncclient.connected()) {
-        Serial.println("Sending position via TCP");
-        char raw[201];
-        int rawlen = aprsstr_mon2kiss(str, raw, APRS_MAXLEN);
-        Serial.print("sending: "); Serial.println(raw);
-        tncclient.write(raw, rawlen);
-      }
-      if (sonde.config.tcpfeed.active) {
-        static unsigned long lasttcp = 0;
-        if ( tcpclient.disconnected()) {
-          tcpclient.connect(sonde.config.tcpfeed.host, sonde.config.tcpfeed.port);
-        }
-        else if ( tcpclient.connected() ) {
-          unsigned long now = millis();
-          Serial.printf("aprs: now-last = %ld\n", (now - lasttcp));
-          if ( (now - lasttcp) > sonde.config.tcpfeed.highrate * 1000L ) {
-            strcat(str, "\r\n");
-            Serial.print(str);
-            tcpclient.write(str, strlen(str));
-            lasttcp = now;
-          }
-        }
-      }
-    }
+  if ((res & 0xff) == 0 && connected) {
 #if FEATURE_SONDEHUB
     if (sonde.config.sondehub.active) {
       sondehub_send_data(&shclient, s, &sonde.config.sondehub);
@@ -786,10 +726,6 @@ void loopDecoder() {
 #if FEATURE_SONDEHUB
     sondehub_finish_data(&shclient, s, &sonde.config.sondehub);
 #endif
-  }
-  // Send own position periodically
-  if (sonde.config.tcpfeed.active) {
-    aprs_station_update();
   }
   // always send data, even if not valid....
   if (rdzclient.connected()) {

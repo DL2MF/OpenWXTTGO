@@ -539,25 +539,6 @@ struct st_configitems config_list[] = {
   {"mp3h.agcbw", 0, &sonde.config.mp3h.agcbw},
   {"mp3h.rxbw", 0, &sonde.config.mp3h.rxbw},
   {"ephftp", 79, &sonde.config.ephftp},
-  /* APRS settings */
-  {"call", 9, sonde.config.call},
-  {"passcode", 0, &sonde.config.passcode},
-  /* KISS tnc settings */
-  {"kisstnc.active", 0, &sonde.config.kisstnc.active},
-  /* AXUDP settings */
-  {"axudp.active", -3, &sonde.config.udpfeed.active},
-  {"axudp.host", 63, sonde.config.udpfeed.host},
-  {"axudp.port", 0, &sonde.config.udpfeed.port},
-  {"axudp.highrate", 0, &sonde.config.udpfeed.highrate},
-  /* APRS TCP settings, current not used */
-  {"tcp.active", -3, &sonde.config.tcpfeed.active},
-  {"tcp.host", 63, sonde.config.tcpfeed.host},
-  {"tcp.port", 0, &sonde.config.tcpfeed.port},
-  {"tcp.chase", 0, &sonde.config.chase},
-  {"tcp.comment", 30, sonde.config.comment},
-  {"tcp.objcall", 9, sonde.config.objcall},
-  {"tcp.beaconsym", 4, sonde.config.beaconsym},
-  {"tcp.highrate", 0, &sonde.config.tcpfeed.highrate},
 #if FEATURE_MQTT
   /* MQTT */
   {"mqtt.active", -3, &sonde.config.mqtt.active},
