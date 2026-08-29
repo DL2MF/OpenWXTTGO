@@ -12,5 +12,8 @@ int aprsstr_mon2kiss(const char *mon, char raw[], int raw_len);
 char *aprs_send_beacon(const char *call, float lat, float lon, const char *sym, const char *comment);
 char *aprs_senddata(SondeInfo *s, const char *usercall, const char *objcall, const char *sym);
 
+/* Periodically beacons the receiver position to the APRS-IS TCP feed. */
+void aprs_station_update();
+
 
 #endif

@@ -390,3 +390,57 @@ int main(int argc, char *argv[])
 	}
 }
 #endif
+
+/* ---- receiver station beacon (moved verbatim from RX_FSK.ino) ---- */
+#include <AsyncTCP.h>
+#include "Uplink.h"
+#include "Display.h"
+
+/* defined in RX_FSK.ino */
+extern AsyncClient tcpclient;
+
+// Times in ms, i.e. station: 10 minutes, mobile: 20 seconds
+#define APRS_STATION_UPDATE_TIME (10*60*1000)
+#define APRS_MOBILE_STATION_UPDATE_TIME (20*1000)
+unsigned long time_last_aprs_update = -APRS_STATION_UPDATE_TIME;
+
+void aprs_station_update() {
+  int chase = sonde.config.chase;
+  // automatically decided if CHASE or FIXED mode is used (for config AUTO)
+  if (chase == SH_LOC_AUTO) {
+    if (SH_LOC_AUTO_IS_CHASE) chase = SH_LOC_CHASE; else chase = SH_LOC_FIXED;
+  }
+  unsigned long time_now = millis();
+  unsigned long time_delta = time_now - time_last_aprs_update;
+  unsigned long update_time = (chase == SH_LOC_CHASE) ? APRS_MOBILE_STATION_UPDATE_TIME : APRS_STATION_UPDATE_TIME;
+  Serial.printf("aprs_station_update: delta: %ld, update in %ld\n", time_delta, update_time);
+  if (time_delta < update_time) return;
+  Serial.println("Update is due!!");
+
+  float lat, lon;
+  if (chase == SH_LOC_FIXED) {
+    // fixed location
+    lat = sonde.config.rxlat;
+    lon = sonde.config.rxlon;
+    if (isnan(lat) || isnan(lon)) return;
+  } else {
+    if (gpsPos.valid) {
+      lat = gpsPos.lat;
+      lon = gpsPos.lon;
+    } else {
+      return;
+    }
+  }
+  Serial.printf("Really updating!! (objcall is %s)", sonde.config.objcall);
+  char *bcn = aprs_send_beacon(sonde.config.call, lat, lon, sonde.config.beaconsym + ((chase == SH_LOC_CHASE) ? 2 : 0), sonde.config.comment);
+  if ( tcpclient.disconnected()) {
+    tcpclient.connect(sonde.config.tcpfeed.host, sonde.config.tcpfeed.port);
+  }
+  if ( tcpclient.connected() ) {
+    strcat(bcn, "\r\n");
+    Serial.println("****BEACON****");
+    Serial.print(bcn);
+    tcpclient.write(bcn, strlen(bcn));
+    time_last_aprs_update = time_now;
+  }
+}
