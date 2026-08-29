@@ -1,13 +1,15 @@
 # Changelog
 
+## 2026-08-29c
+OpenWX tab embeds mqtt.openwx.de. index.html uses the OpenWX navbar and
+btn-owx buttons (CSS in style.css). Livemap gained the mqtt.openwx.de
+sidebar and an OpenWXSDR 1.0.62 style receiver marker/popup with a 4h
+reception list. live.json rx block: call/board/antenna/frames.
+
 ## 2026-08-29b
-WebIf -> WebUI. Removed all APRS (aprs.*, AXUDP, KISS, APRS-IS,
-beacon) and Chasemapper incl. config keys/UI rows; rdz socket 14570
-kept, untied from kisstnc. live.json gained "rx" + "sondes" arrays.
-Livemap rebuilt in OpenWX status-page style, optional MQTT/WS feed.
+WebIf -> WebUI. Removed all APRS and Chasemapper. FIX: livemap must be
+served without the %PLACEHOLDER% processor - it pairs '%' sequentially
+and deletes between, which blanked the page.
 
 ## 2026-08-29a
-Split RX_FSK.ino 4247 -> 1038 lines into src/GPSTask, InputKeys,
-OTAUpdate, WebUI, WifiMgr + shared headers. FEATURE_API.cpp and
-FEATURE_SONDEHUB.cpp were dead (no features.h include), now live.
-version.h must stay in exactly one TU. Added architecture-overview.md.
+Split RX_FSK.ino 4247 -> 965 lines into src/ modules.
