@@ -17,7 +17,7 @@
 
 #include "WifiMgr.h"
 #include "../features.h"
-#include "WebIf.h"
+#include "WebUI.h"
 #include "MainState.h"
 #include "Uplink.h"
 #include "Sonde.h"

@@ -1,5 +1,5 @@
 /*
- * WebIf.h
+ * WebUI.h
  * Async HTTP server: configuration UI, status/live JSON, KML/GPX export and
  * the SPIFFS file editor. Also owns the runtime tables read from SPIFFS
  * (channel list, WiFi list, config).
@@ -9,8 +9,8 @@
  * SPDX-License-Identifier: GPL-2.0+
  */
 
-#ifndef WebIf_h
-#define WebIf_h
+#ifndef WebUI_h
+#define WebUI_h
 
 #include <Arduino.h>
 #include <ESPAsyncWebServer.h>

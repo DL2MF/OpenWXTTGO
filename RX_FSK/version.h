@@ -1,6 +1,6 @@
 #if FEATURE_OPENWX       // OpenWX version
-  const char *version_name = "rdzTTGOWX";
-  const char *version_id = "DL2MF-20251022";
+  const char *version_name = "OpenWXTTGO";
+  const char *version_id = "DL2MF-20260828";
   const char *map_name = "OpenWX";  
   extern const int SPIFFS_MAJOR=2;
   extern const int SPIFFS_MINOR=35;

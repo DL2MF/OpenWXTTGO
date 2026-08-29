@@ -31,7 +31,7 @@
 #include "src/Uplink.h"
 #include "src/FEATURE_API.h"
 #include "src/FEATURE_SONDEHUB.h"
-#include "src/WebIf.h"
+#include "src/WebUI.h"
 #include "src/WifiMgr.h"
 //#include "src/json.h"
 

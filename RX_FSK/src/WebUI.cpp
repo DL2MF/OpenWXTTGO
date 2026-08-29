@@ -1,5 +1,5 @@
 /*
- * WebIf.cpp
+ * WebUI.cpp
  * Async HTTP server: configuration UI, status/live JSON, KML/GPX export and
  * the SPIFFS file editor.
  *
@@ -13,7 +13,7 @@
 #include <SPIFFS.h>
 #include <ESPAsyncWebServer.h>
 
-#include "WebIf.h"
+#include "WebUI.h"
 #include "../features.h"
 #include "VersionInfo.h"
 #include "MainState.h"
