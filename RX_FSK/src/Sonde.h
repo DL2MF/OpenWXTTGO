@@ -228,12 +228,6 @@ struct st_iot {
     int alarm_alt;				// ALERT altitude	
 };
 
-struct st_cm {
-	int active;
-	char host[64];
-	int port;
-};
-
 struct st_openwx {
 	int active;
 	char host[64];
@@ -333,7 +327,6 @@ typedef struct st_rdzconfig {
 	struct st_openwx openwx;		// OpenWX settings
 	struct st_sondeapi sondeapi;	// Freq import API (independent)
 	struct st_sondehub sondehub;
-	struct st_cm cm;
 } RDZConfig;
 
 

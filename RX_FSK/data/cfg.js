@@ -107,10 +107,6 @@ var cfgs = [
 [ "sondehub.fiinterval", "Import frequency (minutes, &geq; 5)" ],
 [ "sondehub.fimaxdist", "Import maximum distance (km, &leq; 150)" ],
 [ "sondehub.fimaxage", "Import maximum age (hours, &leq; 24)" ],
-[ "", "Chasemapper settings", "https://github.com/dl9rdz/rdz_ttgo_sonde/wiki/Chasemapper-configuration"],
-[ "cm.active", "Chasemapper active (0=disabled, 1=active)"],
-[ "cm.host", "Chasemapper UDP host"],
-[ "cm.port", "Chasemapper UDP port"],
 ];
 
 function mkcfg(id, key, label, value) {

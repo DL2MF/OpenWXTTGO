@@ -604,13 +604,6 @@ struct st_configitems config_list[] = {
   {"sondeapi.fimaxdist", 0, &sonde.config.sondeapi.fimaxdist},
   {"sondeapi.fimaxage", -7, &sonde.config.sondeapi.fimaxage},
 #endif
-#if FEATURE_CHASEMAPPER
-  /* Chasemapper settings */
-  {"cm.active", -3, &sonde.config.cm.active},
-  {"cm.host", 63, &sonde.config.cm.host},
-  {"cm.port", 0, &sonde.config.cm.port},
-#endif
-
   /* Hardware dependeing settings */
   {"disptype", 0, &sonde.config.disptype},
   {"norx_timeout", 0, &sonde.config.norx_timeout},

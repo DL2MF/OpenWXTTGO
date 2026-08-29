@@ -35,10 +35,6 @@
 #include "src/WifiMgr.h"
 //#include "src/json.h"
 
-#if FEATURE_CHASEMAPPER
-#include "src/Chasemapper.h"
-#endif
-
 #if FEATURE_MQTT
 #include "src/mqtt.h"
 #endif
@@ -752,11 +748,6 @@ void loopDecoder() {
           }
         }
       }
-#if FEATURE_CHASEMAPPER
-      if (sonde.config.cm.active) {
-        Chasemapper::send(udp, s);
-      }
-#endif
     }
 #if FEATURE_SONDEHUB
     if (sonde.config.sondehub.active) {
