@@ -1172,7 +1172,11 @@ void SetupAsyncServer() {
     request->send(200, "text/json", createLiveJson());
   });
   server.on("/livemap.html", HTTP_GET, [](AsyncWebServerRequest * request) {
-    request->send(SPIFFS, "/livemap.html", String(), false, processor);
+    // Served WITHOUT the template processor: the page's CSS contains '%' (units)
+    // and the %PLACEHOLDER% pass pairs '%' characters sequentially, which would
+    // delete everything between them. The map centre comes from /live.json.
+    AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/livemap.html", "text/html");
+    request->send(response);
   });
   server.on("/livemap.js", HTTP_GET, [](AsyncWebServerRequest * request) {
     // No template processor here: the script contains '%' (modulo) and would be

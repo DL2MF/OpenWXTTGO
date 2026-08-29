@@ -18,10 +18,10 @@
 # No specification in config file: try autodetection (gpio4 pin level at startup)
 #
 # disptype: 0=OLED, 1=ILI9225
-disptype=1
-#oled_sda=4
-#oled_scl=21
-#oled_rst=22
+disptype=0
+oled_sda=4
+oled_scl=21
+oled_rst=22
 tft_rs=2
 tft_cs=0
 rxlat=52.00
