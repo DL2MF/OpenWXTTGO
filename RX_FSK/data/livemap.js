@@ -619,10 +619,17 @@
         if (firstFix && lastRx) { map.setView(lastRx, 9); homeView = lastRx; firstFix = false; }
         refreshSidebar();
       })
-      .fail(function () {
+      .fail(function (xhr, textStatus) {
         if (++failCount > 2) {
           rxOnline = false;
-          setBadge('TTGO unreachable', 'label-danger');
+          /* separate a broken document from a dead link: a parsererror means the
+             TTGO answered but live.json was not valid JSON */
+          if (textStatus === 'parsererror') {
+            setBadge('live.json invalid', 'label-warning');
+            console.error('live.json did not parse:', xhr && xhr.responseText ? xhr.responseText.slice(0, 400) : '(empty)');
+          } else {
+            setBadge('TTGO unreachable', 'label-danger');
+          }
           $('#rx-state').removeClass('label-success').addClass('label-danger').text('offline');
           renderHealth();
         }

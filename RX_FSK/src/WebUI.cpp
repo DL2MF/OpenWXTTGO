@@ -450,13 +450,34 @@ const char *createStatusForm() {
   return message;
 }
 
+/* Copy src into buf as the body of a JSON string, escaping the characters that
+ * would otherwise break the document. Needed because several strings reach
+ * live.json from user config or from tables that contain quotes - the board
+ * descriptions in fingerprintText[] carry things like: 0.9" OLED@21,22 */
+static const char *jsonstr(const char *src, char *buf, size_t buflen) {
+  size_t o = 0;
+  if (!src) src = "";
+  while (*src && o + 7 < buflen) {
+    unsigned char c = (unsigned char)*src++;
+    if (c == '"' || c == '\\') { buf[o++] = '\\'; buf[o++] = c; }
+    else if (c == '\n') { buf[o++] = '\\'; buf[o++] = 'n'; }
+    else if (c == '\r') { buf[o++] = '\\'; buf[o++] = 'r'; }
+    else if (c == '\t') { buf[o++] = '\\'; buf[o++] = 't'; }
+    else if (c < 0x20) { o += snprintf(buf + o, buflen - o, "\\u%04x", c); }
+    else buf[o++] = c;
+  }
+  buf[o] = 0;
+  return buf;
+}
+
 const char *createLiveJson() {
   char *ptr = message;
   strcpy(ptr, "{");
 
+  char jbuf[192];
   SondeInfo *s = &sonde.sondeList[sonde.currentSonde];
   sprintf(ptr + strlen(ptr), "\"sonde\": {\"rssi\": %d, \"vframe\": %d, \"time\": %d,\"id\": \"%s\", \"freq\": %3.3f, \"type\": \"%s\"",
-          s->rssi, s->d.vframe, s->d.time, s->d.id, s->freq, sondeTypeStr[sonde.realType(s)]);
+          s->rssi, s->d.vframe, s->d.time, jsonstr(s->d.id, jbuf, sizeof(jbuf)), s->freq, sondeTypeStr[sonde.realType(s)]);
 
   if ( !isnan(s->d.lat) && !isnan(s->d.lon) )
     sprintf(ptr + strlen(ptr), ", \"lat\": %.6f, \"lon\": %.6f", s->d.lat, s->d.lon);
@@ -469,7 +490,7 @@ const char *createLiveJson() {
   if ( !isnan(s->d.hs) )
     sprintf(ptr + strlen(ptr), ", \"speed\": %.1f", s->d.hs);
 
-  sprintf(ptr + strlen(ptr), ", \"launchsite\": \"%s\", \"res\": %d }", s->launchsite, s->rxStat[0]);
+  sprintf(ptr + strlen(ptr), ", \"launchsite\": \"%s\", \"res\": %d }", jsonstr(s->launchsite, jbuf, sizeof(jbuf)), s->rxStat[0]);
 
   if (gpsPos.valid) {
     sprintf(ptr + strlen(ptr), ", \"gps\": {\"lat\": %g, \"lon\": %g, \"alt\": %d, \"sat\": %d, \"speed\": %g, \"dir\": %d, \"hdop\": %d }", gpsPos.lat, gpsPos.lon, gpsPos.alt, gpsPos.sat, gpsPos.speed, gpsPos.course, gpsPos.hdop);
@@ -494,6 +515,7 @@ const char *createLiveJson() {
       if (fingerprintValue[i] == sonde.fingerprint) { board = fingerprintText[i]; break; }
     }
     const char *antenna = "";
+    char jbuf2[192], jbuf3[192];
 #if FEATURE_OPENWX
     antenna = sonde.config.openwx.antenna;
 #elif FEATURE_SONDEHUB
@@ -501,7 +523,9 @@ const char *createLiveJson() {
 #endif
     sprintf(ptr + strlen(ptr), ", \"rx\": {\"name\": \"%s\", \"version\": \"%s\", \"fs\": \"%c%d\", \"call\": \"%s\", \"board\": \"%s\", \"antenna\": \"%s\", \"radio\": \"SX1276/78 FSK\", \"uptime\": %lu, \"heap\": %u, \"ip\": \"%s\", \"ap\": %d, \"wifirssi\": %d, \"nsonde\": %d, \"current\": %d, \"frames\": %lu, \"eph\": \"%s\"}",
             version_name, version_id, SPIFFS_MAJOR + 'A' - 1, SPIFFS_MINOR,
-            call, board, antenna,
+            jsonstr(call, jbuf, sizeof(jbuf)),
+            jsonstr(board, jbuf2, sizeof(jbuf2)),
+            jsonstr(antenna, jbuf3, sizeof(jbuf3)),
             (unsigned long)(millis() / 1000), (unsigned)ESP.getFreeHeap(),
             sonde.ipaddr.c_str(), sonde.isAP ? 1 : 0, (int)WiFi.RSSI(),
             sonde.config.maxsonde, sonde.currentSonde, totalFrames, ephtxt[ephstate]);
@@ -516,10 +540,15 @@ const char *createLiveJson() {
     ptr = message + strlen(message);
     sprintf(ptr, "%s{\"ch\": %d, \"freq\": %3.3f, \"type\": \"%s\", \"launchsite\": \"%s\", \"rssi\": %d, \"res\": %d, \"tuned\": %d",
             first ? "" : ",", i, si->freq, sondeTypeStr[sonde.realType(si)],
-            si->launchsite, si->rssi, si->rxStat[0], i == sonde.currentSonde ? 1 : 0);
+            jsonstr(si->launchsite, jbuf, sizeof(jbuf)), si->rssi, si->rxStat[0],
+            i == sonde.currentSonde ? 1 : 0);
     first = 0;
     if (si->d.validID)
-      sprintf(ptr + strlen(ptr), ", \"id\": \"%s\", \"ser\": \"%s\"", si->d.id, si->d.ser);
+    {
+      char jb2[64];
+      sprintf(ptr + strlen(ptr), ", \"id\": \"%s\", \"ser\": \"%s\"",
+              jsonstr(si->d.id, jbuf, sizeof(jbuf)), jsonstr(si->d.ser, jb2, sizeof(jb2)));
+    }
     if (VALIDPOS(si->d.validPos))
       sprintf(ptr + strlen(ptr), ", \"lat\": %.6f, \"lon\": %.6f", si->d.lat, si->d.lon);
     if (VALIDALT(si->d.validPos))
@@ -1196,7 +1225,7 @@ void SetupAsyncServer() {
     // No template processor here: the script contains '%' (modulo) and would be
     // mangled by the %PLACEHOLDER% substitution.
     AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/livemap.js", "application/javascript");
-    response->addHeader("Cache-Control", "max-age=600");
+    response->addHeader("Cache-Control", "max-age=60");
     request->send(response);
   });
   server.on("/update.html", HTTP_GET,  [](AsyncWebServerRequest * request) {
@@ -1259,7 +1288,8 @@ void SetupAsyncServer() {
   // Route to load style.css file
   server.on("/style.css", HTTP_GET, [](AsyncWebServerRequest * request) {
     AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/style.css", "text/css");
-    response->addHeader("Cache-Control", "max-age=86400");
+    // short lifetime: a SPIFFS upload has to become visible without a hard reload
+    response->addHeader("Cache-Control", "max-age=60");
     request->send(response);
   });
 
