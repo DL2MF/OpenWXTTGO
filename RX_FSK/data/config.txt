@@ -2,17 +2,37 @@
 # Hardware depending settings
 #-------------------------------#
 # pin: 255=disabled; x=button x+128=touch button
-button_pin=130
-button2_pin=142
+#button_pin=130
+#button2_pin=142
+# No specification in config file: try autodetection (gpio4 pin level at startup)
+#button_pin=0
+#button2_pin=255
+#button2_axp=0
 # LED port
-led_pout=9
+#led_pout=-1
 # OLED Setup is depending on hardware of LoRa board
 # TTGO v1:  SDA=4  SCL=15, RST=16 
 # TTGO v2:  SDA=21 SCL=22, RST=16
+# T-BEAM, OLED: SDA=21, SCL=22, RST=16
+# T-BEAM, ILI9225: SDA=4, CLK=21, RS=2, RST=22, CS=0
 # No specification in config file: try autodetection (gpio4 pin level at startup)
+#
+# disptype: 0=OLED, 1=ILI9225
+#disptype=1
 #oled_sda=21
 #oled_scl=22
-oled_rst=16
+#oled_rst=16
+#tft_rs=2
+#tft_cs=0
+rxlat=52.00
+rxlon=10.00
+rxalt=59
+tft_orient=1
+#tft_spifreq=40000000
+#gps_rxd=-1
+#gps_txd=-1
+# Frequency correction, in Hz
+# freqofs=0
 #-------------------------------#
 # General config settings
 #-------------------------------#
@@ -20,15 +40,25 @@ maxsonde=20
 debug=0
 # wifi mode: 1=client in background; 2=AP in background; 3=client on startup, ap if failure
 wifi=3
-# display mode: 1=standard 2=fieldmode 3=field w/sondetype
-display=3
+# TCP/IP KISS TNC in port 14590 for APRSdroid (0=disabled, 1=enabled)
+kisstnc.active = 0
+
+# which screens file to use (0: automated selection based on display type and orientation, i>0: screens${i}.txt
+# predefined: 1: for OLED, 2: for ILI9225; 3: for ILI9225 (portrait mode); 4: for ILI9431; 5: for ILI9431 (portrait mode)
+screenfile=1
+# display configuration. List of "displays"
+# first entry: "Scanner" display
+# second entry: default "Receiver" display
+# additional entries: alternative receiver display, activated by button
+display=0,1,2,3,4
+# set to -1 to disable (used for "N" values in timers in screens.txt). Value in seconds
+norx_timeout=20
 #-------------------------------#
 # Spectrum display settings
 #-------------------------------#
 startfreq=400
 channelbw=10
-spectrum=10
-timer=1
+spectrum=-1 #10
 noisefloor=-125
 marker=1
 #-------------------------------#
@@ -50,6 +80,14 @@ rs92.alt2d=480
 dfm.agcbw=20800
 dfm.rxbw=10400
 #-------------------------------#
+# ftp server for RINEX data (for RS92)
+# YYYY/DDD/brdcDDD0.YYn.gz is appended
+# s1: igs.bkg.bund.de/IGS/BRDC/
+# s2: www.ngs.noaa.gov/cors/rinex/
+#-------------------------------#
+#ephftp=www.ngs.noaa.gov/cors/rinex/
+ephftp=igs.bkg.bund.de/IGS/BRDC/
+#-------------------------------#
 # axudp for sending to aprsmap
 #-------------------------------#
 # local use only, do not feed to public services
@@ -64,12 +102,58 @@ axudp.idformat=0
 # maybe some time in the future
 #-------------------------------#
 # currently simply not implemented, no need to put anything here anyway
-tcp.active=0
-tcp.host=radiosondy.info
+tcp.active=1
+tcp.host=192.168.1.20
 tcp.port=14590
 tcp.symbol=/O
 tcp.highrate=20
 tcp.idformat=0
+#-------------------------------#
+# mqtt settings
+#-------------------------------#
+# data not sanitized / quality checked, outliers not filtered out
+mqtt.active=0
+mqtt.id=
+mqtt.ip=
+mqtt.port=
+mqtt.username=
+mqtt.password=
+mqtt.prefix=owx_ttgo:
+#-------------------------------#
+# OpenWX settings
+#-------------------------------#
+# OpenWX server settings
+openwx.active=0
+openwx.host=
+openwx.status=0
+openwx.password=
+openwx.antenna=Diamond_X30/X200/X5000
+openwx.email=
+#-------------------------------#
+# Frequency import API settings
+#-------------------------------#
+sondeapi.active=1
+sondeapi.host=api.wettersonde.net
+sondeapi.interval=120
+sondeapi.maxdist=50
+sondeapi.maxage=2
+#-------------------------------#
+# Sondehub v2 settings
+#-------------------------------#
+# Sondehub v2 DB settings
+sondehub.active=0
+sondehub.chase=0
+sondehub.host=v2.api.sondehub.org
+sondehub.callsign=password
+sondehub.antenna=
+sondehub.email=
+#-------------------------------#
+# Sondehub freq import settings
+#-------------------------------#
+shfimp.active=1
+shfimp.interval=60
+shfimp.maxdist=700
+shfimp.maxage=6
 #-------------------------------#
 # EOF
 #-------------------------------#

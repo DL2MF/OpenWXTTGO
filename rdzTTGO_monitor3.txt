@@ -1,0 +1,1884 @@
+19:18:17.594 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:18:17.638 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:18:17.638 -> next sondehub frequency import in 169 seconds
+19:18:17.638 -> aprs_station_update: delta: 5119, update in 600000
+19:18:17.638 -> MAIN: updateDisplay started
+19:18:17.730 -> MAIN: updateDisplay done (after 69 ms)
+19:18:17.730 -> 
+19:18:17.730 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:18.615 -> Sonde::timeoutEvent: NORX
+19:18:18.615 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:18:18.615 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:18:18.615 -> Sonde::setup() start on index 0
+19:18:18.662 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:18:18.662 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:18:18.662 -> next sondehub frequency import in 168 seconds
+19:18:18.662 -> aprs_station_update: delta: 6145, update in 600000
+19:18:18.662 -> MAIN: updateDisplay started
+19:18:18.756 -> MAIN: updateDisplay done (after 69 ms)
+19:18:18.756 -> 
+19:18:18.756 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:18.848 -> DFM: setting RX frequency to 402010016.00
+19:18:18.848 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:18:20.109 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:18:20.157 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:18:20.157 -> next sondehub frequency import in 167 seconds
+19:18:20.157 -> aprs_station_update: delta: 7622, update in 600000
+19:18:20.157 -> MAIN: updateDisplay started
+19:18:20.203 -> MAIN: updateDisplay done (after 69 ms)
+19:18:20.203 -> 
+19:18:20.203 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:21.470 -> Sonde::timeoutEvent: NORX
+19:18:21.470 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:18:21.470 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:18:21.470 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:18:21.470 -> next sondehub frequency import in 166 seconds
+19:18:21.470 -> aprs_station_update: delta: 8948, update in 600000
+19:18:21.470 -> MAIN: updateDisplay started
+19:18:21.470 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:18:21.470 -> Sonde::setup() start on index 16
+19:18:21.567 -> MAIN: updateDisplay done (after 73 ms)
+19:18:21.567 -> 
+19:18:21.567 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:21.661 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:18:22.693 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:18:22.693 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:18:22.693 -> next sondehub frequency import in 165 seconds
+19:18:22.693 -> aprs_station_update: delta: 10179, update in 600000
+19:18:22.693 -> MAIN: updateDisplay started
+19:18:22.787 -> MAIN: updateDisplay done (after 68 ms)
+19:18:22.787 -> 
+19:18:22.787 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:23.731 -> Sonde::timeoutEvent: NORX
+19:18:23.731 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:18:23.731 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:18:23.731 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:18:23.731 -> next sondehub frequency import in 164 seconds
+19:18:23.731 -> aprs_station_update: delta: 11204, update in 600000
+19:18:23.731 -> MAIN: updateDisplay started
+19:18:23.731 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:18:23.731 -> Sonde::setup() start on index 0
+19:18:23.823 -> MAIN: updateDisplay done (after 73 ms)
+19:18:23.823 -> 
+19:18:23.823 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:23.917 -> DFM: setting RX frequency to 402010016.00
+19:18:23.917 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:18:25.233 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:18:25.280 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:18:25.280 -> next sondehub frequency import in 163 seconds
+19:18:25.280 -> aprs_station_update: delta: 12735, update in 600000
+19:18:25.280 -> MAIN: updateDisplay started
+19:18:25.326 -> MAIN: updateDisplay done (after 67 ms)
+19:18:25.326 -> 
+19:18:25.326 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:26.547 -> Sonde::timeoutEvent: NORX
+19:18:26.547 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:18:26.594 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:18:26.594 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:18:26.594 -> next sondehub frequency import in 162 seconds
+19:18:26.594 -> aprs_station_update: delta: 14060, update in 600000
+19:18:26.594 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:18:26.594 -> MAIN: updateDisplay started
+19:18:26.594 -> Sonde::setup() start on index 16
+19:18:26.641 -> MAIN: updateDisplay done (after 69 ms)
+19:18:26.641 -> 
+19:18:26.641 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:26.783 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:18:27.810 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:18:27.810 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:18:27.810 -> next sondehub frequency import in 161 seconds
+19:18:27.810 -> aprs_station_update: delta: 15291, update in 600000
+19:18:27.810 -> MAIN: updateDisplay started
+19:18:27.902 -> MAIN: updateDisplay done (after 68 ms)
+19:18:27.902 -> 
+19:18:27.902 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:28.703 -> # aprsc 2.1.10-gd72a17c 10 Mar 2022 18:18:28 GMT OPENWX 82.165.59.144:14590
+19:18:28.842 -> Sonde::timeoutEvent: NORX
+19:18:28.842 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:18:28.842 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:18:28.842 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:18:28.842 -> next sondehub frequency import in 160 seconds
+19:18:28.842 -> aprs_station_update: delta: 16316, update in 600000
+19:18:28.842 -> MAIN: updateDisplay started
+19:18:28.842 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:18:28.842 -> Sonde::setup() start on index 0
+19:18:28.936 -> MAIN: updateDisplay done (after 73 ms)
+19:18:28.936 -> 
+19:18:28.936 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:29.029 -> DFM: setting RX frequency to 402010016.00
+19:18:29.029 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:18:30.351 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:18:30.351 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:18:30.351 -> next sondehub frequency import in 159 seconds
+19:18:30.351 -> aprs_station_update: delta: 17847, update in 600000
+19:18:30.351 -> MAIN: updateDisplay started
+19:18:30.444 -> MAIN: updateDisplay done (after 67 ms)
+19:18:30.444 -> 
+19:18:30.444 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:31.670 -> Sonde::timeoutEvent: NORX
+19:18:31.670 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:18:31.716 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:18:31.716 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:18:31.716 -> next sondehub frequency import in 158 seconds
+19:18:31.716 -> aprs_station_update: delta: 19171, update in 600000
+19:18:31.716 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:18:31.716 -> MAIN: updateDisplay started
+19:18:31.716 -> Sonde::setup() start on index 16
+19:18:31.763 -> MAIN: updateDisplay done (after 69 ms)
+19:18:31.763 -> 
+19:18:31.763 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:31.904 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:18:32.939 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:18:32.939 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:18:32.939 -> next sondehub frequency import in 157 seconds
+19:18:32.939 -> aprs_station_update: delta: 20402, update in 600000
+19:18:32.939 -> MAIN: updateDisplay started
+19:18:32.987 -> MAIN: updateDisplay done (after 67 ms)
+19:18:32.987 -> 
+19:18:32.987 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:33.958 -> Sonde::timeoutEvent: NORX
+19:18:33.958 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:18:33.958 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:18:33.958 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:18:33.958 -> next sondehub frequency import in 156 seconds
+19:18:33.958 -> aprs_station_update: delta: 21427, update in 600000
+19:18:33.958 -> MAIN: updateDisplay started
+19:18:33.958 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:18:33.958 -> Sonde::setup() start on index 0
+19:18:34.004 -> MAIN: updateDisplay done (after 70 ms)
+19:18:34.004 -> 
+19:18:34.004 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:34.143 -> DFM: setting RX frequency to 402010016.00
+19:18:34.143 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:18:35.465 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:18:35.465 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:18:35.465 -> next sondehub frequency import in 155 seconds
+19:18:35.465 -> aprs_station_update: delta: 22955, update in 600000
+19:18:35.465 -> MAIN: updateDisplay started
+19:18:35.559 -> MAIN: updateDisplay done (after 67 ms)
+19:18:35.559 -> 
+19:18:35.559 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:36.768 -> Sonde::timeoutEvent: NORX
+19:18:36.768 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:18:36.814 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:18:36.814 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:18:36.814 -> next sondehub frequency import in 154 seconds
+19:18:36.814 -> aprs_station_update: delta: 24279, update in 600000
+19:18:36.814 -> MAIN: updateDisplay started
+19:18:36.814 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:18:36.814 -> Sonde::setup() start on index 16
+19:18:36.860 -> MAIN: updateDisplay done (after 72 ms)
+19:18:36.860 -> 
+19:18:36.860 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:37.000 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:18:38.028 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:18:38.028 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:18:38.028 -> next sondehub frequency import in 153 seconds
+19:18:38.028 -> aprs_station_update: delta: 25509, update in 600000
+19:18:38.028 -> MAIN: updateDisplay started
+19:18:38.120 -> MAIN: updateDisplay done (after 67 ms)
+19:18:38.120 -> 
+19:18:38.120 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:39.057 -> Sonde::timeoutEvent: NORX
+19:18:39.057 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:18:39.057 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:18:39.057 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:18:39.057 -> next sondehub frequency import in 152 seconds
+19:18:39.057 -> aprs_station_update: delta: 26535, update in 600000
+19:18:39.057 -> MAIN: updateDisplay started
+19:18:39.057 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:18:39.057 -> Sonde::setup() start on index 0
+19:18:39.150 -> MAIN: updateDisplay done (after 71 ms)
+19:18:39.150 -> 
+19:18:39.150 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:39.291 -> DFM: setting RX frequency to 402010016.00
+19:18:39.291 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:18:40.556 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:18:40.604 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:18:40.604 -> next sondehub frequency import in 151 seconds
+19:18:40.604 -> aprs_station_update: delta: 28064, update in 600000
+19:18:40.604 -> MAIN: updateDisplay started
+19:18:40.651 -> MAIN: updateDisplay done (after 69 ms)
+19:18:40.651 -> 
+19:18:40.651 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:41.912 -> Sonde::timeoutEvent: NORX
+19:18:41.912 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:18:41.912 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:18:41.912 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:18:41.912 -> next sondehub frequency import in 150 seconds
+19:18:41.912 -> aprs_station_update: delta: 29390, update in 600000
+19:18:41.912 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:18:41.912 -> MAIN: updateDisplay started
+19:18:41.912 -> Sonde::setup() start on index 16
+19:18:42.005 -> MAIN: updateDisplay done (after 69 ms)
+19:18:42.005 -> 
+19:18:42.005 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:42.099 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:18:43.123 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:18:43.123 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:18:43.123 -> next sondehub frequency import in 149 seconds
+19:18:43.123 -> aprs_station_update: delta: 30621, update in 600000
+19:18:43.123 -> MAIN: updateDisplay started
+19:18:43.217 -> MAIN: updateDisplay done (after 70 ms)
+19:18:43.217 -> 
+19:18:43.217 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:44.148 -> Sonde::timeoutEvent: NORX
+19:18:44.148 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:18:44.194 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:18:44.194 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:18:44.194 -> next sondehub frequency import in 148 seconds
+19:18:44.194 -> aprs_station_update: delta: 31648, update in 600000
+19:18:44.194 -> MAIN: updateDisplay started
+19:18:44.194 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:18:44.194 -> Sonde::setup() start on index 0
+19:18:44.241 -> MAIN: updateDisplay done (after 73 ms)
+19:18:44.241 -> 
+19:18:44.241 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:44.382 -> DFM: setting RX frequency to 402010016.00
+19:18:44.382 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:18:45.690 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:18:45.690 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:18:45.690 -> next sondehub frequency import in 147 seconds
+19:18:45.690 -> aprs_station_update: delta: 33179, update in 600000
+19:18:45.690 -> MAIN: updateDisplay started
+19:18:45.784 -> MAIN: updateDisplay done (after 69 ms)
+19:18:45.784 -> 
+19:18:45.784 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:47.002 -> Sonde::timeoutEvent: NORX
+19:18:47.002 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:18:47.050 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:18:47.050 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:18:47.050 -> next sondehub frequency import in 146 seconds
+19:18:47.050 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:18:47.050 -> aprs_station_update: delta: 34505, update in 600000
+19:18:47.050 -> Sonde::setup() start on index MAIN: updateDisplay started
+19:18:47.050 -> 16
+19:18:47.098 -> MAIN: updateDisplay done (after 67 ms)
+19:18:47.098 -> 
+19:18:47.098 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:47.240 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:18:48.226 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:18:48.274 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:18:48.274 -> next sondehub frequency import in 145 seconds
+19:18:48.274 -> aprs_station_update: delta: 35738, update in 600000
+19:18:48.274 -> MAIN: updateDisplay started
+19:18:48.320 -> MAIN: updateDisplay done (after 69 ms)
+19:18:48.320 -> 
+19:18:48.320 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:48.694 -> # aprsc 2.1.10-gd72a17c 10 Mar 2022 18:18:48 GMT OPENWX 82.165.59.144:14590
+19:18:49.245 -> Sonde::timeoutEvent: NORX
+19:18:49.245 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:18:49.291 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:18:49.291 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:18:49.291 -> next sondehub frequency import in 144 seconds
+19:18:49.291 -> aprs_station_update: delta: 36765, update in 600000
+19:18:49.291 -> MAIN: updateDisplay started
+19:18:49.291 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:18:49.291 -> Sonde::setup() start on index 0
+19:18:49.385 -> MAIN: updateDisplay done (after 74 ms)
+19:18:49.385 -> 
+19:18:49.385 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:49.479 -> DFM: setting RX frequency to 402010016.00
+19:18:49.479 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:18:50.795 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:18:50.842 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:18:50.842 -> next sondehub frequency import in 143 seconds
+19:18:50.842 -> aprs_station_update: delta: 38297, update in 600000
+19:18:50.842 -> MAIN: updateDisplay started
+19:18:50.888 -> MAIN: updateDisplay done (after 68 ms)
+19:18:50.888 -> 
+19:18:50.888 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:52.107 -> Sonde::timeoutEvent: NORX
+19:18:52.107 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:18:52.155 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:18:52.155 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:18:52.155 -> next sondehub frequency import in 142 seconds
+19:18:52.155 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:18:52.155 -> aprs_station_update: delta: 39622, update in 600000
+19:18:52.155 -> Sonde::setup() start on index MAIN: updateDisplay started
+19:18:52.155 -> 16
+19:18:52.248 -> MAIN: updateDisplay done (after 71 ms)
+19:18:52.248 -> 
+19:18:52.248 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:52.342 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:18:53.368 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:18:53.368 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:18:53.368 -> next sondehub frequency import in 141 seconds
+19:18:53.368 -> aprs_station_update: delta: 40858, update in 600000
+19:18:53.368 -> MAIN: updateDisplay started
+19:18:53.461 -> MAIN: updateDisplay done (after 62 ms)
+19:18:53.461 -> 
+19:18:53.461 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112204, unused stack: 3752
+19:18:54.383 -> Sonde::timeoutEvent: NORX
+19:18:54.383 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:18:54.430 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:18:54.430 -> Sonde::setup() start on index 0
+19:18:54.476 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:18:54.476 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:18:54.476 -> next sondehub frequency import in 140 seconds
+19:18:54.476 -> aprs_station_update: delta: 41927, update in 600000
+19:18:54.476 -> MAIN: updateDisplay started
+19:18:54.521 -> MAIN: updateDisplay done (after 66 ms)
+19:18:54.521 -> 
+19:18:54.521 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:54.614 -> DFM: setting RX frequency to 402010016.00
+19:18:54.614 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:18:55.951 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:18:55.951 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:18:55.951 -> next sondehub frequency import in 139 seconds
+19:18:55.951 -> aprs_station_update: delta: 43401, update in 600000
+19:18:55.951 -> MAIN: updateDisplay started
+19:18:55.998 -> MAIN: updateDisplay done (after 69 ms)
+19:18:55.998 -> 
+19:18:55.998 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:57.252 -> Sonde::timeoutEvent: NORX
+19:18:57.252 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:18:57.252 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:18:57.252 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:18:57.252 -> next sondehub frequency import in 138 seconds
+19:18:57.252 -> aprs_station_update: delta: 44731, update in 600000
+19:18:57.252 -> MAIN: updateDisplay started
+19:18:57.252 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:18:57.252 -> Sonde::setup() start on index 16
+19:18:57.344 -> MAIN: updateDisplay done (after 74 ms)
+19:18:57.344 -> 
+19:18:57.344 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:57.482 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:18:58.452 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:18:58.498 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:18:58.498 -> next sondehub frequency import in 137 seconds
+19:18:58.498 -> aprs_station_update: delta: 45963, update in 600000
+19:18:58.498 -> MAIN: updateDisplay started
+19:18:58.544 -> MAIN: updateDisplay done (after 69 ms)
+19:18:58.544 -> 
+19:18:58.544 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:59.473 -> Sonde::timeoutEvent: NORX
+19:18:59.473 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:18:59.520 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:18:59.520 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:18:59.520 -> next sondehub frequency import in 136 seconds
+19:18:59.520 -> aprs_station_update: delta: 46989, update in 600000
+19:18:59.520 -> MAIN: updateDisplay started
+19:18:59.520 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:18:59.520 -> Sonde::setup() start on index 0
+19:18:59.612 -> MAIN: updateDisplay done (after 73 ms)
+19:18:59.612 -> 
+19:18:59.612 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:18:59.705 -> DFM: setting RX frequency to 402010016.00
+19:18:59.705 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:19:01.009 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:19:01.057 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:19:01.057 -> next sondehub frequency import in 135 seconds
+19:19:01.057 -> aprs_station_update: delta: 48520, update in 600000
+19:19:01.057 -> MAIN: updateDisplay started
+19:19:01.102 -> MAIN: updateDisplay done (after 70 ms)
+19:19:01.102 -> 
+19:19:01.102 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:02.359 -> Sonde::timeoutEvent: NORX
+19:19:02.359 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:19:02.359 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:19:02.359 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:19:02.359 -> next sondehub frequency import in 134 seconds
+19:19:02.359 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:19:02.359 -> aprs_station_update: delta: 49847, update in 600000
+19:19:02.359 -> Sonde::setup() start on index MAIN: updateDisplay started
+19:19:02.359 -> 16
+19:19:02.452 -> MAIN: updateDisplay done (after 68 ms)
+19:19:02.452 -> [MQTT] writing
+19:19:02.452 -> 
+19:19:02.452 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 110148, unused stack: 3752
+19:19:02.591 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:19:03.559 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:19:03.606 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:19:03.606 -> next sondehub frequency import in 133 seconds
+19:19:03.606 -> aprs_station_update: delta: 51082, update in 600000
+19:19:03.606 -> MAIN: updateDisplay started
+19:19:03.653 -> MAIN: updateDisplay done (after 69 ms)
+19:19:03.653 -> 
+19:19:03.653 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:04.583 -> Sonde::timeoutEvent: NORX
+19:19:04.583 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:19:04.629 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:19:04.629 -> Sonde::setup() start on index 0
+19:19:04.629 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:19:04.629 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:19:04.629 -> next sondehub frequency import in 132 seconds
+19:19:04.629 -> aprs_station_update: delta: 52113, update in 600000
+19:19:04.629 -> MAIN: updateDisplay started
+19:19:04.721 -> MAIN: updateDisplay done (after 71 ms)
+19:19:04.721 -> 
+19:19:04.721 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:04.813 -> DFM: setting RX frequency to 402010016.00
+19:19:04.813 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:19:06.116 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:19:06.163 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:19:06.163 -> next sondehub frequency import in 131 seconds
+19:19:06.163 -> aprs_station_update: delta: 53642, update in 600000
+19:19:06.163 -> MAIN: updateDisplay started
+19:19:06.256 -> MAIN: updateDisplay done (after 69 ms)
+19:19:06.256 -> 
+19:19:06.256 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:07.422 -> Sonde::timeoutEvent: NORX
+19:19:07.422 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:19:07.469 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:19:07.469 -> Sonde::setup() start on index 16
+19:19:07.515 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:19:07.515 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:19:07.515 -> next sondehub frequency import in 130 seconds
+19:19:07.515 -> aprs_station_update: delta: 54969, update in 600000
+19:19:07.515 -> MAIN: updateDisplay started
+19:19:07.563 -> MAIN: updateDisplay done (after 68 ms)
+19:19:07.563 -> 
+19:19:07.563 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:07.658 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:19:08.641 -> # aprsc 2.1.10-gd72a17c 10 Mar 2022 18:19:08 GMT OPENWX 82.165.59.144:14590
+19:19:08.688 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:19:08.734 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:19:08.734 -> next sondehub frequency import in 129 seconds
+19:19:08.734 -> aprs_station_update: delta: 56195, update in 600000
+19:19:08.734 -> MAIN: updateDisplay started
+19:19:08.781 -> MAIN: updateDisplay done (after 70 ms)
+19:19:08.781 -> 
+19:19:08.781 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:09.677 -> Sonde::timeoutEvent: NORX
+19:19:09.677 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:19:09.724 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:19:09.724 -> Sonde::setup() start on index 0
+19:19:09.772 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:19:09.772 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:19:09.772 -> next sondehub frequency import in 128 seconds
+19:19:09.772 -> aprs_station_update: delta: 57222, update in 600000
+19:19:09.772 -> MAIN: updateDisplay started
+19:19:09.819 -> MAIN: updateDisplay done (after 68 ms)
+19:19:09.819 -> 
+19:19:09.819 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:09.914 -> DFM: setting RX frequency to 402010016.00
+19:19:09.914 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:19:11.236 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:19:11.236 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:19:11.236 -> next sondehub frequency import in 127 seconds
+19:19:11.236 -> aprs_station_update: delta: 58698, update in 600000
+19:19:11.236 -> MAIN: updateDisplay started
+19:19:11.283 -> MAIN: updateDisplay done (after 68 ms)
+19:19:11.283 -> 
+19:19:11.283 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:12.554 -> Sonde::timeoutEvent: NORX
+19:19:12.554 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:19:12.554 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:19:12.554 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:19:12.554 -> next sondehub frequency import in 126 seconds
+19:19:12.554 -> aprs_station_update: delta: 60025, update in 600000
+19:19:12.554 -> MAIN: updateDisplay started
+19:19:12.554 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:19:12.554 -> Sonde::setup() start on index 16
+19:19:12.647 -> MAIN: updateDisplay done (after 71 ms)
+19:19:12.647 -> 
+19:19:12.647 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:12.741 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:19:13.769 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:19:13.769 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:19:13.769 -> next sondehub frequency import in 125 seconds
+19:19:13.769 -> aprs_station_update: delta: 61254, update in 600000
+19:19:13.769 -> MAIN: updateDisplay started
+19:19:13.863 -> MAIN: updateDisplay done (after 67 ms)
+19:19:13.863 -> 
+19:19:13.863 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:14.759 -> Sonde::timeoutEvent: NORX
+19:19:14.759 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:19:14.806 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:19:14.806 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:19:14.806 -> next sondehub frequency import in 124 seconds
+19:19:14.806 -> aprs_station_update: delta: 62279, update in 600000
+19:19:14.806 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:19:14.806 -> MAIN: updateDisplay started
+19:19:14.806 -> Sonde::setup() start on index 0
+19:19:14.900 -> MAIN: updateDisplay done (after 69 ms)
+19:19:14.900 -> 
+19:19:14.900 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:14.995 -> DFM: setting RX frequency to 402010016.00
+19:19:14.995 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:19:16.310 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:19:16.357 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:19:16.357 -> next sondehub frequency import in 123 seconds
+19:19:16.357 -> aprs_station_update: delta: 63810, update in 600000
+19:19:16.357 -> MAIN: updateDisplay started
+19:19:16.404 -> MAIN: updateDisplay done (after 67 ms)
+19:19:16.404 -> 
+19:19:16.404 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112204, unused stack: 3752
+19:19:17.626 -> Sonde::timeoutEvent: NORX
+19:19:17.626 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:19:17.673 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:19:17.673 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:19:17.673 -> next sondehub frequency import in 122 seconds
+19:19:17.673 -> aprs_station_update: delta: 65134, update in 600000
+19:19:17.673 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:19:17.673 -> MAIN: updateDisplay started
+19:19:17.673 -> Sonde::setup() start on index 16
+19:19:17.719 -> MAIN: updateDisplay done (after 63 ms)
+19:19:17.719 -> 
+19:19:17.719 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112204, unused stack: 3752
+19:19:17.862 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:19:18.886 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:19:18.886 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:19:18.886 -> next sondehub frequency import in 121 seconds
+19:19:18.886 -> aprs_station_update: delta: 66359, update in 600000
+19:19:18.886 -> MAIN: updateDisplay started
+19:19:18.933 -> MAIN: updateDisplay done (after 69 ms)
+19:19:18.933 -> 
+19:19:18.933 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:19.865 -> Sonde::timeoutEvent: NORX
+19:19:19.865 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:19:19.912 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:19:19.912 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:19:19.912 -> next sondehub frequency import in 120 seconds
+19:19:19.912 -> aprs_station_update: delta: 67385, update in 600000
+19:19:19.912 -> MAIN: updateDisplay started
+19:19:19.912 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:19:19.912 -> Sonde::setup() start on index 0
+19:19:20.005 -> MAIN: updateDisplay done (after 71 ms)
+19:19:20.005 -> 
+19:19:20.005 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:20.100 -> DFM: setting RX frequency to 402010016.00
+19:19:20.100 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:19:21.399 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:19:21.446 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:19:21.446 -> next sondehub frequency import in 119 seconds
+19:19:21.446 -> aprs_station_update: delta: 68914, update in 600000
+19:19:21.446 -> MAIN: updateDisplay started
+19:19:21.492 -> MAIN: updateDisplay done (after 69 ms)
+19:19:21.492 -> 
+19:19:21.492 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:22.752 -> Sonde::timeoutEvent: NORX
+19:19:22.752 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:19:22.798 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:19:22.798 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:19:22.798 -> next sondehub frequency import in 118 seconds
+19:19:22.798 -> aprs_station_update: delta: 70241, update in 600000
+19:19:22.798 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:19:22.798 -> MAIN: updateDisplay started
+19:19:22.798 -> Sonde::setup() start on index 16
+19:19:22.845 -> MAIN: updateDisplay done (after 71 ms)
+19:19:22.845 -> 
+19:19:22.845 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:22.986 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:19:23.964 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:19:24.010 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:19:24.010 -> next sondehub frequency import in 117 seconds
+19:19:24.010 -> aprs_station_update: delta: 71474, update in 600000
+19:19:24.010 -> MAIN: updateDisplay started
+19:19:24.057 -> MAIN: updateDisplay done (after 69 ms)
+19:19:24.057 -> 
+19:19:24.057 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:25.020 -> Sonde::timeoutEvent: NORX
+19:19:25.020 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:19:25.020 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:19:25.020 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:19:25.020 -> next sondehub frequency import in 116 seconds
+19:19:25.020 -> aprs_station_update: delta: 72501, update in 600000
+19:19:25.020 -> MAIN: updateDisplay started
+19:19:25.020 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:19:25.020 -> Sonde::setup() start on index 0
+19:19:25.112 -> MAIN: updateDisplay done (after 72 ms)
+19:19:25.112 -> 
+19:19:25.112 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:25.251 -> DFM: setting RX frequency to 402010016.00
+19:19:25.251 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:19:26.544 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:19:26.544 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:19:26.544 -> next sondehub frequency import in 115 seconds
+19:19:26.544 -> aprs_station_update: delta: 74031, update in 600000
+19:19:26.544 -> MAIN: updateDisplay started
+19:19:26.637 -> MAIN: updateDisplay done (after 69 ms)
+19:19:26.637 -> 
+19:19:26.637 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:27.856 -> Sonde::timeoutEvent: NORX
+19:19:27.856 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:19:27.903 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:19:27.903 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:19:27.903 -> next sondehub frequency import in 114 seconds
+19:19:27.903 -> aprs_station_update: delta: 75357, update in 600000
+19:19:27.903 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:19:27.903 -> MAIN: updateDisplay started
+19:19:27.903 -> Sonde::setup() start on index 16
+19:19:27.950 -> MAIN: updateDisplay done (after 71 ms)
+19:19:27.950 -> 
+19:19:27.950 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:28.092 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:19:28.835 -> # aprsc 2.1.10-gd72a17c 10 Mar 2022 18:19:28 GMT OPENWX 82.165.59.144:14590
+19:19:29.068 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:19:29.114 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:19:29.114 -> next sondehub frequency import in 113 seconds
+19:19:29.114 -> aprs_station_update: delta: 76590, update in 600000
+19:19:29.114 -> MAIN: updateDisplay started
+19:19:29.206 -> MAIN: updateDisplay done (after 70 ms)
+19:19:29.206 -> 
+19:19:29.206 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:30.099 -> Sonde::timeoutEvent: NORX
+19:19:30.099 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:19:30.147 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:19:30.147 -> Sonde::setup() start on index 0
+19:19:30.147 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:19:30.147 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:19:30.147 -> next sondehub frequency import in 112 seconds
+19:19:30.147 -> aprs_station_update: delta: 77623, update in 600000
+19:19:30.147 -> MAIN: updateDisplay started
+19:19:30.240 -> MAIN: updateDisplay done (after 70 ms)
+19:19:30.240 -> 
+19:19:30.240 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:30.332 -> DFM: setting RX frequency to 402010016.00
+19:19:30.332 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:19:31.648 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:19:31.695 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:19:31.695 -> next sondehub frequency import in 111 seconds
+19:19:31.695 -> aprs_station_update: delta: 79151, update in 600000
+19:19:31.695 -> MAIN: updateDisplay started
+19:19:31.742 -> MAIN: updateDisplay done (after 69 ms)
+19:19:31.742 -> 
+19:19:31.742 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:32.966 -> Sonde::timeoutEvent: NORX
+19:19:32.966 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:19:32.966 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:19:32.966 -> Sonde::setup() start on index 16
+19:19:33.012 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:19:33.012 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:19:33.012 -> next sondehub frequency import in 110 seconds
+19:19:33.012 -> aprs_station_update: delta: 80477, update in 600000
+19:19:33.012 -> MAIN: updateDisplay started
+19:19:33.059 -> MAIN: updateDisplay done (after 69 ms)
+19:19:33.059 -> 
+19:19:33.059 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:33.153 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:19:34.183 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:19:34.229 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:19:34.229 -> next sondehub frequency import in 109 seconds
+19:19:34.229 -> aprs_station_update: delta: 81705, update in 600000
+19:19:34.229 -> MAIN: updateDisplay started
+19:19:34.276 -> MAIN: updateDisplay done (after 69 ms)
+19:19:34.276 -> 
+19:19:34.276 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:35.212 -> Sonde::timeoutEvent: NORX
+19:19:35.212 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:19:35.212 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:19:35.212 -> Sonde::setup() start on index 0
+19:19:35.259 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:19:35.259 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:19:35.259 -> next sondehub frequency import in 108 seconds
+19:19:35.259 -> aprs_station_update: delta: 82731, update in 600000
+19:19:35.259 -> MAIN: updateDisplay started
+19:19:35.305 -> MAIN: updateDisplay done (after 69 ms)
+19:19:35.305 -> 
+19:19:35.305 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:35.399 -> DFM: setting RX frequency to 402010016.00
+19:19:35.399 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:19:36.756 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:19:36.756 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:19:36.756 -> next sondehub frequency import in 107 seconds
+19:19:36.756 -> aprs_station_update: delta: 84208, update in 600000
+19:19:36.756 -> MAIN: updateDisplay started
+19:19:36.803 -> MAIN: updateDisplay done (after 67 ms)
+19:19:36.803 -> 
+19:19:36.803 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:38.067 -> Sonde::timeoutEvent: NORX
+19:19:38.067 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:19:38.067 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:19:38.067 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:19:38.067 -> next sondehub frequency import in 106 seconds
+19:19:38.067 -> aprs_station_update: delta: 85535, update in 600000
+19:19:38.067 -> MAIN: updateDisplay started
+19:19:38.067 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:19:38.067 -> Sonde::setup() start on index 16
+19:19:38.114 -> MAIN: updateDisplay done (after 71 ms)
+19:19:38.114 -> 
+19:19:38.114 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:38.254 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:19:39.275 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:19:39.275 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:19:39.275 -> next sondehub frequency import in 105 seconds
+19:19:39.275 -> aprs_station_update: delta: 86764, update in 600000
+19:19:39.275 -> MAIN: updateDisplay started
+19:19:39.368 -> MAIN: updateDisplay done (after 68 ms)
+19:19:39.368 -> 
+19:19:39.368 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:40.310 -> Sonde::timeoutEvent: NORX
+19:19:40.310 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:19:40.310 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:19:40.310 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:19:40.310 -> next sondehub frequency import in 104 seconds
+19:19:40.310 -> aprs_station_update: delta: 87791, update in 600000
+19:19:40.310 -> MAIN: updateDisplay started
+19:19:40.310 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:19:40.310 -> Sonde::setup() start on index 0
+19:19:40.404 -> MAIN: updateDisplay done (after 70 ms)
+19:19:40.404 -> 
+19:19:40.404 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:40.544 -> DFM: setting RX frequency to 402010016.00
+19:19:40.544 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:19:41.815 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:19:41.863 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:19:41.863 -> next sondehub frequency import in 103 seconds
+19:19:41.863 -> aprs_station_update: delta: 89320, update in 600000
+19:19:41.863 -> MAIN: updateDisplay started
+19:19:41.909 -> MAIN: updateDisplay done (after 67 ms)
+19:19:41.909 -> 
+19:19:41.909 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:43.149 -> Sonde::timeoutEvent: NORX
+19:19:43.149 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:19:43.196 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:19:43.196 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:19:43.196 -> next sondehub frequency import in 102 seconds
+19:19:43.196 -> aprs_station_update: delta: 90645, update in 600000
+19:19:43.196 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:19:43.196 -> MAIN: updateDisplay started
+19:19:43.196 -> Sonde::setup() start on index 16
+19:19:43.230 -> MAIN: updateDisplay done (after 69 ms)
+19:19:43.230 -> 
+19:19:43.230 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:43.369 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:19:44.400 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:19:44.400 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:19:44.400 -> next sondehub frequency import in 101 seconds
+19:19:44.400 -> aprs_station_update: delta: 91877, update in 600000
+19:19:44.400 -> MAIN: updateDisplay started
+19:19:44.447 -> MAIN: updateDisplay done (after 67 ms)
+19:19:44.447 -> 
+19:19:44.447 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:45.432 -> Sonde::timeoutEvent: NORX
+19:19:45.432 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:19:45.432 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:19:45.432 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:19:45.432 -> next sondehub frequency import in 100 seconds
+19:19:45.432 -> aprs_station_update: delta: 92902, update in 600000
+19:19:45.432 -> MAIN: updateDisplay started
+19:19:45.432 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:19:45.432 -> Sonde::setup() start on index 0
+19:19:45.479 -> MAIN: updateDisplay done (after 70 ms)
+19:19:45.479 -> 
+19:19:45.479 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112204, unused stack: 3752
+19:19:45.620 -> DFM: setting RX frequency to 402010016.00
+19:19:45.620 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:19:46.938 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:19:46.938 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:19:46.938 -> next sondehub frequency import in 99 seconds
+19:19:46.938 -> aprs_station_update: delta: 94430, update in 600000
+19:19:46.938 -> MAIN: updateDisplay started
+19:19:47.031 -> MAIN: updateDisplay done (after 64 ms)
+19:19:47.031 -> 
+19:19:47.031 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112204, unused stack: 3752
+19:19:48.256 -> Sonde::timeoutEvent: NORX
+19:19:48.256 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:19:48.302 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:19:48.302 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:19:48.302 -> next sondehub frequency import in 98 seconds
+19:19:48.302 -> aprs_station_update: delta: 95751, update in 600000
+19:19:48.302 -> MAIN: updateDisplay started
+19:19:48.302 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:19:48.302 -> Sonde::setup() start on index 16
+19:19:48.349 -> MAIN: updateDisplay done (after 73 ms)
+19:19:48.349 -> 
+19:19:48.349 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:48.489 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:19:48.768 -> # aprsc 2.1.10-gd72a17c 10 Mar 2022 18:19:48 GMT OPENWX 82.165.59.144:14590
+19:19:49.520 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:19:49.520 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:19:49.520 -> next sondehub frequency import in 97 seconds
+19:19:49.520 -> aprs_station_update: delta: 96982, update in 600000
+19:19:49.520 -> MAIN: updateDisplay started
+19:19:49.568 -> MAIN: updateDisplay done (after 68 ms)
+19:19:49.568 -> 
+19:19:49.568 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:50.542 -> Sonde::timeoutEvent: NORX
+19:19:50.542 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:19:50.542 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:19:50.542 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:19:50.542 -> next sondehub frequency import in 96 seconds
+19:19:50.542 -> aprs_station_update: delta: 98007, update in 600000
+19:19:50.542 -> MAIN: updateDisplay started
+19:19:50.542 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:19:50.542 -> Sonde::setup() start on index 0
+19:19:50.588 -> MAIN: updateDisplay done (after 70 ms)
+19:19:50.588 -> 
+19:19:50.588 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:50.728 -> DFM: setting RX frequency to 402010016.00
+19:19:50.728 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:19:52.047 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:19:52.047 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:19:52.047 -> next sondehub frequency import in 95 seconds
+19:19:52.047 -> aprs_station_update: delta: 99535, update in 600000
+19:19:52.047 -> MAIN: updateDisplay started
+19:19:52.140 -> MAIN: updateDisplay done (after 70 ms)
+19:19:52.140 -> 
+19:19:52.140 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:53.353 -> Sonde::timeoutEvent: NORX
+19:19:53.353 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:19:53.399 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:19:53.399 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:19:53.399 -> next sondehub frequency import in 94 seconds
+19:19:53.399 -> aprs_station_update: delta: 100862, update in 600000
+19:19:53.399 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:19:53.399 -> MAIN: updateDisplay started
+19:19:53.399 -> Sonde::setup() start on index 16
+19:19:53.445 -> MAIN: updateDisplay done (after 71 ms)
+19:19:53.445 -> 
+19:19:53.445 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:53.584 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:19:54.616 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:19:54.616 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:19:54.616 -> next sondehub frequency import in 93 seconds
+19:19:54.616 -> aprs_station_update: delta: 102095, update in 600000
+19:19:54.616 -> MAIN: updateDisplay started
+19:19:54.708 -> MAIN: updateDisplay done (after 70 ms)
+19:19:54.708 -> 
+19:19:54.708 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:55.598 -> Sonde::timeoutEvent: NORX
+19:19:55.598 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:19:55.644 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:19:55.644 -> Sonde::setup() start on index 0
+19:19:55.644 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:19:55.644 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:19:55.644 -> next sondehub frequency import in 92 seconds
+19:19:55.644 -> aprs_station_update: delta: 103128, update in 600000
+19:19:55.644 -> MAIN: updateDisplay started
+19:19:55.740 -> MAIN: updateDisplay done (after 69 ms)
+19:19:55.740 -> 
+19:19:55.740 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:55.831 -> DFM: setting RX frequency to 402010016.00
+19:19:55.831 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:19:57.148 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:19:57.195 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:19:57.195 -> next sondehub frequency import in 91 seconds
+19:19:57.195 -> aprs_station_update: delta: 104655, update in 600000
+19:19:57.195 -> MAIN: updateDisplay started
+19:19:57.243 -> MAIN: updateDisplay done (after 72 ms)
+19:19:57.243 -> 
+19:19:57.243 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:58.463 -> Sonde::timeoutEvent: NORX
+19:19:58.463 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:19:58.463 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:19:58.463 -> Sonde::setup() start on index 16
+19:19:58.508 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:19:58.508 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:19:58.508 -> next sondehub frequency import in 90 seconds
+19:19:58.508 -> aprs_station_update: delta: 105984, update in 600000
+19:19:58.508 -> MAIN: updateDisplay started
+19:19:58.601 -> MAIN: updateDisplay done (after 68 ms)
+19:19:58.601 -> 
+19:19:58.601 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:19:58.694 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:19:59.678 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:19:59.726 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:19:59.726 -> next sondehub frequency import in 89 seconds
+19:19:59.726 -> aprs_station_update: delta: 107210, update in 600000
+19:19:59.726 -> MAIN: updateDisplay started
+19:19:59.816 -> MAIN: updateDisplay done (after 69 ms)
+19:19:59.816 -> 
+19:19:59.816 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:00.705 -> Sonde::timeoutEvent: NORX
+19:20:00.705 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:20:00.753 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:20:00.753 -> Sonde::setup() start on index 0
+19:20:00.753 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:20:00.753 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:20:00.753 -> next sondehub frequency import in 88 seconds
+19:20:00.753 -> aprs_station_update: delta: 108236, update in 600000
+19:20:00.753 -> MAIN: updateDisplay started
+19:20:00.847 -> MAIN: updateDisplay done (after 72 ms)
+19:20:00.847 -> 
+19:20:00.847 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:00.940 -> DFM: setting RX frequency to 402010016.00
+19:20:00.940 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:20:02.250 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:20:02.250 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:20:02.250 -> next sondehub frequency import in 87 seconds
+19:20:02.250 -> aprs_station_update: delta: 109716, update in 600000
+19:20:02.250 -> MAIN: updateDisplay started
+19:20:02.297 -> MAIN: updateDisplay done (after 70 ms)
+19:20:02.297 -> 
+19:20:02.297 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:03.559 -> Sonde::timeoutEvent: NORX
+19:20:03.559 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:20:03.559 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:20:03.559 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:20:03.559 -> next sondehub frequency import in 86 seconds
+19:20:03.559 -> aprs_station_update: delta: 111047, update in 600000
+19:20:03.559 -> MAIN: updateDisplay started
+19:20:03.559 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:20:03.559 -> Sonde::setup() start on index 16
+19:20:03.652 -> MAIN: updateDisplay done (after 73 ms)
+19:20:03.652 -> [MQTT] writing
+19:20:03.652 -> 
+19:20:03.652 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 110152, unused stack: 3752
+19:20:03.791 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:20:04.774 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:20:04.820 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:20:04.820 -> next sondehub frequency import in 85 seconds
+19:20:04.820 -> aprs_station_update: delta: 112281, update in 600000
+19:20:04.820 -> MAIN: updateDisplay started
+19:20:04.867 -> MAIN: updateDisplay done (after 69 ms)
+19:20:04.867 -> 
+19:20:04.867 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:05.803 -> Sonde::timeoutEvent: NORX
+19:20:05.803 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:20:05.850 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:20:05.850 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:20:05.850 -> next sondehub frequency import in 84 seconds
+19:20:05.850 -> aprs_station_update: delta: 113308, update in 600000
+19:20:05.850 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:20:05.850 -> MAIN: updateDisplay started
+19:20:05.850 -> Sonde::setup() start on index 0
+19:20:05.896 -> MAIN: updateDisplay done (after 71 ms)
+19:20:05.896 -> 
+19:20:05.896 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:06.035 -> DFM: setting RX frequency to 402010016.00
+19:20:06.035 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:20:07.358 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:20:07.358 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:20:07.358 -> next sondehub frequency import in 83 seconds
+19:20:07.358 -> aprs_station_update: delta: 114841, update in 600000
+19:20:07.358 -> MAIN: updateDisplay started
+19:20:07.451 -> MAIN: updateDisplay done (after 68 ms)
+19:20:07.451 -> 
+19:20:07.451 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:08.668 -> Sonde::timeoutEvent: NORX
+19:20:08.668 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:20:08.715 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:20:08.715 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:20:08.715 -> next sondehub frequency import in 82 seconds
+19:20:08.715 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:20:08.715 -> aprs_station_update: delta: 116166, update in 600000
+19:20:08.715 -> Sonde::setup() start on index MAIN: updateDisplay started
+19:20:08.715 -> 16
+19:20:08.762 -> # aprsc 2.1.10-gd72a17c 10 Mar 2022 18:20:08 GMT OPENWX 82.165.59.144:14590
+19:20:08.762 -> MAIN: updateDisplay done (after 71 ms)
+19:20:08.762 -> 
+19:20:08.762 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:08.902 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:20:09.925 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:20:09.925 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:20:09.925 -> next sondehub frequency import in 81 seconds
+19:20:09.925 -> aprs_station_update: delta: 117402, update in 600000
+19:20:09.925 -> MAIN: updateDisplay started
+19:20:10.018 -> MAIN: updateDisplay done (after 69 ms)
+19:20:10.018 -> 
+19:20:10.018 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:10.910 -> Sonde::timeoutEvent: NORX
+19:20:10.910 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:20:10.955 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:20:10.955 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:20:10.955 -> next sondehub frequency import in 80 seconds
+19:20:10.955 -> aprs_station_update: delta: 118428, update in 600000
+19:20:10.955 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:20:10.955 -> MAIN: updateDisplay started
+19:20:10.955 -> Sonde::setup() start on index 0
+19:20:11.048 -> MAIN: updateDisplay done (after 65 ms)
+19:20:11.048 -> 
+19:20:11.048 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112204, unused stack: 3752
+19:20:11.143 -> DFM: setting RX frequency to 402010016.00
+19:20:11.143 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:20:12.465 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:20:12.465 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:20:12.465 -> next sondehub frequency import in 79 seconds
+19:20:12.465 -> aprs_station_update: delta: 119956, update in 600000
+19:20:12.465 -> MAIN: updateDisplay started
+19:20:12.559 -> MAIN: updateDisplay done (after 67 ms)
+19:20:12.559 -> 
+19:20:12.559 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:13.782 -> Sonde::timeoutEvent: NORX
+19:20:13.782 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:20:13.828 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:20:13.828 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:20:13.828 -> next sondehub frequency import in 78 seconds
+19:20:13.828 -> aprs_station_update: delta: 121280, update in 600000
+19:20:13.828 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:20:13.828 -> MAIN: updateDisplay started
+19:20:13.828 -> Sonde::setup() start on index 16
+19:20:13.876 -> MAIN: updateDisplay done (after 71 ms)
+19:20:13.876 -> 
+19:20:13.876 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:14.017 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:20:15.001 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:20:15.048 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:20:15.048 -> next sondehub frequency import in 77 seconds
+19:20:15.048 -> aprs_station_update: delta: 122513, update in 600000
+19:20:15.048 -> MAIN: updateDisplay started
+19:20:15.094 -> MAIN: updateDisplay done (after 67 ms)
+19:20:15.094 -> 
+19:20:15.094 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:16.031 -> Sonde::timeoutEvent: NORX
+19:20:16.031 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:20:16.078 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:20:16.078 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:20:16.078 -> next sondehub frequency import in 76 seconds
+19:20:16.078 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:20:16.078 -> aprs_station_update: delta: 123537, update in 600000
+19:20:16.078 -> Sonde::setup() start on index MAIN: updateDisplay started
+19:20:16.078 -> 0
+19:20:16.124 -> MAIN: updateDisplay done (after 69 ms)
+19:20:16.124 -> 
+19:20:16.124 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:16.250 -> DFM: setting RX frequency to 402010016.00
+19:20:16.250 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:20:17.563 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:20:17.610 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:20:17.610 -> next sondehub frequency import in 75 seconds
+19:20:17.610 -> aprs_station_update: delta: 125071, update in 600000
+19:20:17.610 -> MAIN: updateDisplay started
+19:20:17.657 -> MAIN: updateDisplay done (after 67 ms)
+19:20:17.657 -> 
+19:20:17.657 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:18.912 -> Sonde::timeoutEvent: NORX
+19:20:18.912 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:20:18.912 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:20:18.912 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:20:18.912 -> next sondehub frequency import in 74 seconds
+19:20:18.912 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:20:18.912 -> aprs_station_update: delta: 126395, update in 600000
+19:20:18.912 -> Sonde::setup() start on index MAIN: updateDisplay started
+19:20:18.912 -> 16
+19:20:19.007 -> MAIN: updateDisplay done (after 66 ms)
+19:20:19.007 -> 
+19:20:19.007 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:19.147 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:20:20.132 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:20:20.132 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:20:20.132 -> next sondehub frequency import in 73 seconds
+19:20:20.132 -> aprs_station_update: delta: 127627, update in 600000
+19:20:20.132 -> MAIN: updateDisplay started
+19:20:20.225 -> MAIN: updateDisplay done (after 64 ms)
+19:20:20.225 -> 
+19:20:20.225 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112204, unused stack: 3752
+19:20:21.147 -> Sonde::timeoutEvent: NORX
+19:20:21.147 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:20:21.194 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:20:21.194 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:20:21.194 -> next sondehub frequency import in 72 seconds
+19:20:21.194 -> aprs_station_update: delta: 128649, update in 600000
+19:20:21.194 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:20:21.194 -> MAIN: updateDisplay started
+19:20:21.194 -> Sonde::setup() start on index 0
+19:20:21.242 -> MAIN: updateDisplay done (after 60 ms)
+19:20:21.242 -> 
+19:20:21.242 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112204, unused stack: 3752
+19:20:21.379 -> DFM: setting RX frequency to 402010016.00
+19:20:21.379 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:20:22.697 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:20:22.697 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:20:22.697 -> next sondehub frequency import in 71 seconds
+19:20:22.697 -> aprs_station_update: delta: 130172, update in 600000
+19:20:22.697 -> MAIN: updateDisplay started
+19:20:22.744 -> MAIN: updateDisplay done (after 67 ms)
+19:20:22.744 -> 
+19:20:22.744 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:24.010 -> Sonde::timeoutEvent: NORX
+19:20:24.010 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:20:24.010 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:20:24.010 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:20:24.010 -> next sondehub frequency import in 70 seconds
+19:20:24.010 -> aprs_station_update: delta: 131497, update in 600000
+19:20:24.010 -> MAIN: updateDisplay started
+19:20:24.010 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:20:24.010 -> Sonde::setup() start on index 16
+19:20:24.104 -> MAIN: updateDisplay done (after 70 ms)
+19:20:24.104 -> 
+19:20:24.104 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:24.246 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:20:25.227 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:20:25.274 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:20:25.274 -> next sondehub frequency import in 69 seconds
+19:20:25.274 -> aprs_station_update: delta: 132726, update in 600000
+19:20:25.274 -> MAIN: updateDisplay started
+19:20:25.320 -> MAIN: updateDisplay done (after 65 ms)
+19:20:25.320 -> 
+19:20:25.320 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112204, unused stack: 3752
+19:20:26.259 -> Sonde::timeoutEvent: NORX
+19:20:26.259 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:20:26.305 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:20:26.305 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:20:26.305 -> next sondehub frequency import in 68 seconds
+19:20:26.305 -> aprs_station_update: delta: 133748, update in 600000
+19:20:26.305 -> MAIN: updateDisplay started
+19:20:26.305 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:20:26.305 -> Sonde::setup() start on index 0
+19:20:26.352 -> MAIN: updateDisplay done (after 72 ms)
+19:20:26.352 -> 
+19:20:26.352 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:26.492 -> DFM: setting RX frequency to 402010016.00
+19:20:26.492 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:20:27.755 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:20:27.802 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:20:27.802 -> next sondehub frequency import in 67 seconds
+19:20:27.802 -> aprs_station_update: delta: 135278, update in 600000
+19:20:27.802 -> MAIN: updateDisplay started
+19:20:27.895 -> MAIN: updateDisplay done (after 68 ms)
+19:20:27.895 -> 
+19:20:27.895 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:28.645 -> # aprsc 2.1.10-gd72a17c 10 Mar 2022 18:20:28 GMT OPENWX 82.165.59.144:14590
+19:20:29.114 -> Sonde::timeoutEvent: NORX
+19:20:29.114 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:20:29.161 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:20:29.161 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:20:29.161 -> next sondehub frequency import in 66 seconds
+19:20:29.161 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:20:29.161 -> aprs_station_update: delta: 136604, update in 600000
+19:20:29.161 -> Sonde::setup() start on index MAIN: updateDisplay started
+19:20:29.161 -> 16
+19:20:29.208 -> MAIN: updateDisplay done (after 67 ms)
+19:20:29.208 -> 
+19:20:29.208 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:29.348 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:20:30.334 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:20:30.381 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:20:30.381 -> next sondehub frequency import in 65 seconds
+19:20:30.381 -> aprs_station_update: delta: 137836, update in 600000
+19:20:30.381 -> MAIN: updateDisplay started
+19:20:30.427 -> MAIN: updateDisplay done (after 70 ms)
+19:20:30.427 -> 
+19:20:30.427 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:31.361 -> Sonde::timeoutEvent: NORX
+19:20:31.361 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:20:31.407 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:20:31.407 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:20:31.407 -> next sondehub frequency import in 64 seconds
+19:20:31.407 -> aprs_station_update: delta: 138863, update in 600000
+19:20:31.407 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:20:31.407 -> MAIN: updateDisplay started
+19:20:31.407 -> Sonde::setup() start on index 0
+19:20:31.454 -> MAIN: updateDisplay done (after 68 ms)
+19:20:31.454 -> 
+19:20:31.454 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:31.597 -> DFM: setting RX frequency to 402010016.00
+19:20:31.597 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:20:32.903 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:20:32.903 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:20:32.903 -> next sondehub frequency import in 63 seconds
+19:20:32.903 -> aprs_station_update: delta: 140393, update in 600000
+19:20:32.903 -> MAIN: updateDisplay started
+19:20:32.996 -> MAIN: updateDisplay done (after 69 ms)
+19:20:32.996 -> 
+19:20:32.996 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:34.215 -> Sonde::timeoutEvent: NORX
+19:20:34.215 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:20:34.262 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:20:34.262 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:20:34.262 -> next sondehub frequency import in 62 seconds
+19:20:34.262 -> aprs_station_update: delta: 141719, update in 600000
+19:20:34.262 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:20:34.262 -> MAIN: updateDisplay started
+19:20:34.262 -> Sonde::setup() start on index 16
+19:20:34.309 -> MAIN: updateDisplay done (after 71 ms)
+19:20:34.309 -> 
+19:20:34.309 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:34.450 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:20:35.479 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:20:35.479 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:20:35.479 -> next sondehub frequency import in 61 seconds
+19:20:35.479 -> aprs_station_update: delta: 142952, update in 600000
+19:20:35.479 -> MAIN: updateDisplay started
+19:20:35.525 -> MAIN: updateDisplay done (after 68 ms)
+19:20:35.525 -> 
+19:20:35.525 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:36.496 -> Sonde::timeoutEvent: NORX
+19:20:36.496 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:20:36.496 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:20:36.496 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:20:36.496 -> next sondehub frequency import in 60 seconds
+19:20:36.496 -> aprs_station_update: delta: 143977, update in 600000
+19:20:36.496 -> MAIN: updateDisplay started
+19:20:36.496 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:20:36.496 -> Sonde::setup() start on index 0
+19:20:36.590 -> MAIN: updateDisplay done (after 71 ms)
+19:20:36.590 -> 
+19:20:36.590 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:36.730 -> DFM: setting RX frequency to 402010016.00
+19:20:36.730 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:20:37.994 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:20:38.041 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:20:38.041 -> next sondehub frequency import in 59 seconds
+19:20:38.041 -> aprs_station_update: delta: 145506, update in 600000
+19:20:38.041 -> MAIN: updateDisplay started
+19:20:38.086 -> MAIN: updateDisplay done (after 68 ms)
+19:20:38.086 -> 
+19:20:38.086 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:39.349 -> Sonde::timeoutEvent: NORX
+19:20:39.349 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:20:39.349 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:20:39.349 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:20:39.349 -> next sondehub frequency import in 58 seconds
+19:20:39.349 -> aprs_station_update: delta: 146832, update in 600000
+19:20:39.349 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:20:39.349 -> MAIN: updateDisplay started
+19:20:39.349 -> Sonde::setup() start on index 16
+19:20:39.443 -> MAIN: updateDisplay done (after 71 ms)
+19:20:39.443 -> 
+19:20:39.443 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:39.583 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:20:40.568 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:20:40.568 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:20:40.568 -> next sondehub frequency import in 57 seconds
+19:20:40.568 -> aprs_station_update: delta: 148065, update in 600000
+19:20:40.568 -> MAIN: updateDisplay started
+19:20:40.663 -> MAIN: updateDisplay done (after 69 ms)
+19:20:40.663 -> 
+19:20:40.663 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:41.601 -> Sonde::timeoutEvent: NORX
+19:20:41.601 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:20:41.648 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:20:41.648 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:20:41.648 -> next sondehub frequency import in 56 seconds
+19:20:41.648 -> aprs_station_update: delta: 149091, update in 600000
+19:20:41.648 -> MAIN: updateDisplay started
+19:20:41.648 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:20:41.648 -> Sonde::setup() start on index 0
+19:20:41.694 -> MAIN: updateDisplay done (after 73 ms)
+19:20:41.694 -> 
+19:20:41.694 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:41.834 -> DFM: setting RX frequency to 402010016.00
+19:20:41.834 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:20:43.102 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:20:43.148 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:20:43.148 -> next sondehub frequency import in 55 seconds
+19:20:43.148 -> aprs_station_update: delta: 150622, update in 600000
+19:20:43.148 -> MAIN: updateDisplay started
+19:20:43.195 -> MAIN: updateDisplay done (after 71 ms)
+19:20:43.195 -> 
+19:20:43.195 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:44.464 -> Sonde::timeoutEvent: NORX
+19:20:44.464 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:20:44.464 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:20:44.464 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:20:44.464 -> next sondehub frequency import in 54 seconds
+19:20:44.464 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:20:44.464 -> aprs_station_update: delta: 151950, update in 600000
+19:20:44.464 -> Sonde::setup() start on index MAIN: updateDisplay started
+19:20:44.464 -> 16
+19:20:44.558 -> MAIN: updateDisplay done (after 67 ms)
+19:20:44.558 -> 
+19:20:44.558 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:44.701 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:20:45.690 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:20:45.690 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:20:45.690 -> next sondehub frequency import in 53 seconds
+19:20:45.690 -> aprs_station_update: delta: 153182, update in 600000
+19:20:45.690 -> MAIN: updateDisplay started
+19:20:45.783 -> MAIN: updateDisplay done (after 69 ms)
+19:20:45.783 -> 
+19:20:45.783 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:46.719 -> Sonde::timeoutEvent: NORX
+19:20:46.719 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:20:46.719 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:20:46.719 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:20:46.719 -> next sondehub frequency import in 52 seconds
+19:20:46.719 -> aprs_station_update: delta: 154208, update in 600000
+19:20:46.719 -> MAIN: updateDisplay started
+19:20:46.719 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:20:46.719 -> Sonde::setup() start on index 0
+19:20:46.813 -> MAIN: updateDisplay done (after 72 ms)
+19:20:46.813 -> 
+19:20:46.813 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:46.954 -> DFM: setting RX frequency to 402010016.00
+19:20:46.954 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:20:48.221 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:20:48.268 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:20:48.268 -> next sondehub frequency import in 51 seconds
+19:20:48.268 -> aprs_station_update: delta: 155739, update in 600000
+19:20:48.268 -> MAIN: updateDisplay started
+19:20:48.315 -> MAIN: updateDisplay done (after 69 ms)
+19:20:48.315 -> 
+19:20:48.315 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:48.598 -> # aprsc 2.1.10-gd72a17c 10 Mar 2022 18:20:48 GMT OPENWX 82.165.59.144:14590
+19:20:49.540 -> Sonde::timeoutEvent: NORX
+19:20:49.540 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:20:49.586 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:20:49.586 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:20:49.586 -> next sondehub frequency import in 50 seconds
+19:20:49.586 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:20:49.586 -> aprs_station_update: delta: 157065, update in 600000
+19:20:49.586 -> Sonde::setup() start on index MAIN: updateDisplay started
+19:20:49.586 -> 16
+19:20:49.680 -> MAIN: updateDisplay done (after 67 ms)
+19:20:49.680 -> 
+19:20:49.680 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:49.775 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:20:50.808 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:20:50.808 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:20:50.808 -> next sondehub frequency import in 49 seconds
+19:20:50.808 -> aprs_station_update: delta: 158297, update in 600000
+19:20:50.808 -> MAIN: updateDisplay started
+19:20:50.901 -> MAIN: updateDisplay done (after 69 ms)
+19:20:50.901 -> 
+19:20:50.901 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:51.841 -> Sonde::timeoutEvent: NORX
+19:20:51.841 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:20:51.841 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:20:51.841 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:20:51.841 -> next sondehub frequency import in 48 seconds
+19:20:51.841 -> aprs_station_update: delta: 159323, update in 600000
+19:20:51.841 -> MAIN: updateDisplay started
+19:20:51.841 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:20:51.841 -> Sonde::setup() start on index 0
+19:20:51.935 -> MAIN: updateDisplay done (after 73 ms)
+19:20:51.935 -> 
+19:20:51.935 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:52.076 -> DFM: setting RX frequency to 402010016.00
+19:20:52.076 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:20:53.341 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:20:53.387 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:20:53.387 -> next sondehub frequency import in 47 seconds
+19:20:53.387 -> aprs_station_update: delta: 160854, update in 600000
+19:20:53.387 -> MAIN: updateDisplay started
+19:20:53.435 -> MAIN: updateDisplay done (after 70 ms)
+19:20:53.435 -> 
+19:20:53.435 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:54.655 -> Sonde::timeoutEvent: NORX
+19:20:54.655 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:20:54.702 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:20:54.702 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:20:54.702 -> next sondehub frequency import in 46 seconds
+19:20:54.702 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:20:54.702 -> aprs_station_update: delta: 162181, update in 600000
+19:20:54.702 -> Sonde::setup() start on index MAIN: updateDisplay started
+19:20:54.702 -> 16
+19:20:54.795 -> MAIN: updateDisplay done (after 68 ms)
+19:20:54.795 -> 
+19:20:54.795 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:54.889 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:20:55.920 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:20:55.920 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:20:55.920 -> next sondehub frequency import in 45 seconds
+19:20:55.920 -> aprs_station_update: delta: 163414, update in 600000
+19:20:55.920 -> MAIN: updateDisplay started
+19:20:56.014 -> MAIN: updateDisplay done (after 70 ms)
+19:20:56.014 -> 
+19:20:56.014 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:56.956 -> Sonde::timeoutEvent: NORX
+19:20:56.956 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:20:56.956 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:20:56.956 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:20:56.956 -> next sondehub frequency import in 44 seconds
+19:20:56.956 -> aprs_station_update: delta: 164441, update in 600000
+19:20:56.956 -> MAIN: updateDisplay started
+19:20:56.956 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:20:56.956 -> Sonde::setup() start on index 0
+19:20:57.049 -> MAIN: updateDisplay done (after 73 ms)
+19:20:57.049 -> 
+19:20:57.049 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:57.189 -> DFM: setting RX frequency to 402010016.00
+19:20:57.189 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:20:58.455 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:20:58.502 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:20:58.502 -> next sondehub frequency import in 43 seconds
+19:20:58.502 -> aprs_station_update: delta: 165972, update in 600000
+19:20:58.502 -> MAIN: updateDisplay started
+19:20:58.548 -> MAIN: updateDisplay done (after 68 ms)
+19:20:58.548 -> 
+19:20:58.548 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:20:59.770 -> Sonde::timeoutEvent: NORX
+19:20:59.770 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:20:59.817 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:20:59.817 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:20:59.817 -> next sondehub frequency import in 42 seconds
+19:20:59.817 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:20:59.817 -> aprs_station_update: delta: 167297, update in 600000
+19:20:59.817 -> Sonde::setup() start on index MAIN: updateDisplay started
+19:20:59.817 -> 16
+19:20:59.911 -> MAIN: updateDisplay done (after 71 ms)
+19:20:59.911 -> 
+19:20:59.911 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:00.006 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:21:01.027 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:21:01.074 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:21:01.074 -> next sondehub frequency import in 41 seconds
+19:21:01.074 -> aprs_station_update: delta: 168533, update in 600000
+19:21:01.074 -> MAIN: updateDisplay started
+19:21:01.122 -> MAIN: updateDisplay done (after 68 ms)
+19:21:01.122 -> 
+19:21:01.122 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:02.062 -> Sonde::timeoutEvent: NORX
+19:21:02.062 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:21:02.109 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:21:02.109 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:21:02.109 -> next sondehub frequency import in 40 seconds
+19:21:02.109 -> aprs_station_update: delta: 169558, update in 600000
+19:21:02.109 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:21:02.109 -> MAIN: updateDisplay started
+19:21:02.109 -> Sonde::setup() start on index 0
+19:21:02.156 -> MAIN: updateDisplay done (after 70 ms)
+19:21:02.156 -> 
+19:21:02.156 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:02.297 -> DFM: setting RX frequency to 402010016.00
+19:21:02.297 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:21:03.610 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:21:03.610 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:21:03.610 -> next sondehub frequency import in 39 seconds
+19:21:03.610 -> aprs_station_update: delta: 171091, update in 600000
+19:21:03.610 -> MAIN: updateDisplay started
+19:21:03.704 -> MAIN: updateDisplay done (after 69 ms)
+19:21:03.704 -> [MQTT] writing
+19:21:03.704 -> 
+19:21:03.704 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 110152, unused stack: 3752
+19:21:04.925 -> Sonde::timeoutEvent: NORX
+19:21:04.925 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:21:04.972 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:21:04.972 -> Sonde::setup() start on index 16
+19:21:04.972 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:21:04.972 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:21:04.972 -> next sondehub frequency import in 38 seconds
+19:21:04.972 -> aprs_station_update: delta: 172425, update in 600000
+19:21:04.972 -> MAIN: updateDisplay started
+19:21:05.019 -> MAIN: updateDisplay done (after 65 ms)
+19:21:05.019 -> 
+19:21:05.019 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112204, unused stack: 3752
+19:21:05.113 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:21:06.143 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:21:06.189 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:21:06.189 -> next sondehub frequency import in 37 seconds
+19:21:06.189 -> aprs_station_update: delta: 173649, update in 600000
+19:21:06.189 -> MAIN: updateDisplay started
+19:21:06.235 -> MAIN: updateDisplay done (after 70 ms)
+19:21:06.235 -> 
+19:21:06.235 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:07.174 -> Sonde::timeoutEvent: NORX
+19:21:07.174 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:21:07.220 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:21:07.220 -> Sonde::setup() start on index 0
+19:21:07.220 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:21:07.220 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:21:07.220 -> next sondehub frequency import in 36 seconds
+19:21:07.220 -> aprs_station_update: delta: 174676, update in 600000
+19:21:07.220 -> MAIN: updateDisplay started
+19:21:07.267 -> MAIN: updateDisplay done (after 68 ms)
+19:21:07.267 -> 
+19:21:07.267 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:07.406 -> DFM: setting RX frequency to 402010016.00
+19:21:07.406 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:21:08.580 -> # aprsc 2.1.10-gd72a17c 10 Mar 2022 18:21:08 GMT OPENWX 82.165.59.144:14590
+19:21:08.674 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:21:08.720 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:21:08.720 -> next sondehub frequency import in 35 seconds
+19:21:08.720 -> aprs_station_update: delta: 176202, update in 600000
+19:21:08.720 -> MAIN: updateDisplay started
+19:21:08.814 -> MAIN: updateDisplay done (after 70 ms)
+19:21:08.814 -> 
+19:21:08.814 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:09.989 -> Sonde::timeoutEvent: NORX
+19:21:09.989 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:21:10.036 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:21:10.036 -> Sonde::setup() start on index 16
+19:21:10.036 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:21:10.036 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:21:10.036 -> next sondehub frequency import in 34 seconds
+19:21:10.036 -> aprs_station_update: delta: 177529, update in 600000
+19:21:10.036 -> MAIN: updateDisplay started
+19:21:10.130 -> MAIN: updateDisplay done (after 68 ms)
+19:21:10.130 -> 
+19:21:10.130 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:10.222 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:21:11.212 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:21:11.258 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:21:11.258 -> next sondehub frequency import in 33 seconds
+19:21:11.258 -> aprs_station_update: delta: 178755, update in 600000
+19:21:11.258 -> MAIN: updateDisplay started
+19:21:11.351 -> MAIN: updateDisplay done (after 69 ms)
+19:21:11.351 -> 
+19:21:11.351 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:12.245 -> Sonde::timeoutEvent: NORX
+19:21:12.245 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:21:12.292 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:21:12.292 -> Sonde::setup() start on index 0
+19:21:12.292 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:21:12.292 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:21:12.292 -> next sondehub frequency import in 32 seconds
+19:21:12.292 -> aprs_station_update: delta: 179782, update in 600000
+19:21:12.292 -> MAIN: updateDisplay started
+19:21:12.386 -> MAIN: updateDisplay done (after 69 ms)
+19:21:12.386 -> 
+19:21:12.386 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:12.469 -> DFM: setting RX frequency to 402010016.00
+19:21:12.469 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:21:13.779 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:21:13.826 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:21:13.826 -> next sondehub frequency import in 31 seconds
+19:21:13.826 -> aprs_station_update: delta: 181309, update in 600000
+19:21:13.826 -> MAIN: updateDisplay started
+19:21:13.920 -> MAIN: updateDisplay done (after 70 ms)
+19:21:13.920 -> 
+19:21:13.920 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112204, unused stack: 3752
+19:21:15.094 -> Sonde::timeoutEvent: NORX
+19:21:15.094 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:21:15.129 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:21:15.129 -> Sonde::setup() start on index 16
+19:21:15.171 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:21:15.171 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:21:15.171 -> next sondehub frequency import in 30 seconds
+19:21:15.171 -> aprs_station_update: delta: 182636, update in 600000
+19:21:15.171 -> MAIN: updateDisplay started
+19:21:15.217 -> MAIN: updateDisplay done (after 71 ms)
+19:21:15.217 -> 
+19:21:15.217 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:15.310 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:21:16.328 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:21:16.328 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:21:16.328 -> next sondehub frequency import in 29 seconds
+19:21:16.328 -> aprs_station_update: delta: 183816, update in 600000
+19:21:16.328 -> MAIN: updateDisplay started
+19:21:16.421 -> MAIN: updateDisplay done (after 67 ms)
+19:21:16.421 -> 
+19:21:16.421 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112204, unused stack: 3752
+19:21:17.362 -> Sonde::timeoutEvent: NORX
+19:21:17.362 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:21:17.362 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:21:17.362 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:21:17.362 -> next sondehub frequency import in 28 seconds
+19:21:17.362 -> aprs_station_update: delta: 184845, update in 600000
+19:21:17.362 -> MAIN: updateDisplay started
+19:21:17.362 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:21:17.362 -> Sonde::setup() start on index 0
+19:21:17.455 -> MAIN: updateDisplay done (after 71 ms)
+19:21:17.455 -> 
+19:21:17.455 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:17.596 -> DFM: setting RX frequency to 402010016.00
+19:21:17.596 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:21:18.869 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:21:18.916 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:21:18.916 -> next sondehub frequency import in 27 seconds
+19:21:18.916 -> aprs_station_update: delta: 186374, update in 600000
+19:21:18.916 -> MAIN: updateDisplay started
+19:21:18.963 -> MAIN: updateDisplay done (after 69 ms)
+19:21:18.963 -> 
+19:21:18.963 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:20.191 -> Sonde::timeoutEvent: NORX
+19:21:20.191 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:21:20.237 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:21:20.237 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:21:20.237 -> next sondehub frequency import in 26 seconds
+19:21:20.237 -> aprs_station_update: delta: 187700, update in 600000
+19:21:20.237 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:21:20.237 -> MAIN: updateDisplay started
+19:21:20.237 -> Sonde::setup() start on index 16
+19:21:20.284 -> MAIN: updateDisplay done (after 71 ms)
+19:21:20.284 -> 
+19:21:20.284 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:20.424 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:21:21.444 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:21:21.444 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:21:21.444 -> next sondehub frequency import in 25 seconds
+19:21:21.444 -> aprs_station_update: delta: 188933, update in 600000
+19:21:21.444 -> MAIN: updateDisplay started
+19:21:21.537 -> MAIN: updateDisplay done (after 69 ms)
+19:21:21.537 -> 
+19:21:21.537 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:22.476 -> Sonde::timeoutEvent: NORX
+19:21:22.476 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:21:22.476 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:21:22.476 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:21:22.476 -> next sondehub frequency import in 24 seconds
+19:21:22.476 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:21:22.476 -> aprs_station_update: delta: 189959, update in 600000
+19:21:22.476 -> MAIN: updateDisplay started
+19:21:22.476 -> Sonde::setup() start on index 0
+19:21:22.568 -> MAIN: updateDisplay done (after 68 ms)
+19:21:22.568 -> 
+19:21:22.568 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:22.709 -> DFM: setting RX frequency to 402010016.00
+19:21:22.709 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:21:23.977 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:21:24.024 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:21:24.024 -> next sondehub frequency import in 23 seconds
+19:21:24.024 -> aprs_station_update: delta: 191489, update in 600000
+19:21:24.024 -> MAIN: updateDisplay started
+19:21:24.070 -> MAIN: updateDisplay done (after 69 ms)
+19:21:24.070 -> 
+19:21:24.070 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:25.294 -> Sonde::timeoutEvent: NORX
+19:21:25.294 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:21:25.339 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:21:25.339 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:21:25.339 -> next sondehub frequency import in 22 seconds
+19:21:25.339 -> aprs_station_update: delta: 192815, update in 600000
+19:21:25.339 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:21:25.339 -> MAIN: updateDisplay started
+19:21:25.339 -> Sonde::setup() start on index 16
+19:21:25.433 -> MAIN: updateDisplay done (after 75 ms)
+19:21:25.433 -> 
+19:21:25.433 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:25.526 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:21:26.559 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:21:26.559 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:21:26.559 -> next sondehub frequency import in 21 seconds
+19:21:26.559 -> aprs_station_update: delta: 194052, update in 600000
+19:21:26.559 -> MAIN: updateDisplay started
+19:21:26.653 -> MAIN: updateDisplay done (after 68 ms)
+19:21:26.653 -> 
+19:21:26.653 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:27.589 -> Sonde::timeoutEvent: NORX
+19:21:27.589 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:21:27.589 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:21:27.589 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:21:27.589 -> next sondehub frequency import in 20 seconds
+19:21:27.589 -> aprs_station_update: delta: 195078, update in 600000
+19:21:27.589 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:21:27.589 -> MAIN: updateDisplay started
+19:21:27.589 -> Sonde::setup() start on index 0
+19:21:27.682 -> MAIN: updateDisplay done (after 68 ms)
+19:21:27.682 -> 
+19:21:27.682 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:27.822 -> DFM: setting RX frequency to 402010016.00
+19:21:27.822 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:21:28.714 -> # aprsc 2.1.10-gd72a17c 10 Mar 2022 18:21:28 GMT OPENWX 82.165.59.144:14590
+19:21:29.091 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:21:29.137 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:21:29.137 -> next sondehub frequency import in 19 seconds
+19:21:29.137 -> aprs_station_update: delta: 196609, update in 600000
+19:21:29.137 -> MAIN: updateDisplay started
+19:21:29.183 -> MAIN: updateDisplay done (after 70 ms)
+19:21:29.183 -> 
+19:21:29.183 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:30.451 -> Sonde::timeoutEvent: NORX
+19:21:30.451 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:21:30.451 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:21:30.451 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:21:30.451 -> next sondehub frequency import in 18 seconds
+19:21:30.451 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:21:30.451 -> aprs_station_update: delta: 197937, update in 600000
+19:21:30.451 -> Sonde::setup() start on index MAIN: updateDisplay started
+19:21:30.451 -> 16
+19:21:30.543 -> MAIN: updateDisplay done (after 68 ms)
+19:21:30.543 -> 
+19:21:30.543 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:30.686 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:21:31.675 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:21:31.675 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:21:31.675 -> next sondehub frequency import in 17 seconds
+19:21:31.675 -> aprs_station_update: delta: 199170, update in 600000
+19:21:31.675 -> MAIN: updateDisplay started
+19:21:31.768 -> MAIN: updateDisplay done (after 69 ms)
+19:21:31.768 -> 
+19:21:31.768 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:32.707 -> Sonde::timeoutEvent: NORX
+19:21:32.707 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:21:32.707 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:21:32.707 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:21:32.707 -> next sondehub frequency import in 16 seconds
+19:21:32.707 -> aprs_station_update: delta: 200196, update in 600000
+19:21:32.707 -> MAIN: updateDisplay started
+19:21:32.707 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:21:32.707 -> Sonde::setup() start on index 0
+19:21:32.801 -> MAIN: updateDisplay done (after 72 ms)
+19:21:32.801 -> 
+19:21:32.801 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:32.941 -> DFM: setting RX frequency to 402010016.00
+19:21:32.941 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:21:34.210 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:21:34.256 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:21:34.256 -> next sondehub frequency import in 15 seconds
+19:21:34.256 -> aprs_station_update: delta: 201726, update in 600000
+19:21:34.256 -> MAIN: updateDisplay started
+19:21:34.302 -> MAIN: updateDisplay done (after 69 ms)
+19:21:34.302 -> 
+19:21:34.302 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:35.568 -> Sonde::timeoutEvent: NORX
+19:21:35.568 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:21:35.568 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:21:35.568 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:21:35.568 -> next sondehub frequency import in 14 seconds
+19:21:35.568 -> aprs_station_update: delta: 203052, update in 600000
+19:21:35.568 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:21:35.568 -> MAIN: updateDisplay started
+19:21:35.568 -> Sonde::setup() start on index 16
+19:21:35.662 -> MAIN: updateDisplay done (after 73 ms)
+19:21:35.662 -> 
+19:21:35.662 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 110624, unused stack: 3752
+19:21:35.804 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:21:36.796 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:21:36.796 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:21:36.796 -> next sondehub frequency import in 13 seconds
+19:21:36.796 -> aprs_station_update: delta: 204287, update in 600000
+19:21:36.796 -> MAIN: updateDisplay started
+19:21:36.891 -> MAIN: updateDisplay done (after 69 ms)
+19:21:36.891 -> 
+19:21:36.891 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:37.826 -> Sonde::timeoutEvent: NORX
+19:21:37.826 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:21:37.826 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:21:37.826 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:21:37.826 -> next sondehub frequency import in 12 seconds
+19:21:37.826 -> aprs_station_update: delta: 205313, update in 600000
+19:21:37.826 -> MAIN: updateDisplay started
+19:21:37.826 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:21:37.826 -> Sonde::setup() start on index 0
+19:21:37.921 -> MAIN: updateDisplay done (after 72 ms)
+19:21:37.921 -> 
+19:21:37.921 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:38.060 -> DFM: setting RX frequency to 402010016.00
+19:21:38.060 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:21:39.330 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:21:39.377 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:21:39.377 -> next sondehub frequency import in 11 seconds
+19:21:39.377 -> aprs_station_update: delta: 206844, update in 600000
+19:21:39.377 -> MAIN: updateDisplay started
+19:21:39.423 -> MAIN: updateDisplay done (after 68 ms)
+19:21:39.423 -> 
+19:21:39.423 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:40.685 -> Sonde::timeoutEvent: NORX
+19:21:40.685 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:21:40.685 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:21:40.685 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:21:40.685 -> next sondehub frequency import in 10 seconds
+19:21:40.685 -> aprs_station_update: delta: 208169, update in 600000
+19:21:40.685 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:21:40.685 -> MAIN: updateDisplay started
+19:21:40.685 -> Sonde::setup() start on index 16
+19:21:40.779 -> MAIN: updateDisplay done (after 70 ms)
+19:21:40.779 -> 
+19:21:40.779 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:40.919 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:21:41.905 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:21:41.905 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:21:41.905 -> next sondehub frequency import in 9 seconds
+19:21:41.905 -> aprs_station_update: delta: 209401, update in 600000
+19:21:41.905 -> MAIN: updateDisplay started
+19:21:42.000 -> MAIN: updateDisplay done (after 68 ms)
+19:21:42.000 -> 
+19:21:42.000 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:42.940 -> Sonde::timeoutEvent: NORX
+19:21:42.940 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:21:42.940 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:21:42.940 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:21:42.940 -> next sondehub frequency import in 8 seconds
+19:21:42.940 -> aprs_station_update: delta: 210425, update in 600000
+19:21:42.940 -> MAIN: updateDisplay started
+19:21:42.940 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:21:42.940 -> Sonde::setup() start on index 0
+19:21:43.032 -> MAIN: updateDisplay done (after 71 ms)
+19:21:43.032 -> 
+19:21:43.032 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:43.172 -> DFM: setting RX frequency to 402010016.00
+19:21:43.172 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:21:44.447 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:21:44.492 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:21:44.492 -> next sondehub frequency import in 7 seconds
+19:21:44.492 -> aprs_station_update: delta: 211956, update in 600000
+19:21:44.492 -> MAIN: updateDisplay started
+19:21:44.539 -> MAIN: updateDisplay done (after 68 ms)
+19:21:44.539 -> 
+19:21:44.539 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:45.802 -> Sonde::timeoutEvent: NORX
+19:21:45.802 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:21:45.802 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:21:45.802 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:21:45.802 -> next sondehub frequency import in 6 seconds
+19:21:45.802 -> aprs_station_update: delta: 213282, update in 600000
+19:21:45.802 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:21:45.802 -> MAIN: updateDisplay started
+19:21:45.802 -> Sonde::setup() start on index 16
+19:21:45.897 -> MAIN: updateDisplay done (after 70 ms)
+19:21:45.897 -> 
+19:21:45.897 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:45.990 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:21:47.024 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:21:47.024 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:21:47.024 -> next sondehub frequency import in 5 seconds
+19:21:47.024 -> aprs_station_update: delta: 214514, update in 600000
+19:21:47.024 -> MAIN: updateDisplay started
+19:21:47.117 -> MAIN: updateDisplay done (after 69 ms)
+19:21:47.117 -> 
+19:21:47.117 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:48.054 -> Sonde::timeoutEvent: NORX
+19:21:48.054 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:21:48.054 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:21:48.054 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:21:48.054 -> next sondehub frequency import in 4 seconds
+19:21:48.054 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:21:48.054 -> aprs_station_update: delta: 215540, update in 600000
+19:21:48.054 -> Sonde::setup() start on index MAIN: updateDisplay started
+19:21:48.054 -> 0
+19:21:48.147 -> MAIN: updateDisplay done (after 69 ms)
+19:21:48.147 -> 
+19:21:48.147 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:48.288 -> DFM: setting RX frequency to 402010016.00
+19:21:48.288 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:21:48.710 -> # aprsc 2.1.10-gd72a17c 10 Mar 2022 18:21:48 GMT OPENWX 82.165.59.144:14590
+19:21:49.560 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:21:49.606 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:21:49.606 -> next sondehub frequency import in 3 seconds
+19:21:49.606 -> aprs_station_update: delta: 217073, update in 600000
+19:21:49.606 -> MAIN: updateDisplay started
+19:21:49.653 -> MAIN: updateDisplay done (after 69 ms)
+19:21:49.653 -> 
+19:21:49.653 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:50.875 -> Sonde::timeoutEvent: NORX
+19:21:50.875 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:21:50.923 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:21:50.923 -> Sonde::setup() start on index 16
+19:21:50.923 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:21:50.923 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:21:50.923 -> next sondehub frequency import in 2 seconds
+19:21:50.923 -> aprs_station_update: delta: 218405, update in 600000
+19:21:50.923 -> MAIN: updateDisplay started
+19:21:51.016 -> MAIN: updateDisplay done (after 68 ms)
+19:21:51.016 -> 
+19:21:51.016 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:51.111 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
+19:21:52.099 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:21:52.146 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:21:52.146 -> next sondehub frequency import in 1 seconds
+19:21:52.146 -> aprs_station_update: delta: 219632, update in 600000
+19:21:52.146 -> MAIN: updateDisplay started
+19:21:52.240 -> MAIN: updateDisplay done (after 68 ms)
+19:21:52.240 -> 
+19:21:52.240 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112212, unused stack: 3752
+19:21:53.133 -> Sonde::timeoutEvent: NORX
+19:21:53.133 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 80
+19:21:53.133 -> RXtask: start DECODER for sonde 0 (was DECODER)
+19:21:53.133 -> Sonde::setup() start on index 0
+19:21:53.178 -> waitRXcomplete returning 8001 (RX_TIMEOUT)
+19:21:53.178 -> MAIN: loopDecoder: action 80 (Sonde=0) => 65  [current: main=0, rxtask=0]
+19:21:53.178 -> sh_imp : 52.605000 10.293000 70 60 0
+19:21:53.226 -> Sending SondeHub import request
+19:21:53.226 -> GET /sondes?lat=52.605000&lon=10.293000&distance=70000&last=3600 HTTP/1.1
+19:21:53.226 -> Host: api.v2.sondehub.org
+19:21:53.226 -> Accept: application/json
+19:21:53.226 -> Cache-Control: no-cache
+19:21:53.226 -> 
+19:21:53.226 -> aprs_station_update: delta: 220706, update in 600000
+19:21:53.226 -> MAIN: updateDisplay started
+19:21:53.318 -> MAIN: updateDisplay done (after 69 ms)
+19:21:53.318 -> 
+19:21:53.318 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 113652, unused stack: 3752
+19:21:53.364 -> DFM: setting RX frequency to 402010016.00
+19:21:53.364 -> Sonde::setup() done: Type DFM  Freq 402.010016, AFC BW: 20833, RX BW: 10416
+19:21:54.669 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 00 => action ff
+19:21:54.715 -> waitRXcomplete returning ff01 (RX_TIMEOUT)
+19:21:54.715 -> HTTP/1.1 200 OK
+19:21:54.715 -> Content-Type: application/json
+19:21:54.715 -> Content-Length: 770
+19:21:54.715 -> Connection: keep-alive
+19:21:54.715 -> Date: Thu, 10 Mar 2022 18:21:53 GMT
+19:21:54.715 -> Apigw-Requestid: Ox82Nj5zIAMEPwA=
+19:21:54.715 -> X-Cache: Miss from cloudfront
+19:21:54.715 -> Via: 1.1 6bf6848b0a526667291cc03dfcf8febe.cloudfront.net (CloudFront)
+19:21:54.715 -> X-Amz-Cf-Pop: HAM50-C3
+19:21:54.715 -> X-Amz-Cf-Id: 4KtTJBbcig4GfgRTCJKniRiUsJNUBapQ92Wpd_xiZucFMF9LmFWsAA==
+19:21:54.715 -> 
+19:21:54.715 -> {{ found
+19:21:54.715 -> "T1231061": {"software_name": "radiosonde_auto_rx", "software_version": "1.5.10", "uploader_callsign": "BIOWL2", "uploader_position": "52.001634,8.496383167", "uploader_antenna": "SirioCX395", "time_received": "2022-03-10T18:21:46.134528Z", "datetime": "2022-03-10T18:22:02.001000Z", "manufacturer": "Vaisala", "type": "RS41", "serial": "T1231061", "subtype": "RS41-SGP", "frame": 7376, "lat": 52.8909, "lon": 11.0265, "alt": 27276.91097, "temp": -43.5, "humidity": 0.8, "pressure": 16.43, "vel_v": 5.70428, "vel_h": 40.53131, "heading": 94.43059, "sats": 12, "batt": 2.5, "frequency": 405.7, "burst_timer": 12388, "snr": 17.2, "tx_frequency": 405.7, "user-agent": "Amazon CloudFront", "position": "52.8909,11.0265", "upload_time_delta": -1.437, "uploader_alt": 153.1}SondeHub import: populate T1231061 52.890900 11.026500 405.700012 RS41
+19:21:54.808 -> id T1231061 equal to 16
+19:21:54.808 -> }ret: 1
+19:21:54.808 -> next sondehub frequency import in 300 seconds
+19:21:54.808 -> aprs_station_update: delta: 222288, update in 600000
+19:21:54.808 -> MAIN: updateDisplay started
+19:21:54.903 -> MAIN: updateDisplay done (after 69 ms)
+19:21:54.903 -> 
+19:21:54.903 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112204, unused stack: 3752
+19:21:55.986 -> Sonde::timeoutEvent: NORX
+19:21:55.986 -> Sonde:receive(): result 1 (RX_TIMEOUT), event 0b => action 90
+19:21:55.986 -> waitRXcomplete returning 9001 (RX_TIMEOUT)
+19:21:55.986 -> MAIN: loopDecoder: action 90 (Sonde=16) => 65  [current: main=16, rxtask=16]
+19:21:55.986 -> next sondehub frequency import in 299 seconds
+19:21:55.986 -> aprs_station_update: delta: 223472, update in 600000
+19:21:55.986 -> MAIN: updateDisplay started
+19:21:55.986 -> RXtask: start DECODER for sonde 16 (was DECODER)
+19:21:55.986 -> Sonde::setup() start on index 16
+19:21:56.080 -> MAIN: updateDisplay done (after 71 ms)
+19:21:56.080 -> 
+19:21:56.080 -> MAIN: Running loop in state 0 [currentDisp:0, lastDisp:0]. free heap: 112204, unused stack: 3752
+19:21:56.220 -> Sonde::setup() done: Type RS41 Freq 405.699936, AFC BW: 12500, RX BW: 6250
