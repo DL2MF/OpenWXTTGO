@@ -1,18 +1,264 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>rdzTTGOSonde Server LiveMap</title>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-  <link rel="stylesheet" type="text/css" href="style.css" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.8.0/dist/leaflet.css" />
-  <script>var mapcenter=[%MAPCENTER%];</script>
-  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-  <script src="https://unpkg.com/leaflet@1.8.0/dist/leaflet.js"></script>
-  <script src="https://unpkg.com/leaflet.marker.slideto@0.2.0/Leaflet.Marker.SlideTo.js"></script>
-  <script src="livemap.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<title>OpenWX TTGO LiveMap</title>
+<link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap-theme.min.css">
+<link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet-easybutton@2/src/easy-button.css">
+<style>
+html,body{height:100%;margin:0;overflow:hidden;}
+.owx-navbar{margin:0;border-radius:0;z-index:1000;position:fixed;top:0;left:0;right:0;min-height:0;background:#222222;box-shadow:0 2px 8px rgba(0,0,0,0.1);padding:12px 20px;}
+.owx-navbar .container-fluid{display:flex;align-items:center;justify-content:space-between;padding-left:12px;padding-right:12px;}
+.owx-navbar .container-fluid:before,.owx-navbar .container-fluid:after{content:none;display:none;}
+.owx-navbar .navbar-brand{font-size:24px;font-weight:700;float:none;height:auto;padding:5px 16px 5px 0;line-height:1.2;margin:0;}
+.openwx-open{color:#4DA6FF;font-weight:bold;}
+.openwx-wx{color:#F0F0F0;font-weight:bold;}
+.navbar-btns{display:flex;align-items:center;gap:16px;}
+.btn-owx{background:transparent;border:1px solid #6c757d;color:#6c757d;border-radius:4px;padding:4px 8px;font-size:14px;line-height:1.5;cursor:pointer;transition:color .15s,background-color .15s,border-color .15s;}
+.btn-owx .fa{margin-right:4px;}
+.btn-owx-info{color:#0dcaf0;border-color:#0dcaf0;}
+.btn-owx-info:hover,.btn-owx-info:focus{color:#000;background-color:#0dcaf0;border-color:#0dcaf0;}
+.menu-btn-green{color:#9ef59c;border-color:#9ef59c;}
+.menu-btn-green:hover,.menu-btn-green:focus{color:#122212;background-color:#9ef59c;border-color:#9ef59c;}
+.about-btn-orange{color:#ffcc88;border-color:#ffcc88;}
+.about-btn-orange:hover,.about-btn-orange:focus{color:#2b1a00;background-color:#ffcc88;border-color:#ffcc88;}
+.navbar-text-owx{color:rgba(255,255,255,0.45);margin-left:40px;font-size:0.85rem;}
+#map{position:fixed;top:64px;left:0;right:0;bottom:0;width:100%;z-index:1;}
+.owx-status-badge{position:absolute;top:78px;right:12px;z-index:500;}
+.owx-panel{position:absolute;top:118px;right:12px;z-index:500;min-width:280px;max-width:380px;max-height:calc(100% - 190px);overflow-y:auto;background:rgba(0,0,0,0.85);color:#00ff88;border-radius:8px;padding:8px 12px;box-shadow:0 3px 10px rgba(0,0,0,.5);border:2px solid rgba(139,69,19,0.8);font-family:monospace;font-size:12px;font-weight:bold;}
+.owx-panel .small{color:#aaa;}
+.owx-panel table{width:100%;margin-top:5px;border-collapse:collapse;}
+.owx-panel th{text-align:left;padding:3px 5px;border-bottom:1px solid rgba(0,0,0,0.85);font-size:11px;color:#00ffaa;background:rgba(139,69,19,0.4);}
+.owx-panel td{padding:2px 5px;font-size:11px;border-bottom:1px solid rgba(139,69,19,0.2);}
+.owx-panel tr:hover{cursor:pointer;}
+.owx-panel tr:hover td{background:rgba(139,69,19,0.3);}
+.owx-panel tr.tuned td{background:rgba(139,69,19,0.22);}
+.owx-sonde-id{color:#00ff88;text-decoration:none;font-weight:bold;}
+.owx-sonde-id:hover{color:#00ffff;text-decoration:underline;}
+.owx-time-fresh{color:#00ff00;}
+.owx-time-warn{color:orange;}
+.owx-time-stale{color:red;}
+.owx-rssi{color:#fff;}
+.modal-body .panel{margin-bottom:15px;}
+#map .leaflet-top,#map .leaflet-bottom{z-index:1200;}
+#map .leaflet-top.leaflet-left{top:10px;left:12px;}
+#map .leaflet-top.leaflet-right{top:14px;right:12px;}
+#map .leaflet-bottom.leaflet-left{bottom:12px;left:12px;}
+#map .leaflet-bottom.leaflet-right{bottom:12px;right:12px;}
+.modal{z-index:3000;}
+.modal-backdrop{z-index:2990;}
+#aboutModal .modal-header:before,#aboutModal .modal-header:after{content:none;display:none;}
+#wifi-activity{color:#4DA6FF;transition:color .08s ease;}
+#wifi-activity.wifi-active{color:#F0F0F0;}
+.leaflet-bar.easy-button-container .fa{font-size:300%;}
+.sonde-tooltip{background:rgba(255,255,255,0.92);border:1px solid #3f84dd;border-radius:6px;padding:4px 8px;font-size:12px;color:#212529;box-shadow:0 1px 4px rgba(0,0,0,.3);}
+.sonde-tooltip .tooltip-container{white-space:nowrap;}
+.std-popup{font-size:12px;line-height:1.5;white-space:nowrap;color:#212529;}
+.std-popup strong{font-size:13px;}
+.std-popup .popup-hdr{font-size:13px;padding-bottom:5px;margin-bottom:6px;border-bottom:2px solid #4DA6FF;}
+.leaflet-popup-content{margin:10px 14px;}
+.leaflet-popup-content-wrapper{border-radius:6px;}
+.lang-btn.active{background:#555;color:#fff;border-color:#555;}
+.owx-nomap{position:fixed;top:64px;left:0;right:0;bottom:0;background:#222;color:#F0F0F0;padding:40px;text-align:center;font-family:Arial;z-index:2000;}
+.owx-nomap a{color:#4DA6FF;}
+.kv{width:100%;font-size:12px;}
+.kv td{padding:2px 6px;border-bottom:1px solid #eee;}
+.kv td:first-child{color:#666;width:45%;}
+</style>
 </head>
 <body>
-  <div id="map"></div>
+
+<nav class="navbar navbar-dark owx-navbar">
+  <div class="container-fluid">
+    <span class="navbar-brand mb-0">
+      <span class="openwx-open">Open</span><span class="openwx-wx">WX</span>
+      <span class="openwx-open"><i class="fa fa-wifi" id="wifi-activity"></i> TTGO</span>
+    </span>
+    <div class="navbar-btns">
+      <button type="button" class="btn-owx menu-btn-green" id="nav-receiver-status"><i class="fa fa-exchange"></i> Receiver status</button>
+      <button type="button" class="btn-owx btn-owx-info" id="nav-scanlist"><i class="fa fa-table"></i> Scan list</button>
+      <button type="button" class="btn-owx btn-owx-info" id="nav-settings"><i class="fa fa-cog"></i> Settings</button>
+      <button type="button" class="btn-owx about-btn-orange" id="nav-about"><i class="fa fa-info-circle"></i> About</button>
+      <a class="btn-owx btn-owx-info" href="index.html"><i class="fa fa-arrow-left"></i> Setup</a>
+      <span class="navbar-text-owx" id="nav-version">DL2MF</span>
+    </div>
+  </div>
+</nav>
+
+<div id="map"></div>
+<div class="label label-danger owx-status-badge" id="owx-badge">Connecting</div>
+
+<div class="owx-panel">
+  <div><i class="fa fa-signal"></i> Live sondes (<span id="owxlive-count">0</span>)</div>
+  <div id="owxlive-body"><div style="text-align:center;color:#888;font-size:11px;margin-top:5px;">No active sondes</div></div>
+</div>
+
+<div class="modal fade" id="receiverStatusModal" tabindex="-1" role="dialog">
+  <div class="modal-dialog modal-lg" role="document" style="width:95%;max-width:1000px;">
+    <div class="modal-content">
+      <div class="modal-header"><button type="button" class="close" data-dismiss="modal">&times;</button><h4 class="modal-title">TTGO Receiver Monitor</h4></div>
+      <div class="modal-body">
+        <div class="row">
+          <div class="col-md-4"><div class="panel panel-primary"><div class="panel-heading"><strong>Receiver</strong></div><div class="panel-body">
+            <table class="kv">
+              <tr><td>State</td><td><span id="rx-state" class="label label-default">Unknown</span></td></tr>
+              <tr><td>Firmware</td><td><span id="rx-fw">-</span></td></tr>
+              <tr><td>Filesystem</td><td><span id="rx-fs">-</span></td></tr>
+              <tr><td>Uptime</td><td><span id="rx-uptime">-</span></td></tr>
+              <tr><td>Free heap</td><td><span id="rx-heap">-</span></td></tr>
+              <tr><td>IP address</td><td><span id="rx-ip">-</span></td></tr>
+              <tr><td>WiFi RSSI</td><td><span id="rx-wifirssi">-</span></td></tr>
+              <tr><td>Ephemeris</td><td><span id="rx-eph">-</span></td></tr>
+            </table>
+          </div></div></div>
+          <div class="col-md-4"><div class="panel panel-info"><div class="panel-heading"><strong>Tuned channel</strong></div><div class="panel-body">
+            <table class="kv">
+              <tr><td>Channel</td><td><span id="cur-ch">-</span></td></tr>
+              <tr><td>Frequency</td><td><span id="cur-freq">-</span></td></tr>
+              <tr><td>Type</td><td><span id="cur-type">-</span></td></tr>
+              <tr><td>Launch site</td><td><span id="cur-site">-</span></td></tr>
+              <tr><td>Sonde ID</td><td><span id="cur-id">-</span></td></tr>
+              <tr><td>Signal RSSI</td><td><span id="cur-rssi">-</span></td></tr>
+              <tr><td>Frame</td><td><span id="cur-frame">-</span></td></tr>
+              <tr><td>Last decode</td><td><span id="cur-res">-</span></td></tr>
+            </table>
+          </div></div></div>
+          <div class="col-md-4"><div class="panel panel-default"><div class="panel-heading"><strong>Receiver position</strong></div><div class="panel-body">
+            <table class="kv">
+              <tr><td>Source</td><td><span id="gps-src">-</span></td></tr>
+              <tr><td>Latitude</td><td><span id="gps-lat">-</span></td></tr>
+              <tr><td>Longitude</td><td><span id="gps-lon">-</span></td></tr>
+              <tr><td>Altitude</td><td><span id="gps-alt">-</span></td></tr>
+              <tr><td>Satellites</td><td><span id="gps-sat">-</span></td></tr>
+              <tr><td>HDOP</td><td><span id="gps-hdop">-</span></td></tr>
+              <tr><td>Distance to sonde</td><td><span id="gps-dist">-</span></td></tr>
+              <tr><td>Bearing</td><td><span id="gps-bear">-</span></td></tr>
+            </table>
+          </div></div></div>
+        </div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-primary" data-dismiss="modal">Close</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="scanListModal" tabindex="-1" role="dialog">
+  <div class="modal-dialog modal-lg" role="document" style="width:95%;max-width:1100px;">
+    <div class="modal-content">
+      <div class="modal-header"><button type="button" class="close" data-dismiss="modal">&times;</button><h4 class="modal-title">Scan list</h4></div>
+      <div class="modal-body">
+        <div class="table-responsive">
+          <table class="table table-condensed table-striped" id="scanTable" style="font-size:12px;">
+            <thead><tr><th>CH</th><th>Freq</th><th>Type</th><th>Launch site</th><th>Sonde ID</th><th>Alt</th><th>RSSI</th><th>Last</th><th>State</th></tr></thead>
+            <tbody><tr><td colspan="9" class="text-muted text-center">No data yet.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-primary" data-dismiss="modal">Close</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="settingsModal" tabindex="-1" role="dialog">
+  <div class="modal-dialog" role="document" style="max-width:640px;">
+    <div class="modal-content">
+      <div class="modal-header"><button type="button" class="close" data-dismiss="modal">&times;</button><h4 class="modal-title">Map settings</h4></div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label><input type="checkbox" id="opt-follow"> Follow the tuned sonde</label>
+        </div>
+        <div class="form-group">
+          <label><input type="checkbox" id="opt-labels" checked> Show permanent labels</label>
+        </div>
+        <div class="form-group">
+          <label>Track retention (minutes, 0 = keep everything)</label>
+          <input type="number" class="form-control" id="opt-retention" min="0" max="720" value="60">
+        </div>
+        <hr>
+        <div class="form-group">
+          <label><input type="checkbox" id="opt-mqtt"> Also show sondes from an MQTT broker</label>
+          <p class="help-block">Optional. Needs internet access and a broker with a WebSocket listener. Sondes received by the TTGO itself are always shown.</p>
+        </div>
+        <div class="form-group">
+          <label>Broker WebSocket URL</label>
+          <input type="text" class="form-control" id="opt-mqtt-url" placeholder="ws://mqtt.openwx.de:9001/">
+        </div>
+        <div class="form-group">
+          <label>Topics (comma separated)</label>
+          <input type="text" class="form-control" id="opt-mqtt-topics" placeholder="owx_ttgo:data">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="settings-save">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="aboutModal" tabindex="-1" role="dialog">
+  <div class="modal-dialog" role="document" style="max-width:640px;">
+    <div class="modal-content">
+      <div class="modal-header" style="display:flex;align-items:center;justify-content:space-between;background:#222222;border-bottom:1px solid #333;border-radius:5px 5px 0 0;padding:12px 16px;">
+        <h4 class="modal-title" style="display:flex;align-items:center;font-weight:700;font-size:20px;margin:0;">
+          <i class="fa fa-info-circle" style="color:#4DA6FF;margin-right:8px;font-size:18px;"></i>
+          <span class="openwx-open">Open</span><span class="openwx-wx">WX</span>
+          <i class="fa fa-microchip" style="color:#4DA6FF;margin-left:8px;margin-right:4px;"></i><span style="color:#4DA6FF;">TTGO</span>
+        </h4>
+        <div style="display:flex;align-items:center;">
+          <div class="btn-group" role="group" style="margin-right:10px;">
+            <button type="button" class="btn btn-sm btn-default lang-btn active" data-lang="en">EN</button>
+            <button type="button" class="btn btn-sm btn-default lang-btn" data-lang="de">DE</button>
+          </div>
+          <button type="button" class="close" data-dismiss="modal" style="color:#F0F0F0;opacity:0.8;text-shadow:none;float:none;">&times;</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="lang-content" data-lang="en">
+          <p>Live map of the radiosondes decoded by this receiver.</p>
+          <table class="table table-bordered">
+            <tr><td><strong>Firmware</strong></td><td id="about-fw-en">-</td></tr>
+            <tr><td><strong>Receiver</strong></td><td id="about-ip-en">-</td></tr>
+          </table>
+          <ul style="list-style:none;padding-left:0;">
+            <li><i class="fa fa-map-marker" style="color:#4DA6FF;"></i> Live tracking of every channel in the scan list</li>
+            <li><i class="fa fa-microchip" style="color:#4DA6FF;"></i> Data straight from the TTGO, no server required</li>
+            <li><i class="fa fa-wifi" style="color:#4DA6FF;"></i> Optional MQTT WebSocket feed for remote receivers</li>
+            <li><i class="fa fa-signal" style="color:#4DA6FF;"></i> RS41, RS92, DFM, M10, M20 and MP3-H1</li>
+          </ul>
+          <p><i class="fa fa-envelope"></i> E-Mail: <a href="mailto:dl2mf@darc.de">dl2mf@darc.de</a><br><i class="fa fa-globe"></i> Website: <a href="https://openwx.de" target="_blank">openwx.de</a></p>
+          <p class="text-muted" style="font-size:12px;"><i class="fa fa-heart" style="color:#d9534f;"></i> Made with love for the amateur radio community</p>
+        </div>
+        <div class="lang-content" data-lang="de" style="display:none;">
+          <p>Livekarte der von diesem Empf&auml;nger dekodierten Radiosonden.</p>
+          <table class="table table-bordered">
+            <tr><td><strong>Firmware</strong></td><td id="about-fw-de">-</td></tr>
+            <tr><td><strong>Empf&auml;nger</strong></td><td id="about-ip-de">-</td></tr>
+          </table>
+          <ul style="list-style:none;padding-left:0;">
+            <li><i class="fa fa-map-marker" style="color:#4DA6FF;"></i> Live-Verfolgung aller Kan&auml;le der Scanliste</li>
+            <li><i class="fa fa-microchip" style="color:#4DA6FF;"></i> Daten direkt vom TTGO, ohne Server</li>
+            <li><i class="fa fa-wifi" style="color:#4DA6FF;"></i> Optionaler MQTT-WebSocket-Feed f&uuml;r entfernte Empf&auml;nger</li>
+            <li><i class="fa fa-signal" style="color:#4DA6FF;"></i> RS41, RS92, DFM, M10, M20 und MP3-H1</li>
+          </ul>
+          <p><i class="fa fa-envelope"></i> E-Mail: <a href="mailto:dl2mf@darc.de">dl2mf@darc.de</a><br><i class="fa fa-globe"></i> Webseite: <a href="https://openwx.de" target="_blank">openwx.de</a></p>
+          <p class="text-muted" style="font-size:12px;"><i class="fa fa-heart" style="color:#d9534f;"></i> Mit Liebe f&uuml;r die Funkamateur-Gemeinschaft gemacht</p>
+        </div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-primary" data-dismiss="modal">Close</button></div>
+    </div>
+  </div>
+</div>
+
+<script>var mapcenter=[%MAPCENTER%];</script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/js/bootstrap.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet-easybutton@2/src/easy-button.js"></script>
+<script src="livemap.js"></script>
 </body>
 </html>

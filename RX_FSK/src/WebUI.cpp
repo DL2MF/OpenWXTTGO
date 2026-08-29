@@ -486,7 +486,57 @@ const char *createLiveJson() {
 
   }
 
-  strcat(ptr, "}");
+  /* Receiver status, used by the livemap sidebar */
+  sprintf(ptr + strlen(ptr), ", \"rx\": {\"name\": \"%s\", \"version\": \"%s\", \"fs\": \"%c%d\", \"uptime\": %lu, \"heap\": %u, \"ip\": \"%s\", \"ap\": %d, \"wifirssi\": %d, \"nsonde\": %d, \"current\": %d, \"eph\": \"%s\"}",
+          version_name, version_id, SPIFFS_MAJOR + 'A' - 1, SPIFFS_MINOR,
+          (unsigned long)(millis() / 1000), (unsigned)ESP.getFreeHeap(),
+          sonde.ipaddr.c_str(), sonde.isAP ? 1 : 0, (int)WiFi.RSSI(),
+          sonde.config.maxsonde, sonde.currentSonde, ephtxt[ephstate]);
+
+  /* Full scan list, so the map can show every channel and not just the tuned one */
+  strcat(ptr, ", \"sondes\": [");
+  int first = 1;
+  for (int i = 0; i < sonde.config.maxsonde; i++) {
+    SondeInfo *si = &sonde.sondeList[i];
+    if (!si->active) continue;
+    ptr = message + strlen(message);
+    sprintf(ptr, "%s{\"ch\": %d, \"freq\": %3.3f, \"type\": \"%s\", \"launchsite\": \"%s\", \"rssi\": %d, \"res\": %d, \"tuned\": %d",
+            first ? "" : ",", i, si->freq, sondeTypeStr[sonde.realType(si)],
+            si->launchsite, si->rssi, si->rxStat[0], i == sonde.currentSonde ? 1 : 0);
+    first = 0;
+    if (si->d.validID)
+      sprintf(ptr + strlen(ptr), ", \"id\": \"%s\", \"ser\": \"%s\"", si->d.id, si->d.ser);
+    if (VALIDPOS(si->d.validPos))
+      sprintf(ptr + strlen(ptr), ", \"lat\": %.6f, \"lon\": %.6f", si->d.lat, si->d.lon);
+    if (VALIDALT(si->d.validPos))
+      sprintf(ptr + strlen(ptr), ", \"alt\": %.0f", si->d.alt);
+    if (VALIDVS(si->d.validPos))
+      sprintf(ptr + strlen(ptr), ", \"climb\": %.1f", si->d.vs);
+    if (VALIDHS(si->d.validPos))
+      sprintf(ptr + strlen(ptr), ", \"speed\": %.1f", si->d.hs);
+    if (VALIDDIR(si->d.validPos))
+      sprintf(ptr + strlen(ptr), ", \"dir\": %.0f", si->d.dir);
+    if (VALIDSATS(si->d.validPos))
+      sprintf(ptr + strlen(ptr), ", \"sats\": %d", si->d.sats);
+    if (!isnan(si->d.temperature))
+      sprintf(ptr + strlen(ptr), ", \"temp\": %.1f", si->d.temperature);
+    if (!isnan(si->d.relativeHumidity))
+      sprintf(ptr + strlen(ptr), ", \"hum\": %.1f", si->d.relativeHumidity);
+    if (!isnan(si->d.pressure))
+      sprintf(ptr + strlen(ptr), ", \"pressure\": %.2f", si->d.pressure);
+    if (!isnan(si->d.batteryVoltage) && si->d.batteryVoltage > 0)
+      sprintf(ptr + strlen(ptr), ", \"batt\": %.2f", si->d.batteryVoltage);
+    /* state: -1 never tuned, 0 no signal, 1 receiving; "since" = seconds in that state */
+    sprintf(ptr + strlen(ptr), ", \"time\": %u, \"frame\": %u, \"state\": %d",
+            (unsigned)si->d.time, (unsigned)si->d.frame, (int)si->lastState);
+    if (si->lastState >= 0)
+      sprintf(ptr + strlen(ptr), ", \"since\": %lu",
+              (unsigned long)((millis() - (si->lastState == 1 ? si->rxStart : si->norxStart)) / 1000));
+    strcat(ptr, "}");
+  }
+  strcat(message, "]");
+
+  strcat(message, "}");
   return message;
 }
 ///////////////////// Config form
@@ -1125,7 +1175,11 @@ void SetupAsyncServer() {
     request->send(SPIFFS, "/livemap.html", String(), false, processor);
   });
   server.on("/livemap.js", HTTP_GET, [](AsyncWebServerRequest * request) {
-    request->send(SPIFFS, "/livemap.js", String(), false, processor);
+    // No template processor here: the script contains '%' (modulo) and would be
+    // mangled by the %PLACEHOLDER% substitution.
+    AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/livemap.js", "application/javascript");
+    response->addHeader("Cache-Control", "max-age=600");
+    request->send(response);
   });
   server.on("/update.html", HTTP_GET,  [](AsyncWebServerRequest * request) {
     request->send(200, "text/html", createUpdateForm(0));
