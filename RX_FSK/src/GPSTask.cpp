@@ -66,7 +66,7 @@ void unkHandler(T nmea) {
 //#define DEBUG_GPS
 static bool gpsCourseOld;
 static int lastCourse;
-void gpsTask(void *parameter) {
+static void gpsTask(void *parameter) {
   nmea.setUnknownSentenceHandler(unkHandler);
 
   while (1) {

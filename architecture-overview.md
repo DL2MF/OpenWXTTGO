@@ -1,0 +1,481 @@
+# Architecture Overview — OpenWX TTGO Radiosonde Decoder
+
+Repository: `!Develop_OpenWXTTGO` (branch `master`, HEAD `bbc05d7 "update version info"`)
+Upstream base: `rdz_ttgo_sonde` by Hansi Reiser, DL9RDZ — this tree is the **OpenWX fork by DL2MF**.
+Build identity: `version_name = "rdzTTGOWX"`, `version_id = "DL2MF-20251022"`, SPIFFS layout version 2.35
+(`RX_FSK/version.h`, `FEATURE_OPENWX` branch).
+
+This document describes the code **as it exists today**. It is the baseline for the planned rework.
+Every statement below was read out of the source in this repository; nothing is inferred from upstream
+documentation.
+
+---
+
+## 1. What the firmware does
+
+An ESP32 board with an SX1276/SX1278 sub-GHz transceiver is used as a **narrowband FSK packet receiver**
+in the 400–406 MHz meteorological band. The radio is driven in raw FSK packet mode (not LoRa). Received
+frames are demodulated by the chip, read byte-wise over SPI, and decoded in software into radiosonde
+telemetry (ID, position, altitude, speeds, GPS time, sensor values). Results are shown on a local display
+and pushed out over WiFi through several independent uplink paths.
+
+Supported sonde families (per `enum SondeType` in `src/Sonde.h`):
+
+| Enum | Display string | Manufacturer string | Decoder module |
+|---|---|---|---|
+| `STYPE_API` | `*API` | `OpenWX` | none — placeholder slot for API-imported entries |
+| `STYPE_DFM` | `DFM ` | `Graw` | `src/DFM.cpp` |
+| `STYPE_RS41` | `RS41` | `Vaisala` | `src/RS41.cpp` |
+| `STYPE_RS92` | `RS92` | `Vaisala` | `src/RS92.cpp` + `rs92gps.cpp` + `nav_gps_vel.cpp` |
+| `STYPE_M10M20` | `Mxx ` | `Meteomodem` | `src/M10M20.cpp` |
+| `STYPE_M10` | `M10 ` | `Meteomodem` | `src/M10M20.cpp` |
+| `STYPE_M20` | `M20 ` | `Meteomodem` | `src/M10M20.cpp` |
+| `STYPE_MP3H` | `MP3H` | `Meteo-Radiy` | `src/MP3H.cpp` |
+
+`STYPE_API` is a fork-specific addition: `defaultConfig()` initialises every scan-list slot to
+`STYPE_API` with frequency 0, so an empty list is filled by the frequency-import API rather than by
+hard-coded defaults.
+
+---
+
+## 2. Code size and file map
+
+Roughly **20k lines** of C/C++ in the firmware tree (`RX_FSK.ino` + `RX_FSK/src`).
+
+> **2026-08-29:** `RX_FSK.ino` was reduced from 4247 to 1038 lines by moving cohesive
+> blocks into modules under `src/`. The moves were mechanical (no behaviour change) and
+> each step was verified with a clean build. Section 12 records which of the original
+> findings this addressed and which remain.
+
+```
+RX_FSK/
+  RX_FSK.ino          1038   Arduino sketch: setup/loop, mode state machine,
+                             sx1278Task, loopDecoder/loopSpectrum, board I2C scan
+  features.h            28   compile-time feature flags
+  version.h             14   version + SPIFFS version (defines its symbols:
+                             include it from exactly one translation unit)
+  src/
+    -- radio + decoders --
+    SX1278FSK.cpp/.h   886   SX127x register-level driver (FSK packet mode)
+    Scanner.cpp/.h     207   RSSI sweep for the spectrum display
+    RS41.cpp/.h        918   Vaisala RS41 decoder
+    RS92.cpp/.h        576   Vaisala RS92 frame layer
+    rs92gps.cpp/.h    1204   RS92 GPS pseudorange processing
+    nav_gps_vel.cpp   1715   GPS navigation / velocity solver (used by RS92)
+    DFM.cpp/.h         683   Graw DFM decoder
+    M10M20.cpp/.h      634   Meteomodem M10/M20 decoder
+    MP3H.cpp/.h        544   Meteo-Radiy MP3-H1 decoder
+    rsc.cpp, rsc_decode.cpp  Reed-Solomon (used by RS41/RS92)
+    geteph.cpp/.h      240   RINEX ephemeris download for RS92
+    -- state + presentation --
+    Sonde.cpp/.h       772   central data model, config, board autodetect, RX dispatch
+    Display.cpp/.h    1785   layout engine + OLED (U8x8) and TFT (Arduino_GFX) back ends
+    TFT22_ILI9225.*   1419   legacy ILI9225 driver (kept in tree)
+    DefaultFonts.c     367   fonts compiled into the binary
+    fonts/                   GFX font headers + fonts.cpp for the "fonts" flash partition
+    -- peripherals --
+    GPSTask.cpp/.h     180   MicroNMEA GPS background task, u-blox setup
+    InputKeys.cpp/.h   280   buttons, capacitive touch, LED, ISR-safe my_millis()
+    -- network --
+    WebIf.cpp/.h      1288   async HTTP server, config UI, live JSON/KML/GPX,
+                             SPIFFS editor, config_list[], channel/WiFi/config tables
+    WifiMgr.cpp/.h     443   WiFi scan/connect/AP, background state machine
+    OTAUpdate.cpp/.h   268   HTTP firmware + filesystem update
+    aprs.cpp/.h        446   APRS frames, AX.25 raw + KISS framing, station beacon
+    mqtt.cpp/.h        277   MQTT publisher (data, uptime, AWTRIX notify)
+    FEATURE_API.*      365   OpenWX telemetry upload + frequency import
+    FEATURE_SONDEHUB.* 539   SondeHub v2 upload (compiled out in this build)
+    Chasemapper.cpp/.h  45   Chasemapper UDP (compiled out in this build)
+    ShFreqImport.cpp/.h 274  streaming JSON parser for the frequency-import reply
+    -- small shared headers --
+    MainState.h              MainState enum + enterMode()
+    WifiState.h              t_wifi_state enum + wifi_state
+    Uplink.h                 SH_LOC_* modes and shared uplink state
+    VersionInfo.h            declarations for the symbols defined in version.h
+  data/                      SPIFFS image: web UI + runtime configuration
+```
+
+Dead weight already present in the tree: `Display.h.bak`, `M10M20.cpp.bak`, `mqtt.cpp.bak`,
+`ShFreqImport_dbg.txt`.
+
+---
+
+## 3. Build system
+
+`platformio.ini` — single environment `[env:ttgo-lora32]`:
+
+* platform `https://github.com/platformio/platform-espressif32.git`, board `ttgo-lora32-v1`, framework `arduino`
+* `src_dir = RX_FSK`, `data_dir = RX_FSK/data`
+* external libraries: `olikraus/U8g2`, `AXP202X_Library`, `stevemarple/MicroNMEA`,
+  `me-no-dev/ESP Async WebServer`, `moononournation/Arduino_GFX#v1.1.5`, `dx168b/async-mqtt-client`,
+  `paulstoffregen/Time` (and `lib_ignore = Time`)
+* `extra_scripts = post:scripts/makefontpartition.py` — links `fonts.cpp.o` into a standalone
+  `fonts.bin` via `fontlink.ld` and registers the custom target `uploadfonts`
+* `board_build.partitions = partition-fonts.csv` is **commented out**, and no such CSV exists in the tree —
+  the separate fonts partition is currently not active; `LEGACY_FONTS_IN_CODEBIN 1` keeps fonts in the binary.
+
+Helper scripts in `scripts/`: `esptool.py`, `makeimage.py`, `makefsupdate.py`, `makespiffs`,
+`makefontpartition.py`, `uploadfonts.py`, `ttgoconfig`.
+
+### Feature flags (`RX_FSK/features.h`) — current state of this build
+
+| Flag | Value | Effect |
+|---|---|---|
+| `FEATURE_SONDEHUB` | 0 | SondeHub v2 uplink compiled out |
+| `FEATURE_CHASEMAPPER` | 0 | Chasemapper UDP compiled out |
+| `FEATURE_OPENWX` | 1 | OpenWX branding, map links, `openwx.*` config block |
+| `FEATURE_MQTT` | 1 | MQTT client |
+| `FEATURE_API` | 1 | OpenWX upload API + frequency import |
+| `FEATURE_AWTRIX` | 1 | AWTRIX pixel-clock notifications via MQTT |
+| `FEATURE_RS92` | 1 | RS92 decoder |
+| `LEGACY_FONTS_IN_CODEBIN` | 1 | fonts inside the code image |
+
+Because `FEATURE_SONDEHUB` is 0, `RX_FSK.ino` declares `shclient`, `shImport` and `shImportInterval`
+a second time inside the `FEATURE_OPENWX` block — the same identifiers are owned by two different
+`#if` branches. `sondeapi_finish_data()` is guarded by `FEATURE_SONDEAPI`, a macro that is **never
+defined anywhere in the tree**, so that call is currently dead code.
+
+---
+
+## 4. Runtime structure — three FreeRTOS tasks plus ISRs
+
+```
+        ┌─────────────────────┐        rxtask.activate       ┌────────────────────┐
+        │  Arduino loopTask   │ ──────────────────────────►  │    sx1278Task      │
+        │  setup() / loop()   │                              │  (prio 1, 10k)     │
+        │                     │ ◄──────────────────────────  │                    │
+        └──────────┬──────────┘   rxtask.receiveResult       └─────────┬──────────┘
+                   │              rxtask.receiveSonde                  │
+                   │                                                   │ SPI (globalLock)
+        display / web / uplinks                                        ▼
+                                                              ┌────────────────────┐
+        ┌─────────────────────┐   gpsPos (global struct)      │  SX1278FSK driver  │
+        │      gpsTask        │ ────────────────────────────► │  SX1276/78 chip    │
+        │  (prio 1, 5k)       │                               └────────────────────┘
+        └─────────────────────┘
+```
+
+* **`sx1278Task`** (`RX_FSK.ino:1664`, created in `setup()` with 10 000 byte stack, priority 1) owns all
+  SX1278 interaction. Its loop: if `rxtask.activate >= 128` switch to decoder mode for sonde
+  `activate & 0x7F` and call `sonde.setup()`; otherwise adopt the requested main state. When in
+  `ST_DECODER` it calls `sonde.receive()` repeatedly with a 20 ms delay.
+* **`gpsTask`** (`RX_FSK.ino:1544`, created by `initGPS()`, 5 000 byte stack, priority 1) reads NMEA from
+  `Serial2` through `MicroNMEA` and fills the global `struct GpsPos gpsPos`. It is only created when
+  `config.gps_rxd >= 0`. If `config.gps_txd >= 0` and a `/GPSRESET` file exists in SPIFFS, the task
+  performs a u-blox baud-rate probe (115200/38400/19200 → 9600) and a factory reset first.
+* **Arduino `loopTask`** runs `loop()`, which is a switch over `mainState`
+  (`ST_DECODER`, `ST_SPECTRUM`, `ST_WIFISCAN`, `ST_UPDATE`, `ST_TOUCHCALIB`) plus
+  `loopWifiBackground()` and the periodic MQTT uptime publish.
+* **ISRs / timers**: `buttonISR`/`button2ISR` (GPIO CHANGE, `IRAM_ATTR`), `touchISR`/`touchISR2`,
+  an AXP192 PMU interrupt on GPIO35, and two `Ticker` instances (`ticker` for touch polling,
+  `ledFlasher` for the status LED). ISRs use `my_millis()`, a local `IRAM_ATTR` millisecond counter
+  built on `divs10`/`divs1000` to avoid calling flash-resident code.
+* **Locking**: `globalLock` is a mutex created in `SX1278FSK.cpp:885` and shared with `Display.cpp`
+  (`SPI_MUTEX_LOCK/UNLOCK`) — the radio and the SPI display arbitrate the same bus through it.
+  `axpSemaphore` guards AXP192 I²C access.
+
+### The `RXTask` handshake
+
+`struct st_RXTask` (`src/Sonde.h`) is the entire inter-task contract, a plain global with no mutex:
+
+```c
+int      activate;        // main → RX: >=128 means ACT_SONDE(n); -1 = consumed
+int      mainState;       // RX → main
+int      currentSonde;    // RX → main
+uint16_t receiveResult;   // RX → main, 0xFFFF = "not ready"
+uint16_t receiveSonde;    // RX → main, index the result belongs to
+```
+
+`Sonde::waitRXcomplete()` polls `receiveResult` in 50 ms steps with a 3 s ceiling; `enterMode()` spins
+on `rxtask.activate` with `delay(10)` until the RX task clears it. `Sonde::receive()` contains an
+explicit `// race condition here. maybe better use mutex. TODO`.
+
+---
+
+## 5. Central data model — `src/Sonde.h`
+
+Two structures carry everything:
+
+* **`SondeData d`** — decoded payload: `id[10]`, `ser[12]`, `typestr[5]`, `subtype`, `lat/lon/alt`,
+  `vs/hs/dir`, `sats`, `validPos` bitmask, `time`, `frame`, `vframe`, RS41 kill timers
+  (`launchKT/burstKT/countKT/crefKT`), `temperature`, `tempRHSensor`, `relativeHumidity`,
+  `pressure`, `batteryVoltage`.
+* **`SondeInfo`** — one scan-list entry: static part (`active`, `type`, `freq`, `launchsite[18]`),
+  decoder state (`rssi`, `afc`, `rxStat[20]` ring of the last results, `rxStart`, `norxStart`,
+  `viewStart`, `lastState`), the `SondeData d`, and a `void *extra` pointer used by RS41 for
+  calibration subframe data.
+
+Validity is expressed as bit flags on `validPos`: `VALIDPOS` (0x03), `VALIDALT` (0x04), `VALIDVS`,
+`VALIDHS`, `VALIDDIR`, `VALIDSATS`; bit 0x80 means "position is old". Unset floats are `NAN`
+(`clearAllData()`), which every consumer has to re-check with `isnan()`.
+
+`MAXSONDE` is 50. `sondeList` is a single `malloc((MAXSONDE+1) * sizeof(SondeInfo))` block, moved to the
+heap explicitly to keep `.bss` small. `config.maxsonde` (default 15, clamped to `MAXSONDE`) limits how
+many entries the scanner walks.
+
+**`RDZConfig`** is one flat struct holding hardware pins, display selection, receiver parameters, and
+every uplink's credentials (`st_feedinfo` ×2, `st_kisstnc`, `st_mqtt`, `st_iot`, `st_openwx`,
+`st_sondeapi`, `st_sondehub`, `st_cm`). It is exposed to the web UI through `config_list[]`, a
+name→(type, pointer) table defined **in `RX_FSK.ino`** (line 650, `N_CONFIG` entries) — so adding a
+config field means touching `Sonde.h`, `Sonde.cpp` defaults, `RX_FSK.ino`'s table, and `data/cfg.js`.
+
+### Board autodetection
+
+`Sonde::defaultConfig()` samples the GPIO levels captured at boot into `initlevels[]` and builds a
+7-bit **fingerprint** from pins 4, 12, 16, 17, 21, 22, 23. Known values are listed in
+`fingerprintValue[]` / `fingerprintText[]`: TTGO LoRa v1, TTGO LORA32 v2.1_1.6, Heltec v1/v2,
+T-Beam v0.7 / v1.0 / v1.1 (each in OLED and SPI-TFT variants). An I²C probe for `0x51` (BM8563 RTC)
+distinguishes an M5Stack Core2 from a T-Beam; a probe for `0x3c` decides OLED vs. large TFT. The result
+sets pins, `disptype`, and `screenfile` — all of which `config.txt` may then override.
+
+---
+
+## 6. RF layer
+
+`SX1278FSK` is a thin register-level driver: `ON/OFF`, `setFSK`, `setBitrate`, `setRxBandwidth`,
+`setAFCBandwidth`, `setFrequency`, `setLNAGain`, `setRxConf`, `setSyncConf`, `setPreambleDetect`,
+`setPacketConfig`, `setPayloadLength`, `getRSSI`, `getFEI`, `getAFC`, and the blocking
+`receivePacketTimeout(wait, data)`. It takes the shared SPI mutex in `setup(globalLock)`.
+
+Each decoder's `setup(frequency)` programs the chip for its own modulation. RS41 is representative
+(`RS41::setup`): FSK, 4800 bit/s, AFC BW `config.rs41.agcbw` (default 12500 Hz), RX BW
+`config.rs41.rxbw` (default 6300 Hz), `setRxConf(0x1E)` (auto-AFC + auto-AGC + preamble trigger),
+an 8-byte sync word `08 6D 53 88 44 69 48 1F`, `setPreambleDetect(0xA8)`, packet config `(0x08, 0x40)`
+= fixed length, no Manchester, no CRC, no address filter. `RS41::receive()` then reads a fixed-length
+payload with a 1000 ms timeout, bit-reverses every byte, XORs with the 64-byte `scramble` table and
+hands the buffer to `decode41()`. Per-type bandwidths live in `st_rs41config`, `st_rs92config`,
+`st_dfmconfig`, `st_m10m20config`, `st_mp3hconfig`.
+
+Error correction: RS41/RS92 use Reed-Solomon (`rsc.cpp`, `rsc_decode.cpp`, `use_ecc` flag);
+DFM and RS92 additionally carry extended-Hamming(8,4) tables (`H[4][8]`, `He[8]`) and deinterleaving
+directly inside their classes — three near-identical copies of the same tables exist in
+`DFM.h`, `RS92.h` and (inside `#if 0`) `M10M20.h`.
+
+**Spectrum scan** (`Scanner::scan`, `ST_SPECTRUM`) bypasses the packet engine: it enables `FastHopOn`,
+writes `REG_FRF_*` directly per channel, waits `TS_HOP + TS_RSSI`, reads `REG_RSSI_VALUE_FSK`, and
+repeats the sweep three times taking the per-bin maximum (to catch the RS41 duty cycle). The peak is
+low-pass filtered asymmetrically (0.75/0.25 depending on direction) into `peakf`. Sweep geometry
+differs per display (`scanLCD`, `scanTFT`, `scan934x`).
+
+**RS92 extras**: `geteph.cpp` downloads a gzipped RINEX broadcast ephemeris
+(default `gssc.esa.int/gnss/data/daily/%1$04d/brdc/brdc%2$03d0.%3$02dn.gz`, overridable via
+`config.ephftp`) so `rs92gps.cpp` + `nav_gps_vel.cpp` can solve a position from raw pseudoranges.
+This is by far the heaviest single subsystem (≈2.9k lines) and is only used by one sonde type.
+
+---
+
+## 7. Decoding dispatch
+
+All five decoders expose the same informal interface — `setup(freq)`, `receive()`, `waitRXcomplete()` —
+but there is **no common base class**; `Sonde::setup()`, `Sonde::receive()` and
+`Sonde::waitRXcomplete()` each contain a hand-written `switch (type)` over the concrete singletons
+`rs41`, `rs92`, `dfm`, `m10m20`, `mp3h`. Adding a sonde type means editing three switches plus the
+type tables in `Sonde.cpp` and `RX_FSK.ino`.
+
+`receive()` returns an `RxResult` (`RX_OK`, `RX_TIMEOUT`, `RX_ERROR`, `RX_UNKNOWN`, `RX_NOPOS`), which
+is pushed into the `rxStat[]` ring buffer for the on-screen quality bar and drives the RX/no-RX timers.
+The sentinel `RX_UPDATERSSI` (0xFFFE) lets a decoder ask the main loop for an RSSI-only display refresh.
+
+`Sonde::receive()` also merges keypad and timer events into the result word: the low byte is the
+`RxResult`, the high byte is the resolved **action** — so one 16-bit value crosses the task boundary
+carrying two unrelated meanings.
+
+---
+
+## 8. Display layer
+
+Two-level design:
+
+1. **`RawDisplay`** — abstract interface (`begin`, `clear`, `setFont`, `getDispSize`, `drawString`,
+   `drawTile`, `drawTriangle`, `drawBitmap`, `welcome`, `drawIP`, `drawQS`).
+   Implementations: `U8x8Display` (SSD1306/SH1106 via U8g2) and `ILI9225Display`
+   (ILI9225/ILI9341/ILI9342 via `Arduino_GFX`). `disptype` selects: 0/2 = OLED, 1 = ILI9225,
+   3 = ILI9341, 4 = ILI9342. `TFT22_ILI9225.cpp` is a second, older TFT driver still in the tree.
+2. **`Display`** — a data-driven layout engine. A screen is a `DispInfo` = array of `DispEntry`
+   `{y, x, fmt, width, fg, bg, func, extra}` plus an `actions[]` table and three `timeouts[]`.
+   `func` points at one of the static drawers: `drawLat`, `drawLon`, `drawAlt`, `drawHS`, `drawVS`,
+   `drawID`, `drawRSSI`, `drawQS`, `drawType`, `drawFreq`, `drawAFC`, `drawIP`, `drawSite`,
+   `drawTelemetry`, `drawKilltimer`, `drawGPS`, `drawText`, `drawBatt`.
+
+`Display::initFromFile(index)` parses `/screens<N>.txt` from SPIFFS at runtime.
+`getScreenIndex(0)` auto-selects: OLED → `screens1.txt`; ILI9225 → 2 (landscape) / 3 (portrait);
+ILI9341/9342 → 4 / 5. The file format (documented in the header of `data/screens.txt`) is
+`@<label>` per screen, then `line,column[,width]=<element>` entries plus the directives
+`timer=`, `key1action=`, `key2action=`, `timeaction=`, `fonts=`, `scale=` and `color=`
+(`MAXSCREENS` = 20; `DispInfo.usegps` exists but is currently hard-set to "all" rather than parsed). Element letters: `F` freq, `L` lat, `O` lon,
+`A` alt, `H` horizontal speed, `V` vertical speed, `I` ID, `Q` quality bar, `T` type, `C` AFC,
+`N` IP, `S` scan-list info, `K` RS41 kill timers, `M` telemetry, `G` GPS values / compass rose,
+`R` RSSI, `B` battery. Layout memory is `malloc`'d per screen (`MAXSCREENS`) and swapped in by
+`replaceLayouts()`; `forceReloadScreenConfig` triggers a re-parse from the main loop.
+
+`config.display[30]` lists which screen indices are reachable: entry 0 is the scanner screen,
+entry 1 the default receiver screen, further entries alternative views (default `display=1,2,5`).
+
+---
+
+## 9. Event and action state machine
+
+Input events (`enum Events`): `EVT_KEY1SHORT/DOUBLE/MID/LONG`, `EVT_KEY2*`, plus three timer events
+`EVT_VIEWTO`, `EVT_RXTO`, `EVT_NORXTO`. Buttons and capacitive touch produce the same four
+press classes; `checkTouchButton`/`checkTouchStatus` run from a `Ticker`, and the AXP192 PEK
+short/long press is mapped to button 2 when `button2_axp` is set.
+
+Each screen maps every event to an **action** byte (`src/Sonde.h`):
+
+```
+0..49          ACT_DISPLAY(n)        switch to screen n
+61             ACT_DISPLAY_WIFI
+62             ACT_DISPLAY_SPECTRUM
+63             ACT_DISPLAY_DEFAULT
+64             ACT_DISPLAY_NEXT
+65 / 66        ACT_NEXTSONDE / ACT_PREVSONDE   (PREV is not implemented; falls back to NEXT)
+64+n           ACT_ADDFREQ(n)
+128+n          ACT_SONDE(n)
+255            ACT_NONE
+```
+
+`Sonde::timeoutEvent()` compares `millis()` against `viewStart`/`rxStart`/`norxStart` and the screen's
+three timeouts. `Sonde::updateState()` resolves the action: display changes are applied immediately
+(`disp.setLayout`), sonde changes go back to the RX task via `rxtask.activate`, and mode changes
+(`ST_SPECTRUM`, `ST_WIFISCAN`) are returned to `loopDecoder()` which calls `enterMode()`.
+
+Note that the action ranges overlap by construction: `ACT_ADDFREQ(n) = n+64` shares its numeric space
+with `ACT_DISPLAY_NEXT` (64), `ACT_NEXTSONDE` (65) and `ACT_PREVSONDE` (66), and the dispatch code
+disambiguates with the ad-hoc test `(action > 64 && action < 128)`.
+
+---
+
+## 10. Configuration and the SPIFFS image
+
+`RX_FSK/data/` is flashed as a SPIFFS filesystem and is both the web UI and the runtime config store:
+
+| File | Role |
+|---|---|
+| `config.txt` | key=value settings, parsed by `Sonde::setConfig()` against `config_list[]` |
+| `qrg.txt` | scan list: `freq type active launchsite`, read by `setupChannelList()` |
+| `networks.txt` | WiFi SSID/passphrase pairs (**contains live credentials in this checkout**) |
+| `screens1..5.txt`, `screens.txt` | display layout definitions (`screens.txt` is the documented reference) |
+| `index.html`, `style.css`, `cfg.js`, `rdz.js`, `openwx.js`, `owxapi.js` | web UI |
+| `livemap.html`, `livemap.js` | local live map |
+| `upd.html` | OTA update page |
+| `GPSRESET` | presence triggers the u-blox factory reset in `initGPS()` |
+
+Config precedence: compiled defaults → GPIO-fingerprint autodetect → `config.txt` → web UI POST
+(`handleConfigPost`, which rewrites `config.txt`) → `checkConfig()` clamping (e.g. `sondeapi.fiinterval`
+forced ≥5 min, `fimaxdist` capped at 199 km, with several magic sentinel values such as 1111 and -1).
+
+---
+
+## 11. Networking
+
+`enableNetwork()` starts, depending on `config.wifi` (1 = client, 2 = AP, 3 = client with AP fallback):
+
+* **AsyncWebServer on port 80** (`SetupAsyncServer`), routes: `/`, `/index.html`, `/qrg.html`,
+  `/wifi.html`, `/map.html`, `/config.html`, `/status.html`, `/control.html`, `/update.html`,
+  `/edit.html`, `/file` (GET/POST upload), `/live.json`, `/livemap.html`, `/live.kml`, `/dynamic.kml`,
+  `*.gpx` via `onNotFound`, and a SPIFFS fallback for anything else. HTML for the forms is generated
+  in C into one shared static buffer `char message[10240*4 - 2048]` — the code comments that overflow
+  is *not* checked.
+* **mDNS** under `config.mdnsname` (default `rdzsonde`).
+* **NTP** against `pool.ntp.org`, UTC, no DST offset.
+* **KISS TNC server** on TCP 14580 (`tncserver`) for APRSdroid.
+* **rdz JSON server** on TCP 14570 (`rdzserver`) for the companion Android app; it is bidirectional —
+  incoming JSON is fed to `parseGpsJson()` so the phone can supply the receiver's GPS position.
+  Both servers are announced via mDNS unconditionally but only `begin()`-ed when
+  `config.kisstnc.active` is set — one flag gates two unrelated services.
+* **AXUDP** out via `WiFiUDP udp` to `config.udpfeed` (default port 9002).
+* **APRS-IS** out via `AsyncClient tcpclient` to `config.tcpfeed`, rate-limited by `tcpfeed.highrate`;
+  `aprs_station_update()` beacons the receiver position every 10 min (fixed) or 20 s (chase).
+* **OTA**: `execOTA()` (state `ST_UPDATE`) pulls a `.bin` over plain HTTP from
+  `ttgo.dl2mf.de` with prefix `/master/` or `/devel/` and streams it into `Update`.
+
+### Uplink paths for decoded frames (all driven from `loopDecoder()`)
+
+| Path | Guard | Notes |
+|---|---|---|
+| AXUDP | `connected && udpfeed` | `aprs_senddata()` → `aprsstr_mon2raw()` |
+| KISS/TCP | `tncclient.connected()` | `aprsstr_mon2kiss()` |
+| APRS-IS | `config.tcpfeed.active` | rate-limited, reconnects on disconnect |
+| rdz JSON | `rdzclient.connected()` | ~1 KB `snprintf` of the full `SondeData` + GPS |
+| MQTT | `FEATURE_MQTT && mqttEnabled` | topics `<prefix>data` and `<prefix>uptime`, QoS 1, retained |
+| AWTRIX | `FEATURE_AWTRIX` | `<iot_prefix>notify`, throttled to 30 s, only below `iot.info_alt` |
+| OpenWX API | `FEATURE_API && sondeapi.active` | `FEATURE_API.cpp`, chunked HTTP POST state machine |
+| SondeHub v2 | `FEATURE_SONDEHUB` | present but compiled out |
+| Chasemapper | `FEATURE_CHASEMAPPER` | present but compiled out |
+
+Position reporting mode is shared between APRS and the HTTP uplinks:
+`SH_LOC_OFF / SH_LOC_FIXED / SH_LOC_CHASE / SH_LOC_AUTO`, where AUTO switches to chase once the GPS fix
+is more than `MIN_LOC_AUTO_DIST` (200 m) from the configured fixed position.
+
+**Frequency import**: `ShFreqImport` is a character-by-character streaming JSON parser
+(`enum ImportState` with 15 states) that consumes the API reply without buffering it and rewrites the
+scan list in place (`populate()` / `cleanup()`), respecting `fiinterval`, `fimaxdist`, `fimaxage`.
+Both `FEATURE_API.cpp` and `FEATURE_SONDEHUB.cpp` implement the same
+`reply_handler / send_fimport / send_data / send_header / send_next / send_last / finish_data`
+sequence with a five-state connection machine
+(`SH_DISCONNECTED → SH_CONNECTING → SH_CONN_IDLE → SH_CONN_APPENDING → SH_CONN_WAITACK`) — the API
+version is a documented fork of the SondeHub one, and the two files are largely parallel code.
+
+---
+
+## 12. Observations relevant to the rework
+
+Structural, not stylistic — these are the places where the current shape will resist change:
+
+1. ~~**`RX_FSK.ino` is the god module.**~~ **Addressed 2026-08-29.** The sketch is now 1038 lines
+   holding only `setup()`, `loop()`, the mode state machine, `sx1278Task`, `loopDecoder`,
+   `loopSpectrum` and the board I2C scan. The HTTP layer, WiFi handling, OTA, GPS, input and both
+   uplinks live in their own modules. Modules still reach back into the sketch via `extern` for a
+   handful of shared objects (`udp`, `tncserver`, `rdzserver`, `tcpclient`, `axp`, `pmu_irq`,
+   `client`, `currentDisplay`, `forceReloadScreenConfig`) - a later pass should give those owners.
+2. **No decoder abstraction.** Five singletons and three parallel `switch` statements; the shared
+   Hamming/interleaving code is copy-pasted into three headers.
+3. **Unsynchronised cross-task state.** `RXTask` is polled with `delay()` loops and carries an
+   acknowledged race (`// race condition here` in `Sonde.cpp`). Actions and RX results share one
+   `uint16_t`.
+4. **Config is triplicated.** `RDZConfig` fields, `config_list[]` in the `.ino`, and `cfg.js` in SPIFFS
+   must be kept in sync by hand; `checkConfig()` encodes business rules as magic numbers.
+5. **Dead and duplicated code.** Partly addressed. `src/FEATURE_API.cpp` and
+   `src/FEATURE_SONDEHUB.cpp` used to be stale copies that never compiled (neither included
+   `features.h`, so the feature macros evaluated to 0 and both translation units were empty) while
+   the live code sat in the sketch; they now hold the live implementations and are compiled.
+   Still open: `FEATURE_SONDEAPI` is referenced at one call site but defined nowhere; `shclient` &co.
+   are declared in two `#if` branches; `TFT22_ILI9225.cpp` (1419 lines) coexists with the
+   `Arduino_GFX` back end; four `.bak`/debug files sit in `src/`; `Sonde.cpp` declares
+   `int handlePMUirq()` while the definition returns `void` (links only because C++ name mangling
+   ignores the return type).
+6. **Unbounded string building.** All web forms are `sprintf`'d into one ~39 KB buffer (now
+   `MESSAGE_BUFSZ` in `WebIf.cpp`) with an explicit "not checked" comment; several uplink builders
+   use fixed 1 KB stack buffers.
+7. **Single build target.** One PlatformIO environment for six board families that are separated only at
+   runtime by a GPIO fingerprint; the fonts-partition path is half-wired (script present, partition CSV
+   missing and commented out).
+8. **Secrets in the repo.** `data/networks.txt` holds a real SSID and passphrase; OTA is plain HTTP with
+   no signature check.
+9. **RS92 dominance.** ~2.9k lines (`rs92gps` + `nav_gps_vel`) plus a network ephemeris download serve a
+   single, increasingly rare sonde type — a natural candidate for optional/pluggable inclusion.
+
+---
+
+## 13. Rework log
+
+| Date | Change | Verified |
+|---|---|---|
+| 2026-08-29 | `MESSAGE_BUFSZ` makes the web form buffer size overridable at build time | build |
+| 2026-08-29 | GPS/NMEA task -> `src/GPSTask` | build |
+| 2026-08-29 | button/touch input -> `src/InputKeys` | build |
+| 2026-08-29 | OTA update -> `src/OTAUpdate`, `MainState` enum -> `src/MainState.h` | build |
+| 2026-08-29 | OpenWX upload API -> `src/FEATURE_API` (file was previously dead), `src/Uplink.h` added | build |
+| 2026-08-29 | SondeHub v2 uplink -> `src/FEATURE_SONDEHUB` (file was previously dead), `src/WifiState.h` added | build, both FEATURE_SONDEHUB settings |
+| 2026-08-29 | web interface -> `src/WebIf`, `src/VersionInfo.h` added | build, both FEATURE_SONDEHUB settings |
+| 2026-08-29 | WiFi station/AP handling -> `src/WifiMgr` | build, both FEATURE_SONDEHUB settings |
+| 2026-08-29 | APRS station beacon -> `src/aprs` | build |
+
+Every move was checked line-by-line against the pre-refactor sketch: apart from eight intentional
+linkage changes (`wifi_state` losing `static`, the `networks[]` struct gaining the name
+`WifiNetwork`, and six `sondehub_*`/`sondeapi_*` helpers gaining `static`), no source line was
+lost or altered.
+
+---
+
+*Generated from the working tree on 2026-08-29. Source of every claim: the files named above.*

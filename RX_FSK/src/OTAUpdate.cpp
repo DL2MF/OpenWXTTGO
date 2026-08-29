@@ -195,7 +195,7 @@ void execOTA() {
   enterMode(ST_DECODER);
 }
 
-int fetchHTTPheader(int *validType) {
+static int fetchHTTPheader(int *validType) {
   int contentLength = -1;
   unsigned long timeout = millis();
   while (client.available() == 0) {
