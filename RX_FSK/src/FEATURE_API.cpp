@@ -1,3 +1,32 @@
+/*
+ * FEATURE_API.cpp
+ * OpenWX telemetry upload and frequency import API (v1.0), forked from the
+ * SondeHub v2 uploader.
+ *
+ * Moved verbatim out of RX_FSK.ino; no functional change.
+ * NOTE: this file previously held a stale copy of the same code that was
+ * never compiled (it did not include features.h, so FEATURE_API was 0).
+ *
+ * SPDX-License-Identifier: GPL-2.0+
+ */
+
+#include <Arduino.h>
+#include <WiFi.h>
+#include <time.h>
+
+#include "FEATURE_API.h"
+#include "Uplink.h"
+#include "Sonde.h"
+#include "Display.h"
+#include "ShFreqImport.h"
+#include "RS41.h"
+
+#if FEATURE_API
+static void sondeapi_send_header(WiFiClient *client, SondeInfo *s, struct st_sondeapi *conf, struct tm *now);
+static void sondeapi_send_next(WiFiClient *client, SondeInfo *s, struct st_sondeapi *conf, char *chunk, int chunklen, int first);
+static void sondeapi_send_last(WiFiClient *client, SondeInfo *s, struct st_sondeapi *conf);
+#endif
+
 // ==========================================================================================================================
 //  General sonde import API - don't use together with FEATURE_SONDEHUB
 // ==========================================================================================================================
@@ -5,10 +34,10 @@
 #if FEATURE_API
 // Import API v1.0 functions (forked from SONDEHUB v2)
 
-enum SHState { SH_DISCONNECTED, SH_CONNECTING, SH_CONN_IDLE, SH_CONN_APPENDING, SH_CONN_WAITACK };
+enum APIState { API_DISCONNECTED, API_CONNECTING, API_CONN_IDLE, API_CONN_APPENDING, API_CONN_WAITACK };
 
-SHState shState = SH_DISCONNECTED;
-time_t shStart = 0;
+APIState apiState = API_DISCONNECTED;
+time_t apiStart = 0;
 
 void sondeapi_reply_handler(WiFiClient * client) {
   // sondehub handler for tasks to be done even if no data is to be sent:
@@ -42,8 +71,8 @@ void sondeapi_reply_handler(WiFiClient * client) {
         rs_msg[cnt] = 0;
         Serial.println(rs_msg);
         // If something that looks like a valid HTTP response is received, we are ready to send the next data item
-        if (shState == SH_CONN_WAITACK && cnt > 11 && strncmp(rs_msg, "HTTP/1", 6) == 0) {
-          shState = SH_CONN_IDLE;
+        if (apiState == API_CONN_WAITACK && cnt > 11 && strncmp(rs_msg, "HTTP/1", 6) == 0) {
+          apiState = API_CONN_IDLE;
         }
         cnt = 0;
       }
@@ -67,7 +96,7 @@ void sondeapi_reply_handler(WiFiClient * client) {
       }
     }
     else if (shImport == 0) {
-      if (shState == SH_CONN_APPENDING || shState == SH_CONN_WAITACK)
+      if (apiState == API_CONN_APPENDING || apiState == API_CONN_WAITACK)
         Serial.printf("Time to request next frequency import.... but still busy with upload request");
       else
         sondeapi_send_fimport(&shclient);
@@ -76,10 +105,10 @@ void sondeapi_reply_handler(WiFiClient * client) {
 }
 
 void sondeapi_send_fimport(WiFiClient * client) {
-  if (shState == SH_CONN_APPENDING || shState == SH_CONN_WAITACK) {
+  if (apiState == API_CONN_APPENDING || apiState == API_CONN_WAITACK) {
     // Currently busy with SondeHub data upload
     // So do nothing here.
-    // sond_fimport will be re-sent later, when shState becomes SH_CONN_IDLE
+    // sond_fimport will be re-sent later, when apiState becomes API_CONN_IDLE
     return;
   }
   // It's time to run, so check prerequisites
@@ -104,7 +133,7 @@ void sondeapi_send_fimport(WiFiClient * client) {
 #define SONDEAPI_TIME_THRESHOLD (3)
 void sondeapi_send_data(WiFiClient * client, SondeInfo * s, struct st_sondeapi * conf) {
   Serial.println("sondeapi_send_data()");
-  Serial.printf("shState = %d\n", shState);
+  Serial.printf("apiState = %d\n", apiState);
 
   // max age of data in JSON request (in seconds)
 #define SONDEAPI_MAXAGE 15
@@ -141,17 +170,17 @@ void sondeapi_send_data(WiFiClient * client, SondeInfo * s, struct st_sondeapi *
   // TODO: do this outside of main loop
   if (!client->connected()) {
     Serial.println("NO CONNECTION");
-    shState = SH_DISCONNECTED;
+    apiState = API_DISCONNECTED;
     if (!client->connect(conf->host, 80)) {
       Serial.println("Connection FAILED");
       return;
     }
     client->Client::setTimeout(0);  // does this work?
-    shState = SH_CONN_IDLE;
+    apiState = API_CONN_IDLE;
   }
 
-  if ( shState == SH_CONN_WAITACK ) {
-    Serial.println("Previous SH-frame not yet ack'ed, not sending new data");
+  if ( apiState == API_CONN_WAITACK ) {
+    Serial.println("Previous API-frame not yet ack'ed, not sending new data");
     return;
   }
 
@@ -251,41 +280,41 @@ void sondeapi_send_data(WiFiClient * client, SondeInfo * s, struct st_sondeapi *
     sprintf(w, "\"batt\": %.2f,", s->d.batteryVoltage);
     w += strlen(w);
   }
-  
-  if (shState != SH_CONN_APPENDING) {
+
+  if (apiState != API_CONN_APPENDING) {
     sondeapi_send_header(client, s, conf, &timeinfo);
     sondeapi_send_next(client, s, conf, rs_msg, strlen(rs_msg), 1);
-    shState = SH_CONN_APPENDING;
-    shStart = now;
+    apiState = API_CONN_APPENDING;
+    apiStart = now;
   } else {
     sondeapi_send_next(client, s, conf, rs_msg, strlen(rs_msg), 0);
   }
-  if (now - shStart > SONDEAPI_MAXAGE) { // after MAXAGE seconds
+  if (now - apiStart > SONDEAPI_MAXAGE) { // after MAXAGE seconds
     sondeapi_send_last(client, s, conf);
-    shState = SH_CONN_WAITACK;
-    shStart = 0;
+    apiState = API_CONN_WAITACK;
+    apiStart = 0;
   }
 
-  
+
 }
 
 void sondeapi_finish_data(WiFiClient * client, SondeInfo * s, struct st_sondeapi * conf) {
   // If there is an "old" pending collection of JSON data sets, send it even if no now data is received
-  if (shState == SH_CONN_APPENDING) {
+  if (apiState == API_CONN_APPENDING) {
     time_t now;
     time(&now);
-    if (now - shStart > SONDEAPI_MAXAGE + 3) { // after MAXAGE seconds
+    if (now - apiStart > SONDEAPI_MAXAGE + 3) { // after MAXAGE seconds
       sondeapi_send_last(client, s, conf);
-      shState = SH_CONN_WAITACK;
-      shStart = 0;
+      apiState = API_CONN_WAITACK;
+      apiStart = 0;
     }
   }
 }
 
-static const char *DAYS[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
-static const char *MONTHS[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+static const char *API_DAYS[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
+static const char *API_MONTHS[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
 
-void sondeapi_send_header(WiFiClient * client, SondeInfo * s, struct st_sondeapi * conf, struct tm * now) {
+static void sondeapi_send_header(WiFiClient * client, SondeInfo * s, struct st_sondeapi * conf, struct tm * now) {
   Serial.print("PUT /sondes/telemetry HTTP/1.1\r\n"
                "Host: ");
   Serial.println(conf->host);
@@ -301,10 +330,10 @@ void sondeapi_send_header(WiFiClient * client, SondeInfo * s, struct st_sondeapi
                 "Transfer-Encoding: chunked\r\n");
   if (now) {
     Serial.printf("Date: %s, %02d %s %04d %02d:%02d:%02d GMT\r\n",
-                  DAYS[now->tm_wday], now->tm_mday, MONTHS[now->tm_mon], now->tm_year + 1900,
+                  API_DAYS[now->tm_wday], now->tm_mday, API_MONTHS[now->tm_mon], now->tm_year + 1900,
                   now->tm_hour, now->tm_min, now->tm_sec);
     client->printf("Date: %s, %02d %s %04d %02d:%02d:%02d GMT\r\n",
-                   DAYS[now->tm_wday], now->tm_mday, MONTHS[now->tm_mon], now->tm_year + 1900,
+                   API_DAYS[now->tm_wday], now->tm_mday, API_MONTHS[now->tm_mon], now->tm_year + 1900,
                    now->tm_hour, now->tm_min, now->tm_sec);
   }
   client->print("User-agent: ");
@@ -313,7 +342,7 @@ void sondeapi_send_header(WiFiClient * client, SondeInfo * s, struct st_sondeapi
   client->println(version_id);
   client->println(""); // another cr lf as indication of end of header
 }
-void sondeapi_send_next(WiFiClient * client, SondeInfo * s, struct st_sondeapi * conf, char *chunk, int chunklen, int first) {
+static void sondeapi_send_next(WiFiClient * client, SondeInfo * s, struct st_sondeapi * conf, char *chunk, int chunklen, int first) {
   // send next chunk of JSON request
   client->printf("%x\r\n", chunklen + 1);
   client->write(first ? "[" : ",", 1);
@@ -325,7 +354,7 @@ void sondeapi_send_next(WiFiClient * client, SondeInfo * s, struct st_sondeapi *
   Serial.write((const uint8_t *)chunk, chunklen);
   Serial.print("\r\n");
 }
-void sondeapi_send_last(WiFiClient * client, SondeInfo * s, struct st_sondeapi * conf) {
+static void sondeapi_send_last(WiFiClient * client, SondeInfo * s, struct st_sondeapi * conf) {
   // last chunk. just the closing "]" of the json request
   client->printf("1\r\n]\r\n0\r\n\r\n");
   Serial.printf("1\r\n]\r\n0\r\n\r\n");

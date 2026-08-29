@@ -25,8 +25,8 @@ const char *updatePrefixM = "/master/";
 const char *updatePrefixD = "/devel/";
 const char *updatePrefix = updatePrefixM;
 
-/* HTTP connection used for both update downloads */
-static WiFiClient client;
+/* Shared HTTP/FTP client, defined in RX_FSK.ino and also used by geteph.cpp */
+extern WiFiClient client;
 
 static int fetchHTTPheader(int *validType);
 
