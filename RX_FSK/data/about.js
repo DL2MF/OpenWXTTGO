@@ -17,6 +17,7 @@
       sysinfo: 'System Information',
       application: 'Application', version: 'Version', station: 'Station',
       hardware: 'Hardware', host: 'Hostname / IP', radio: 'Radio', eph: 'RS92 ephemeris',
+      batt: 'Battery', nmea: 'Last GPS sentence',
       appname: 'OpenWX.de Radiosonde Receiver (TTGO Gateway)',
       description: 'Description',
       descText: 'OpenWXTTGO turns a LilyGO TTGO board with an SX1276/78 transceiver into a ' +
@@ -51,6 +52,7 @@
       sysinfo: 'Systeminformation',
       application: 'Anwendung', version: 'Version', station: 'Station',
       hardware: 'Hardware', host: 'Hostname / IP', radio: 'Funkmodul', eph: 'RS92-Ephemeriden',
+      batt: 'Batterie', nmea: 'Letzter GPS-Satz',
       appname: 'OpenWX.de Radiosonden-Empfänger (TTGO Gateway)',
       description: 'Beschreibung',
       descText: 'OpenWXTTGO macht aus einem LilyGO-TTGO-Board mit SX1276/78-Transceiver einen ' +
@@ -107,7 +109,9 @@
         row(t.hardware, val(RX.board)) +
         row(t.host, val(RX.host) + ' / ' + ip) +
         row(t.radio, val(RX.radio)) +
+        row(t.batt, RX.batt != null && RX.batt > 0 ? esc(RX.batt.toFixed(2)) + ' V' : '&mdash;') +
         row(t.eph, val(RX.eph)) +
+        (RX.nmea ? row(t.nmea, '<code>' + esc(RX.nmea) + '</code>') : '') +
       '</table>' +
 
       '<h6>' + t.description + '</h6><p>' + t.descText + '</p>' +

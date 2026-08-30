@@ -113,6 +113,10 @@ void Sonde::defaultConfig() {
 	config.norx_timeout = 20;
 	config.screenfile = 1;
 	config.tft_spifreq = SPI_DEFAULT_FREQ;
+	// TFT RS and CS are unused on OLED boards; the autodetect below sets them
+	// when a TFT is found. Without this they defaulted to GPIO 0.
+	config.tft_rs = -1;
+	config.tft_cs = -1;
 	if(initlevels[16]==0) {
 		config.oled_sda = 4;
 		config.oled_scl = 15;

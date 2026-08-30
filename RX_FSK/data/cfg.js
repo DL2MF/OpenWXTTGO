@@ -243,11 +243,40 @@ function cfNote(html, kind) {
   if (kind === "success") setTimeout(function () { m.innerHTML = ""; }, 8000);
 }
 
+/* GPIO fields that must not share a pin. sd.* are not configurable here, but
+ * the list is kept in the upstream order so it stays easy to compare. */
+var CFPINS = ["oled_sda", "oled_scl", "oled_rst", "tft_rs", "tft_cs",
+              "button_pin", "button2_pin", "led_pout", "power_pout",
+              "gps_rxd", "gps_txd", "batt_adc",
+              "sx1278_ss", "sx1278_miso", "sx1278_mosi", "sx1278_sck"];
+
+/* Warn before saving a hardware config that assigns one pin twice; a wrong
+ * value here can leave the receiver without a display or without radio. */
+function cfCheckPins() {
+  var seen = {}, dup = [];
+  for (var i = 0; i < CFPINS.length; i++) {
+    var el = document.getElementsByName(CFPINS[i])[0];
+    if (!el) continue;
+    var v = parseInt(el.value, 10);
+    if (isNaN(v) || v === -1 || v === 255) continue;
+    var label = "";
+    for (var s = 0; s < CFG.length && !label; s++)
+      for (var j = 0; j < CFG[s][2].length; j++)
+        if (CFG[s][2][j][0] === CFPINS[i]) { label = CFG[s][2][j][1]; break; }
+    if (seen[v]) dup.push("Pin " + v + ": " + seen[v] + " and " + label);
+    else seen[v] = label;
+  }
+  if (!dup.length) return true;
+  return confirm("The same pin is assigned more than once:\n\n" + dup.join("\n") +
+                 "\n\nSave anyway?");
+}
+
 /* Submitting posts the whole form and the firmware re-renders the page, which
  * takes a moment on the ESP32. Show that something is happening. */
 function cfSubmit(btn) {
   var f = btn.form;
   if (f.dataset.busy) return false;
+  if (!cfCheckPins()) return false;
   f.dataset.busy = "1";
   btn.disabled = true;
   btn.innerHTML = '<span class="cfg-spin"></span> Saving\u2026';

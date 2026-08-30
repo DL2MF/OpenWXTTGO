@@ -20,4 +20,7 @@ void initGPS();
 /* Drains and prints whatever the GPS module currently sends (debug helper). */
 void dumpGPS();
 
+/* Last GGA/RMC sentence received, empty until the GPS delivers one. */
+extern char lastnmea[101];
+
 #endif

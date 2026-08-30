@@ -1,15 +1,17 @@
 # Changelog
 
+## 2026-08-30h
+GPS never started when gps_txd was set and /GPSRESET was absent.
+RS41: humidity clamped, sum reset, stale sonde no longer reported.
+Display '9' glyph, tft_rs/cs default -1, last GGA/RMC and battery in
+live.json and About, duplicate pin warning on save.
+
 ## 2026-08-30g
-Upstream dev2 fixes: DFM posmode DAT layout, deferred subtype
-detection (polarity decides 0xA), killid clears the serial; RS41
-X-version frames and UTC/GPS offset; M20 battery voltage; ephemeris
-URL (no %n$, cddis); RSSI in dBm; WiFi scan SSID clipped.
+Upstream dev2: DFM posmode layout and subtype detection; RS41
+X-version frames; M20 battery; ephemeris URL; RSSI in dBm.
 
 ## 2026-08-30f
-Six critical and four high fixes (API upload panic, config parse
-overruns, unbounded import parser, wrong sonde type on upload).
-Config assets cached a day; cfgbase.css works without the CDN.
+Six critical and four high fixes; config assets cached a day.
 
 ## 2026-08-30a-e
 Boot logo; WiFi, control, config and About reworked as modals.

@@ -19,6 +19,10 @@ static void gpsTask(void *parameter);
 char buffer[85];
 MicroNMEA nmea(buffer, sizeof(buffer));
 
+/* Last position-bearing sentence (GGA or RMC), for the status display.
+   getSentence() alone usually returns a satellite-in-view sentence. */
+char lastnmea[101] = "";
+
 /// Arrg. MicroNMEA changes type definition... so lets auto-infer type
 template<typename T>
 //void unkHandler(const MicroNMEA& nmea) {
@@ -74,6 +78,12 @@ static void gpsTask(void *parameter) {
       char c = Serial2.read();
       //Serial.print(c);
       if (nmea.process(c)) {
+        const char *ns = nmea.getSentence();
+        if (ns && strlen(ns) > 6 &&
+            (strncmp(ns+3, "GGA", 3) == 0 || strncmp(ns+3, "RMC", 3) == 0)) {
+          strncpy(lastnmea, ns, 100);
+          lastnmea[100] = 0;
+        }
         gpsPos.valid = nmea.isValid();
         if (gpsPos.valid) {
           gpsPos.lon = nmea.getLongitude() * 0.000001;
@@ -162,7 +172,7 @@ void initGPS() {
       delay(1000);
       dumpGPS();
       SPIFFS.remove("/GPSRESET");
-    } else if (testfile) {
+    } else {
       Serial.println("GPS reset file: not found/isdir");
       testfile.close();
       Serial2.begin(9600, SERIAL_8N1, sonde.config.gps_rxd, sonde.config.gps_txd);

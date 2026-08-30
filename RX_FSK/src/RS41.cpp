@@ -658,6 +658,7 @@ float GetRAHumidity( uint32_t humCurrent, uint32_t humMin, uint32_t humMax, floa
       powc *= Cp;
    }
    Cp -= sum;
+   sum = 0.0;
 
    float xj = 1.0f;
    for ( int j = 0; j < 7; j++) {
@@ -685,7 +686,7 @@ float GetRAHumidity( uint32_t humCurrent, uint32_t humMin, uint32_t humMax, floa
 int RS41::decode41(byte *data, int maxlen)
 {
 	char buf[128];	
-	int crcok = 1;
+	int crcok = 1, serialok = 0;
 	SondeData *si = &(sonde.si()->d);
 
 	int32_t corr = reedsolomon41(data, 560, 131);  // try short frame first
@@ -746,6 +747,7 @@ int RS41::decode41(byte *data, int maxlen)
 			strncpy(si->ser, (const char *)(data+p+2), 8);
 			si->ser[8]=0;
 			si->validID=true;
+			serialok = 1;
 			int calnr = data[p+23];
 			// not sure about this
 			if(calnr==0x31) {
@@ -850,6 +852,10 @@ int RS41::decode41(byte *data, int maxlen)
                                                     calibration->value.calTU, calibration->value.taylorTU, calibration->value.polyTrh );
                Serial.printf("Humidity Sensor temperature = %f\n", si->tempRHSensor );
                si->relativeHumidity = GetRAHumidity( humidityMain, humidityRef1, humidityRef2, si->tempRHSensor, si->temperature, si->pressure );
+               /* Drop an invalid reading. A faulty sonde can yield INFINITY, which
+                  breaks the JSON export; humidity must be a number or NAN.
+                  (INFINITY is > 100, so this check covers it.) */
+               if(si->relativeHumidity < 0 || si->relativeHumidity > 100) si->relativeHumidity = NAN;
                Serial.printf("Relative humidity = %f\n", si->relativeHumidity );
             }
          }
@@ -863,7 +869,7 @@ int RS41::decode41(byte *data, int maxlen)
 		p += len;
 		Serial.println();
 	}
-	return crcok ? 0 : RX_ERROR;
+	return (serialok && crcok) ? 0 : RX_ERROR;
 }
 void RS41::printRaw(uint8_t *data, int len)
 {

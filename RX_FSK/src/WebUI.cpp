@@ -25,6 +25,11 @@
 #include "geteph.h"
 #include "JsonUtil.h"
 #include "InputKeys.h"
+#include "GPSTask.h"   /* lastnmea[] */
+#include <axp20x.h>
+
+extern AXP20X_Class axp;
+extern bool axp192_found;
 
 AsyncWebServer server(80);
 
@@ -532,18 +537,24 @@ const char *createLiveJson() {
 
   /* Receiver status, used by the livemap sidebar and the gateway popup */
   {
+    /* Battery voltage, from the PMU when present, else the ADC divider */
+    float batt = -1;
+    if (axp192_found) batt = axp.getBattVoltage() * 0.001;
+    else if (sonde.config.batt_adc >= 0)
+      batt = (float)(analogRead(sonde.config.batt_adc)) / 4095 * 2 * 3.3 * 1.1;
+
     const char *call = stationCallsign();
     const char *board = boardName(sonde.fingerprint, fingerprintValue, fingerprintText);
     const char *antenna = "";
     /* one buffer per argument: they are all evaluated before the call, so
        reusing jbuf made two fields print the same string */
-    char jbuf2[192], jbuf3[192], jbuf4[192];
+    char jbuf2[192], jbuf3[192], jbuf4[192], jbuf5[192];
 #if FEATURE_OPENWX
     antenna = sonde.config.openwx.antenna;
 #elif FEATURE_SONDEHUB
     antenna = sonde.config.sondehub.antenna;
 #endif
-    sprintf(ptr + strlen(ptr), ", \"rx\": {\"name\": \"%s\", \"version\": \"%s\", \"fs\": \"%c%d\", \"call\": \"%s\", \"board\": \"%s\", \"antenna\": \"%s\", \"radio\": \"SX1276/78 FSK\", \"uptime\": %lu, \"heap\": %u, \"ip\": \"%s\", \"ap\": %d, \"wifirssi\": %d, \"nsonde\": %d, \"current\": %d, \"frames\": %lu, \"eph\": \"%s\", \"host\": \"%s\", \"map\": \"%s\"}",
+    sprintf(ptr + strlen(ptr), ", \"rx\": {\"name\": \"%s\", \"version\": \"%s\", \"fs\": \"%c%d\", \"call\": \"%s\", \"board\": \"%s\", \"antenna\": \"%s\", \"radio\": \"SX1276/78 FSK\", \"uptime\": %lu, \"heap\": %u, \"ip\": \"%s\", \"ap\": %d, \"wifirssi\": %d, \"nsonde\": %d, \"current\": %d, \"frames\": %lu, \"eph\": \"%s\", \"host\": \"%s\", \"map\": \"%s\", \"batt\": %.2f, \"nmea\": \"%s\"}",
             version_name, version_id, SPIFFS_MAJOR + 'A' - 1, SPIFFS_MINOR,
             jsonstr(call, jbuf, sizeof(jbuf)),
             jsonstr(board, jbuf2, sizeof(jbuf2)),
@@ -551,7 +562,8 @@ const char *createLiveJson() {
             (unsigned long)(millis() / 1000), (unsigned)ESP.getFreeHeap(),
             sonde.ipaddr.c_str(), sonde.isAP ? 1 : 0, (int)WiFi.RSSI(),
             sonde.config.maxsonde, sonde.currentSonde, totalFrames, ephtxt[ephstate],
-            jsonstr(sonde.config.mdnsname, jbuf4, sizeof(jbuf4)), map_name);
+            jsonstr(sonde.config.mdnsname, jbuf4, sizeof(jbuf4)), map_name,
+            batt, jsonstr(lastnmea, jbuf5, sizeof(jbuf5)));
   }
 
   /* Full scan list, so the map can show every channel and not just the tuned one */
