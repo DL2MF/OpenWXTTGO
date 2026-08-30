@@ -91,85 +91,62 @@ var cfgs = [
 ];
 
 function mkcfg(id, key, label, value) {
- var s = "<tr style=\"visibility: collapse;\" class=\"cfgpanel\"><td>&nbsp;&nbsp;&nbsp;&nbsp;" + label + "</td><td><input name=\"" + key + "\" type=\"text\" value=\"" + value + "\"/></td></tr>\n";
- return s;
+ return "<div class=\"cfgrow\"><label for=\"c_"+key+"\">"+label+"</label>"+
+        "<input id=\"c_"+key+"\" name=\""+key+"\" type=\"text\" value=\""+value+"\"/></div>\n";
 }
-function mkcfgbtn(id, key, label, value) {
+function mkcfgbtn(id, key, label, value) {
   var touch = "";
   var v = value;
-  if(v != -1 && (v&128)) {
-    touch = " checked";
-    v = v & 127;
-  }
-  var s = "<tr style=\"visibility:collapse\" class=\"cfgpanel\"><td>&nbsp;&nbsp;&nbsp;&nbsp;\u25B8&nbsp;" + label + "</td><td><input name=\"" + key + "\" type=\"text\" size=\"3\" value=\"" + v + "\"/>";
-  s += "<input type=\"checkbox\" name=\"" + key + "#\" "+touch+"> Touch</td></tr>\n";
-  return s;
+  if(v != -1 && (v&128)) { touch = " checked"; v = v & 127; }
+  return "<div class=\"cfgrow\"><label for=\"c_"+key+"\">"+label+"</label>"+
+         "<span class=\"cfgpin\"><input id=\"c_"+key+"\" name=\""+key+"\" type=\"text\" value=\""+v+"\"/>"+
+         "<label class=\"cfgtouch\"><input type=\"checkbox\" name=\""+key+"#\""+touch+"> Touch</label></span></div>\n";
+}
+function mksep(id, label, url) {
+  if(label=="<hr>") return "";
+  var wiki = url ? " <a class=\"cfgwiki\" href=\""+url+"\" target=\"_blank\">wiki</a>" : "";
+  return "</div></section>\n<section class=\"cfgsec\"><div class=\"cfghdr\"><span class=\"cfgcaret\"></span>"+
+         label+wiki+"</div><div class=\"cfgbody\">\n";
+}
+function mknote(text) {
+  return "<div class=\"cfgnote\">"+text+"</div>\n";
 }
 
-function mksep(id,label,url) {
-  if(label=="<hr>") {
-	return "<tr class=\"cfgheader\"><th class=\"cfg\" align=\"left\" colspan=\"2\">"+"<hr>"+"</th></tr>\n";  
-  } else {
-	return "<tr class=\"cfgheader\"><th class=\"cfg\" align=\"left\" colspan=\"2\">"+label+" <a href=\""+url+"\" target=\”_blank\">[wiki]</a></th></tr>\n";
-  }
-}
-function rowdisp(id,disp) {
-  var matches = document.querySelectorAll("tr."+id);
-  matches.forEach(function(e) { if(disp) e.hidden=true; else e.removeAttribute('hidden');});
-  hid=id; nid="N"+id;
-  if(!disp) { hid=nid; nid=id; }
-  document.querySelector("span."+hid).hidden=true;
-  document.querySelector("span."+nid).removeAttribute('hidden');
-}
 function configTable() {
-  // iterate over cfgs
-  var tab = "<table width=\"98%\"><h1><tr><th>Option</th><th>Value</th></tr></h1>\n";
-  var id=0;
-  for(i=0; i<cfgs.length; i++) { 
+  var tab = "<section class=\"cfgsec cfgfirst\"><div class=\"cfghdr\"></div><div class=\"cfgbody\">\n";
+  var id = 0;
+  for(i=0; i<cfgs.length; i++) {
     var key = cfgs[i][0];
     var lbl = cfgs[i][1];
     if(key) {
-        if(key=="button_pin" || key=="button2_pin") {
-	  tab += mkcfgbtn("s"+id, key, lbl, cf.get(key));
-	} else if (key=="display") {
+      if(key=="button_pin" || key=="button2_pin") {
+        tab += mkcfgbtn("s"+id, key, lbl, cf.get(key));
+      } else if(key=="display") {
         tab += mkcfg("s"+id, key, lbl, cf.get(key));
-		tab += "<tr style=\"visibility:collapse\" class=\"cfgpanel\"><td>&nbsp;&nbsp;&nbsp;&nbsp;"+scr+"</td><td></td></tr>"
-	} else {
+        tab += mknote(scr);
+      } else {
         tab += mkcfg("s"+id, key, lbl, cf.get(key));
-	}
+      }
     } else {
-        id++;
-        tab += mksep("s"+id, lbl, cfgs[i][2]);
+      id++;
+      tab += mksep("s"+id, lbl, cfgs[i][2]);
     }
   }
-  tab += "</table>";
+  tab += "</div></section>";
   var cfgdiv = document.getElementById("cfgtab");
   cfgdiv.innerHTML = tab;
-  // enable collapse / expand of items below a header
-  var acc = document.getElementsByClassName("cfgheader");
-  for(i=0; i<acc.length; i++) {
-    if(acc[i].firstChild.innerHTML != "<hr>") {
-		console.log(acc[i].firstChild.innerHTML);
-		acc[i].firstChild.innerHTML = "\u25B6 " + acc[i].firstChild.innerHTML;
-		acc[i].addEventListener("click", function(e) {
-		if(e.target.nodeName=="A") return;
-		achar = "\u25B6";
-		if(this.classList.toggle("active")) achar = "\u25BC";
-		this.firstChild.innerHTML = achar + this.firstChild.innerHTML.substring(1);
-		var panel = this;
-		console.log(panel);
-		while( panel = panel.nextElementSibling) {
-			console.log(panel);
-		if ( panel.className!="cfgpanel") { break; }
-			if(panel.style.visibility==="collapse") {
-			panel.style.visibility="visible";
-			} else {
-			console.log("none");
-			panel.style.visibility="collapse";
-			} 
-		}
+
+  // drop the empty leading section produced by the first separator
+  var first = cfgdiv.querySelector(".cfgfirst");
+  if(first && !first.querySelector(".cfgrow")) first.remove();
+
+  // collapse / expand
+  var secs = cfgdiv.getElementsByClassName("cfgsec");
+  for(i=0; i<secs.length; i++) {
+    secs[i].getElementsByClassName("cfghdr")[0].addEventListener("click", function(e) {
+      if(e.target.nodeName=="A") return;
+      this.parentNode.classList.toggle("open");
     });
-	}
   }
-  acc[0].click();
+  if(secs.length) secs[0].classList.add("open");
 }

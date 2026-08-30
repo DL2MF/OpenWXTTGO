@@ -193,7 +193,7 @@ void setupChannelList() {
   file.close();
 }
 
-const char *HTMLHEAD = "<html><head> <meta charset=\"UTF-8\"> <link rel=\"stylesheet\" type=\"text/css\" href=\"style.css\">";
+const char *HTMLHEAD = "<html><head> <meta charset=\"UTF-8\"> <link rel=\"stylesheet\" type=\"text/css\" href=\"style.css?v=2\"><link rel=\"stylesheet\" href=\"https://maxcdn.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css\">";
 void HTMLBODY(char *ptr, const char *which) {
   strcat(ptr, "<body class=\"owx-page\"><form class=\"wrapper\" action=\"");
   strcat(ptr, which);
@@ -857,25 +857,48 @@ const char *handleConfigPost(AsyncWebServerRequest * request) {
 
 const char *ctrlid[] = {"rx", "scan", "spec", "wifi", "rx2", "scan2", "spec2", "wifi2", "reboot"};
 
-const char *ctrllabel[] = {"Receiver/next freq. (short keypress)", "Scanner (double keypress)", "Spectrum (medium keypress)", "WiFi (long keypress)",
-                           "Button 2/next screen (short keypress)", "Button 2 (double keypress)", "Button 2 (medium keypress)", "Button 2 (long keypress)",
+const char *ctrllabel[] = {"Receiver / next freq.", "Scanner", "Spectrum", "WiFi",
+                           "Next screen", "Button 2 double", "Button 2 medium", "Button 2 long",
                            "Reboot"
                           };
+
+/* FontAwesome 4.7 glyph per action, in the same order as ctrlid[] */
+const char *ctrlicon[] = {"fa-crosshairs", "fa-search", "fa-signal", "fa-wifi",
+                          "fa-desktop", "fa-clone", "fa-hand-pointer-o", "fa-hourglass-half",
+                          "fa-power-off"
+                         };
+
+const char *ctrlhint[] = {"short keypress", "double keypress", "medium keypress", "long keypress",
+                          "short keypress", "double keypress", "medium keypress", "long keypress",
+                          "restart the receiver"
+                         };
+
+static void ctrlButton(char *ptr, int i, const char *extra) {
+  sprintf(ptr + strlen(ptr),
+          "<button class=\"ctlbtn%s\" type=\"submit\" name=\"%s\" value=\"1\">"
+          "<i class=\"fa %s\"></i><span class=\"cl\">%s</span><span class=\"ch\">%s</span></button>",
+          extra, ctrlid[i], ctrlicon[i], ctrllabel[i], ctrlhint[i]);
+}
 
 const char *createControlForm() {
   char *ptr = message;
   strcpy(ptr, HTMLHEAD); strcat(ptr, "</head>");
   HTMLBODY(ptr, "control.html");
-  for (int i = 0; i < 9; i++) {
-    strcat(ptr, "<input class=\"ctlbtn\" type=\"submit\" name=\"");
-    strcat(ptr, ctrlid[i]);
-    strcat(ptr, "\" value=\"");
-    strcat(ptr, ctrllabel[i]);
-    strcat(ptr, "\"></input>");
-    if (i == 3 || i == 7 ) {
-      strcat(ptr, "<p></p>");
-    }
-  }
+
+  strcat(ptr, "<div class=\"owx-card\"><div class=\"owx-card-title\">Button 1 "
+              "<span class=\"owx-sub\">main button</span></div><div class=\"ctlgrid\">");
+  for (int i = 0; i < 4; i++) ctrlButton(ptr, i, "");
+  strcat(ptr, "</div></div>");
+
+  strcat(ptr, "<div class=\"owx-card\"><div class=\"owx-card-title\">Button 2 "
+              "<span class=\"owx-sub\">secondary button</span></div><div class=\"ctlgrid\">");
+  for (int i = 4; i < 8; i++) ctrlButton(ptr, i, "");
+  strcat(ptr, "</div></div>");
+
+  strcat(ptr, "<div class=\"owx-card\"><div class=\"owx-card-title\">System</div><div class=\"ctlgrid ctlone\">");
+  ctrlButton(ptr, 8, " ctldanger");
+  strcat(ptr, "</div></div>");
+
   HTMLBODYEND(ptr);
   Serial.printf("Control form: size=%d bytes\n", strlen(message));
   return message;
