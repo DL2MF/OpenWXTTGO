@@ -28,15 +28,15 @@ function prep() {
 function qrgTable() {
   var tab=document.getElementById("divTable");
 
-  var table = "<table class=\"owx-table\"><tr><th>CH</th><th>Active</th><th>Frequency</th><th>Launchsite</th><th>Decode</th></tr>";
+  var table = "<table class=\"owx-table\"><tr><th>CH</th><th>On</th><th>Frequency</th><th>Launchsite</th><th>Decode</th></tr>";
   for(i=0; i<qrgs.length; i++) {
      var ck = "";
      var off = qrgs[i][0] ? "" : " class=\"owx-off\"";
      if(qrgs[i][0]) ck="checked";
-     table += "<tr" + off + "><td class=\"owx-ch\">" + (i+1) + "</td><td><input name=\"A" + (i+1) + "\" type=\"checkbox\" " + ck + "/></td>";
-     table += "<td><input name=\"F" + (i+1) + "\" type=\"text\" width=12 value=\"" + qrgs[i][1] + "\"></td>";
+     table += "<tr" + off + "><td class=\"owx-ch\">" + (i+1) + "</td><td class=\"owx-act\"><input name=\"A" + (i+1) + "\" type=\"checkbox\" " + ck + "/></td>";
+     table += "<td class=\"owx-freq\"><input name=\"F" + (i+1) + "\" type=\"text\" value=\"" + qrgs[i][1] + "\"></td>";
      table += "<td><input name=\"S" + (i+1) + "\" type=\"text\" value=\"" + qrgs[i][2] +"\"></td>";
-     table += "<td><input class=\"stype\" name=\"T" + (i+1) + "\" value=\"" + qrgs[i][3] + "\"></td></tr>";
+     table += "<td class=\"owx-type\"><input class=\"stype\" name=\"T" + (i+1) + "\" value=\"" + qrgs[i][3] + "\"></td></tr>";
   }
   table += "</table>";
   tab.innerHTML = table;

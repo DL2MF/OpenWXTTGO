@@ -223,10 +223,13 @@ const char *createQRGForm() {
     sprintf(ptr + strlen(ptr), "qrgs.push([%d, \"%.3f\", \"%s\", \"%c\"]);\n", si->active, si->freq, si->launchsite, sondeTypeChar[si->type] );
   }
   strcat(ptr, "</script>\n");
-  strcat(ptr, "<div class=\"owx-card\"><div class=\"owx-card-title\">Scan list <span class=\"owx-sub\">frequencies and decoders</span></div><div id=\"divTable\"></div></div>");
+  strcat(ptr, "<div class=\"owx-card owx-compact\">"
+              "<div class=\"owx-card-title\">Scan list <span class=\"owx-sub\">frequencies and decoders</span>"
+              "<input type=\"submit\" class=\"save owx-head-save\" value=\"Save changes\"/></div>"
+              "<div id=\"divTable\"></div></div>");
   strcat(ptr, "<script> qrgTable() </script>\n");
-  //</div><div class=\"footer\"><input type=\"submit\" class=\"update\" value=\"Update\"/>");
-  HTMLSAVEBUTTON(ptr);
+  /* no footer button here: the submit sits in the card header.
+     HTMLBODYEND emits the </div> that closes .content. */
   HTMLBODYEND(ptr);
   Serial.printf("QRG form: size=%d bytes\n", strlen(message));
   return message;
@@ -1242,6 +1245,18 @@ void SetupAsyncServer() {
     AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/livemap.html", "text/html");
     request->send(response);
   });
+  // Marker icons for the live map (also needed when the TTGO is a standalone AP)
+  server.on("/balloon.png", HTTP_GET, [](AsyncWebServerRequest * request) {
+    AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/balloon.png", "image/png");
+    response->addHeader("Cache-Control", "max-age=86400");
+    request->send(response);
+  });
+  server.on("/chute.png", HTTP_GET, [](AsyncWebServerRequest * request) {
+    AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/chute.png", "image/png");
+    response->addHeader("Cache-Control", "max-age=86400");
+    request->send(response);
+  });
+
   // Local dashboard. Both files are served statically: their CSS contains '%'
   // units which the %PLACEHOLDER% pass would eat.
   server.on("/dashboard.html", HTTP_GET, [](AsyncWebServerRequest * request) {

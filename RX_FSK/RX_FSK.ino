@@ -707,7 +707,7 @@ void loopDecoder() {
     // send to MQTT if enabledson
     if (connected && mqttEnabled) {
       Serial.println("Sending sonde info via MQTT");
-      mqttclient.publishPacket(s, sonde.config.mqtt.id);
+      mqttclient.publishPacket(s);
 #if FEATURE_AWTRIX
     delay(100); 	
     int data_now = millis();
@@ -955,7 +955,7 @@ void loop() {
 #if FEATURE_MQTT
   int now = millis();
   if (mqttEnabled && (lastMqttStatus == 0 || (lastMqttStatus + 60000 < now) || (lastMqttStatus > now))) {
-    mqttclient.publishStatus(sonde.config.mqtt.id);
+    mqttclient.publishStatus();
     lastMqttStatus = now;
   }
 #endif

@@ -26,7 +26,7 @@
   var SONDE_ACTIVE_MS = 300000;      /* 5 min: counts as "active" */
   var SONDE_RETENTION_MS = 3600000;  /* 60 min: keep the tile visible */
   var GW_ACTIVE_MS = 300000;         /* 5 min: gateway considered active */
-  var RX_HISTORY_MS = 4 * 3600000;   /* 4 h: "Received (last 4h)" window */
+  var RX_HISTORY_MS = 8 * 3600000;   /* 8 h: "Received (last 8h)" window */
 
   var SONDE_COLORS = { RS41: '#3f84dd', RS92: '#4DA6FF', DFM: '#4facfe', DFM09: '#4facfe', DFM17: '#2f6fd0', M10: '#43e97b', M20: '#38d9a9', MP3H: '#f6a5c0' };
   function sondeTypeColor(type) {
@@ -91,18 +91,13 @@
       iconSize: [w, h], iconAnchor: [w / 2, anchorY], popupAnchor: [0, -anchorY]
     });
   }
-  var balloonIcon = svgIcon(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 23 42">' +
-    '<ellipse cx="11.5" cy="14" rx="10" ry="13" fill="#4DA6FF" stroke="#1b4f80" stroke-width="1.5"/>' +
-    '<path d="M11.5 27 L8 32 h7 z" fill="#1b4f80"/>' +
-    '<line x1="11.5" y1="32" x2="11.5" y2="37" stroke="#1b4f80" stroke-width="1.5"/>' +
-    '<rect x="8.5" y="36" width="6" height="5" rx="1" fill="#f0f0f0" stroke="#1b4f80" stroke-width="1.2"/></svg>', 23, 42, 42);
-  var chuteIcon = svgIcon(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 23 42">' +
-    '<path d="M1.5 15 A10 10 0 0 1 21.5 15 z" fill="#ff9f43" stroke="#8a4b00" stroke-width="1.5"/>' +
-    '<path d="M1.5 15 L11.5 30 L21.5 15" fill="none" stroke="#8a4b00" stroke-width="1.2"/>' +
-    '<path d="M8.2 15 L11.5 30 M14.8 15 L11.5 30" fill="none" stroke="#8a4b00" stroke-width="1"/>' +
-    '<rect x="8.5" y="30" width="6" height="6" rx="1" fill="#f0f0f0" stroke="#8a4b00" stroke-width="1.2"/></svg>', 23, 42, 42);
+  /* Ascending / descending markers, served from SPIFFS so they are also
+     available when the TTGO runs as a standalone access point. */
+  function pngIcon(url, w, h) {
+    return L.icon({ iconUrl: url, iconSize: [w, h], iconAnchor: [w / 2, h], popupAnchor: [0, -h] });
+  }
+  var balloonIcon = pngIcon('balloon.png', 23, 42);
+  var chuteIcon = pngIcon('chute.png', 23, 42);
   var trackStartIcon = svgIcon(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12">' +
     '<circle cx="6" cy="6" r="5" fill="#00ff88" stroke="#0a3d24" stroke-width="1.5"/></svg>', 12, 12, 6);
@@ -336,7 +331,7 @@
       if (h.batt != null) bits.push(h.batt.toFixed(2) + ' V');
       return '<div><span class="gw-rx-id">' + esc(h.type) + ' ' + esc(h.id) + '</span><br>' +
              '<span class="gw-rx-line">' + bits.join(' &middot; ') + '</span></div>';
-    }).join('') : '<div class="gw-none">Nothing received in the last 4 hours.</div>';
+    }).join('') : '<div class="gw-none">Nothing received in the last 8 hours.</div>';
 
     return '<div class="gw-popup">' +
       '<div class="gw-hdr"><i class="fa fa-podcast"></i>Gateway: ' + esc(name) + '</div>' +
@@ -348,7 +343,7 @@
       '<div><span class="gw-key">HW:</span> <b>' + esc(rx.board || '-') + '</b></div>' +
       '<div><span class="gw-key">Version:</span> <b>' + esc((rx.name || '') + ' ' + (rx.version || '')) + '</b></div>' +
       '<hr>' +
-      '<div class="gw-sub"><i class="fa fa-clock-o"></i>Received (last 4h)</div>' +
+      '<div class="gw-sub"><i class="fa fa-clock-o"></i>Received (last 8h)</div>' +
       lines +
       '</div>';
   }

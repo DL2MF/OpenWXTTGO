@@ -41,10 +41,16 @@ public:
 	const char *color5;	
 
     void init(const char *host, uint16_t port, const char *id, const char *username, const char *password, const char *prefix);
-    void publishPacket(SondeInfo *s, const char *gwid);
+    void publishPacket(SondeInfo *s);
     void publishAwtrix(SondeInfo *s, const char *username, const char *iot_prefix);	
     /* Gateway heartbeat in the OpenWXSDR status format, on <prefix>status. */
-    void publishStatus(const char *gwid);
+    void publishStatus();
+
+    /* Gateway id used in the payloads. For an OpenWXSDR style topic prefix
+     * ("OPENWXSDR/DL2MF-6/") this is the last path segment, i.e. the same name
+     * the topic tree is filed under. For a flat prefix without '/' (the legacy
+     * "owx_ttgo:") it falls back to the configured mqtt.id. */
+    const char *gatewayId();
 private:
     void connectToMqtt();
 };

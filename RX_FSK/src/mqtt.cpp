@@ -54,8 +54,29 @@ void MQTT::connectToMqtt() {
  *  "lat":..,"lon":..,"total_frames":..,"active_sondes":..,"hardware":..,
  *  "active":..,"version":..}
  * Published retained on <prefix>status, replacing the old <prefix>uptime. */
-void MQTT::publishStatus(const char *gwid)
+const char *MQTT::gatewayId()
 {
+    static char gw[64];
+    const char *p = this->prefix;
+    if (p && strchr(p, '/')) {
+        /* last non-empty '/'-separated segment of the topic prefix */
+        const char *end = p + strlen(p);
+        while (end > p && (end[-1] == '/' || end[-1] == ':')) end--;
+        const char *start = end;
+        while (start > p && start[-1] != '/') start--;
+        size_t n = end - start;
+        if (n > 0 && n < sizeof(gw)) {
+            memcpy(gw, start, n);
+            gw[n] = 0;
+            return gw;
+        }
+    }
+    return sonde.config.mqtt.id;
+}
+
+void MQTT::publishStatus()
+{
+    const char *gwid = gatewayId();
     mqttClient.connect(); // ensure we've got connection
 
     /* position: live GPS if we have a fix, otherwise the configured location */
@@ -107,8 +128,9 @@ void MQTT::publishStatus(const char *gwid)
     mqttClient.publish(topic, 1, 1, payload);
 }
 
-void MQTT::publishPacket(SondeInfo *si, const char *gwid)
+void MQTT::publishPacket(SondeInfo *si)
 {
+    const char *gwid = gatewayId();
     SondeData *s = &(si->d);
     mqttClient.connect(); // ensure we've got connection
     this->username = gwid;	

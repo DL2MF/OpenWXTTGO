@@ -626,3 +626,18 @@ body.owx-page {
   color: var(--owx-muted);
   box-shadow: 0 10px 30px rgba(0,0,0,0.1);
 }
+
+/* compact scan list: submit button in the card header, tighter rows */
+.owx-page .owx-card-title { justify-content: space-between; flex-wrap: wrap; }
+.owx-page .owx-head-save { padding: 7px 16px; font-size: 13px; margin-left: auto; }
+.owx-page .owx-card.owx-compact { padding: 16px 18px; max-width: 760px; }
+.owx-page .owx-compact table.owx-table { font-size: 13px; }
+.owx-page .owx-compact table.owx-table th { padding: 6px 8px; font-size: 11px; }
+.owx-page .owx-compact table.owx-table td { padding: 3px 8px; }
+.owx-page .owx-compact table.owx-table input[type=text] { padding: 3px 6px; font-size: 13px; }
+.owx-page .owx-compact table.owx-table select { padding: 3px 6px; font-size: 13px; }
+.owx-page .owx-compact table.owx-table input[type=checkbox] { margin: 0; }
+.owx-page .owx-compact td.owx-ch { width: 34px; }
+.owx-page .owx-compact td.owx-freq { width: 110px; }
+.owx-page .owx-compact td.owx-type { width: 110px; }
+.owx-page .owx-compact td.owx-act { width: 54px; text-align: center; }
