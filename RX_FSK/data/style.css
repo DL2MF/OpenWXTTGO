@@ -984,3 +984,21 @@ body.owx-cfg {
   .ab-table th { width: 120px; }
   .ab-body { padding: 14px 14px 4px; }
 }
+
+/* Config modal: save feedback */
+.owx-cfg #cfgMsg:empty { display: none; }
+.owx-cfg .cfg-note { font-size: 13px; border-radius: 8px; }
+.owx-cfg .cfg-note code { font-size: 12px; }
+.cfg-spin {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 4px;
+  vertical-align: -1px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: cfg-spin 0.7s linear infinite;
+}
+@keyframes cfg-spin { to { transform: rotate(360deg); } }
+.owx-cfg .btn:disabled { opacity: 0.75; }

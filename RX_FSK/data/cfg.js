@@ -210,8 +210,12 @@ function cffield(f) {
       touch + '> Touch</span></div>' + cfhelp(help) + close;
   }
 
+  /* step="any" on purpose: a declared step turns a stored value that does not
+   * sit on the grid (freqofs -1450 with step 100) into an invalid control, and
+   * because it lives on a hidden tab the browser cannot focus it to complain --
+   * it just cancels the submit without a word. The firmware clamps anyway. */
   var attr = '';
-  if (typ === "num" && ex) attr = ' min="' + ex[0] + '" max="' + ex[1] + '" step="' + ex[2] + '"';
+  if (typ === "num" && ex) attr = ' min="' + ex[0] + '" max="' + ex[1] + '" step="any"';
   var it = (typ === "num") ? "number" : (typ === "pw" ? "password" : "text");
   return open + head + '<input type="' + it + '" class="form-control" id="' + id + '" name="' + key +
          '" value="' + cfesc(v) + '"' + attr + '>' + cfhelp(help) + close;
@@ -228,6 +232,27 @@ function cfClose() {
     if (window.parent !== window) { window.parent.location.href = "index.html"; return false; }
   } catch (e) { /* different origin, fall through */ }
   location.href = "index.html";
+  return false;
+}
+
+/* Banner above the tabs: save confirmation, or an error. */
+function cfNote(html, kind) {
+  var m = document.getElementById("cfgMsg");
+  if (!m) return;
+  m.innerHTML = '<div class="alert alert-' + kind + ' cfg-note py-2 mb-0">' + html + '</div>';
+  if (kind === "success") setTimeout(function () { m.innerHTML = ""; }, 8000);
+}
+
+/* Submitting posts the whole form and the firmware re-renders the page, which
+ * takes a moment on the ESP32. Show that something is happening. */
+function cfSubmit(btn) {
+  var f = btn.form;
+  if (f.dataset.busy) return false;
+  f.dataset.busy = "1";
+  btn.disabled = true;
+  btn.innerHTML = '<span class="cfg-spin"></span> Saving\u2026';
+  cfNote('<span class="cfg-spin"></span> Writing the configuration to the receiver\u2026', "info");
+  setTimeout(function () { f.submit(); }, 30);
   return false;
 }
 
@@ -278,6 +303,9 @@ function configModal() {
   }
   document.getElementById("cfgTabs").innerHTML = tabs;
   document.getElementById("cfgPanes").innerHTML = panes;
+  if (typeof cfsaved !== "undefined" && cfsaved) cfNote(
+    '<i class="bi bi-check-circle-fill"></i> Configuration saved to <code>config.txt</code>. ' +
+    'Settings marked as needing a reboot take effect after a restart.', "success");
   try {
     var s = parseInt(sessionStorage.getItem("owxcfgtab"), 10);
     if (s > 0 && s < n) cfselTab(s);

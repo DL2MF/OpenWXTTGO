@@ -742,7 +742,7 @@ const int N_CONFIG = (sizeof(config_list) / sizeof(struct st_configitems));
  * values, data/cfg.js supplies the sections, labels and control types. That
  * keeps this buffer at roughly 2 kB regardless of how rich the dialog is.
  */
-const char *createConfigForm() {
+const char *createConfigForm(int saved) {
   char *ptr = message;
   strcpy(ptr,
     "<!DOCTYPE html><html><head><meta charset=\"UTF-8\">"
@@ -751,17 +751,18 @@ const char *createConfigForm() {
     "<link href=\"https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css\" rel=\"stylesheet\">"
     "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css\">"
     "<link rel=\"stylesheet\" href=\"style.css?v=3\"></head>"
-    "<body class=\"owx-cfg\"><form action=\"config.html\" method=\"post\">"
+    "<body class=\"owx-cfg\"><form action=\"config.html\" method=\"post\" novalidate>"
     "<div class=\"modal-dialog modal-lg\"><div class=\"modal-content\">"
     "<div class=\"modal-header\">"
     "<h5 class=\"modal-title\"><i class=\"bi bi-gear-wide-connected\"></i> Configuration</h5>"
     "<a class=\"btn-close\" href=\"index.html\" aria-label=\"Close\" onclick=\"return cfClose()\"></a></div>"
     "<div class=\"modal-body p-0\">"
+    "<div id=\"cfgMsg\" class=\"px-3 pt-3\"></div>"
     "<ul class=\"nav nav-tabs px-3 pt-3\" id=\"cfgTabs\" role=\"tablist\"></ul>"
     "<div class=\"tab-content p-3\" id=\"cfgPanes\"></div></div>"
     "<div class=\"modal-footer\">"
     "<a class=\"btn btn-secondary\" href=\"index.html\" onclick=\"return cfClose()\">Close</a>"
-    "<button type=\"submit\" class=\"btn btn-warning text-dark\">"
+    "<button type=\"submit\" class=\"btn btn-warning text-dark\" onclick=\"return cfSubmit(this)\">"
     "<i class=\"bi bi-save\"></i> Save changes</button></div>"
     "</div></div></form>\n<script>\n");
 
@@ -771,7 +772,7 @@ const char *createConfigForm() {
   }
   strcat(ptr, "\";\n");
 
-  strcat(ptr, "var cf=new Map();\n");
+  sprintf(ptr + strlen(ptr), "var cfsaved=%d;\nvar cf=new Map();\n", saved);
   for (int i = 0; i < N_CONFIG; i++) {
     sprintf(ptr + strlen(ptr), "cf.set(\"%s\", \"", config_list[i].name);
     switch (config_list[i].type) {
@@ -1249,11 +1250,13 @@ void SetupAsyncServer() {
   });
 
   server.on("/config.html", HTTP_GET,  [](AsyncWebServerRequest * request) {
-    request->send(200, "text/html", createConfigForm());
+    request->send(200, "text/html", createConfigForm(0));
   });
   server.on("/config.html", HTTP_POST, [](AsyncWebServerRequest * request) {
     handleConfigPost(request);
-    request->send(200, "text/html", createConfigForm());
+    /* re-rendered from the values just re-read by setupConfigData(), and the
+       page shows a save confirmation */
+    request->send(200, "text/html", createConfigForm(1));
   });
 
   server.on("/status.html", HTTP_GET,  [](AsyncWebServerRequest * request) {
