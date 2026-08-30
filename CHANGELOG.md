@@ -1,7 +1,11 @@
 # Changelog
 
+## 2026-08-30b
+Boot logo Open|WX|wifi|TTGO, centred, TFT in blue/white.
+Credit rows replace the version line, word wrapped.
+
 ## 2026-08-30a
-Boot screen: OpenWXTTGO logo, version only below.
+Boot screen: OpenWXTTGO logo.
 WiFi page in OpenWXSDR CI (card, AP badge, header save).
 Control tiles equal width, Reboot spans its card.
 

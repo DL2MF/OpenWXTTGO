@@ -18,16 +18,16 @@
 # No specification in config file: try autodetection (gpio4 pin level at startup)
 #
 # disptype: 0=OLED, 1=ILI9225
-disptype=0
-oled_sda=4
-oled_scl=21
-oled_rst=22
+disptype=1
+#oled_sda=4
+#oled_scl=21
+#oled_rst=22
 tft_rs=2
 tft_cs=0
 rxlat=52.00
 rxlon=10.00
 rxalt=59
-tft_orient=1
+tft_orient=3
 #tft_spifreq=40000000
 #gps_rxd=-1
 #gps_txd=-1
@@ -85,11 +85,11 @@ ephftp=igs.bkg.bund.de/IGS/BRDC/
 # data not sanitized / quality checked, outliers not filtered out
 mqtt.active=1
 mqtt.id=NOCALL
-mqtt.ip=80.165.59.144
+mqtt.ip=195.90.218.225
 mqtt.port=8883
 mqtt.username=NOCALL
 mqtt.password=yourpassword
-mqtt.prefix=owx_ttgo:
+mqtt.prefix=OPENWXTTGO/NOCALL-12
 #-------------------------------#
 # Sondehub v2 settings
 #-------------------------------#

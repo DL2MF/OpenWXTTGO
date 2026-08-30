@@ -468,6 +468,7 @@ Structural, not stylistic — these are the places where the current shape will 
 | 2026-08-29 | all APRS support removed (aprs.*, AXUDP, KISS, APRS-IS, beacon, config keys) | build, both FEATURE_SONDEHUB settings |
 | 2026-08-29 | livemap rebuilt in the OpenWX status-page style; `live.json` extended with `rx` and `sondes` | build, node --check, id cross-check |
 | 2026-08-30 | `welcome()` on both displays shows the OpenWXTTGO logo and the version id only; `COL_OPENWX` (0x4D3F) added in `Display.cpp` | build |
+| 2026-08-30 | boot logo split into Open/WX/WiFi glyph/TTGO; `ILI9225Display::drawWifi()` draws the glyph from arcs, `U8x8Display::drawCentered()` and a 16x16 tile pair do the same on the OLED; `centredText()` word-wraps the credit rows and drops to Picopixel if they do not fit | build, font-metric simulation for 176x220 and 220x176 |
 | 2026-08-30 | `createWIFIForm()` rebuilt in the OpenWXSDR CI (card, AP badge, header save button); `htmlattr()` escapes SSID/password into the value attributes | build |
 | 2026-08-30 | `style.css`: `html:has(body.owx-page)` neutralises the legacy `display:inline-block` root box so all cards share one width; `.ctlgrid.ctlone` lets Reboot span its card; `.owx-note`, `.owx-wifi` added | build |
 

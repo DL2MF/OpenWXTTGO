@@ -331,15 +331,36 @@ void U8x8Display::drawTriangle(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y
 	// not supported (yet)
 }
 
+/* 16x16 WiFi glyph for the OLED, two tile rows of two tiles each.
+ * u8x8 tile format: one byte per pixel column, bit 0 = topmost row. */
+static const uint8_t wifiTileTop[16] = {
+	0x00, 0x10, 0x18, 0x0C, 0x84, 0x86, 0x42, 0x42,
+	0x42, 0x42, 0x86, 0x84, 0x0C, 0x18, 0x10, 0x00 };
+static const uint8_t wifiTileBot[16] = {
+	0x00, 0x00, 0x00, 0x01, 0x01, 0x00, 0x1C, 0x1C,
+	0x1C, 0x1C, 0x00, 0x01, 0x01, 0x00, 0x00, 0x00 };
+
+/* Draw s centred on the 16 column OLED. */
+void U8x8Display::drawCentered(uint16_t y, const char *s) {
+	int len = strlen(s);
+	drawString(len < 16 ? (16 - len) / 2 : 0, y, s);
+}
+
 void U8x8Display::welcome() {
 	u8x8->clear();
-	// OpenWXTTGO text logo, version information in the row below
+	/* Logo row: "OpenWX" + WiFi glyph + "TTGO", 12 tiles wide, centred.
+	 * FONT_LARGE is 1x2 tiles, so the glyph needs two tile rows as well. */
 	setFont(FONT_LARGE);
-	int len = strlen(version_name);
-	drawString(len < 16 ? (16 - len) / 2 : 0, 1, version_name);
+	drawString(2, 0, "OpenWX");
+	drawTile(8, 0, 2, (uint8_t *)wifiTileTop);
+	drawTile(8, 1, 2, (uint8_t *)wifiTileBot);
+	drawString(10, 0, "TTGO");
+	/* Credits. 16 columns only, so the wording is abbreviated. */
 	setFont(FONT_SMALL);
-	len = strlen(version_id);
-	drawString(len < 16 ? (16 - len) / 2 : 0, 4, version_id);
+	drawCentered(3, "(C)DL2MF@darc.de");
+	drawCentered(5, "Based on");
+	drawCentered(6, "rdzTTGOsonde by");
+	drawCentered(7, "H.Reiser, DL9RDZ");
 }
 
 static String previp;
@@ -710,17 +731,127 @@ void ILI9225Display::drawBitmap(uint16_t x1, uint16_t y1, const uint16_t* bitmap
 }
 
 // OpenWX brand blue #4DA6FF as RGB565
-#define COL_OPENWX 0x4D3F
+/* Boot screen colours */
+#define COL_OPENWX 0x4D3F	/* OpenWX blue #4DA6FF as RGB565 */
+#define COL_WHITE  0xFFFF
+#define COL_GREY   0xA514	/* #A0A0A0 */
+
+/* Width in pixels of s in the font that is currently selected on tft. */
+static uint16_t gfxWidth(Arduino_GFX *tft, const char *s) {
+	char buf[64];
+	int16_t x1, y1;
+	uint16_t w, h;
+	utf2latin15(s, buf, sizeof(buf));
+	SPI_MUTEX_LOCK();
+	tft->getTextBounds(buf, 0, 0, &x1, &y1, &w, &h);
+	SPI_MUTEX_UNLOCK();
+	return w + (x1 > 0 ? x1 : 0) + 1;
+}
+
+/* Draw s centred in sw pixels, wrapped at spaces, in the font f that the
+ * caller has already selected. Returns the y below the last line; with
+ * draw==false nothing is painted, so the caller can measure first. */
+static int centredText(ILI9225Display *d, int f, int y, const char *s,
+                       uint16_t col, int sw, bool draw) {
+	int lh = gfxoffsets[f - 1].yclear + 2;
+	char line[64];
+	const char *p = s;
+	while (*p) {
+		int best = 0;
+		for (int n = 1; n < (int)sizeof(line) - 1; n++) {
+			if (p[n] != ' ' && p[n] != 0) continue;
+			memcpy(line, p, n); line[n] = 0;
+			if (gfxWidth(d->tft, line) > sw - 4) break;
+			best = n;
+			if (p[n] == 0) break;
+		}
+		if (best == 0) {	/* a single word wider than the screen */
+			best = 1;
+			while (p[best] && p[best] != ' ' && best < (int)sizeof(line) - 1) best++;
+		}
+		memcpy(line, p, best); line[best] = 0;
+		if (draw) d->drawString((sw - gfxWidth(d->tft, line)) / 2, y, line, WIDTH_AUTO, col);
+		y += lh;
+		p += best;
+		while (*p == ' ') p++;
+	}
+	return y;
+}
+
+/* WiFi glyph: three arcs and a dot, vertex at (cx, baseY), outer radius r. */
+void ILI9225Display::drawWifi(int cx, int baseY, int r, uint16_t col) {
+	int rs[3] = { r, (r * 7) / 10, (r * 42) / 100 };
+	int th = r / 6;  if (th  < 2) th  = 2;
+	int dot = r / 7; if (dot < 2) dot = 2;
+	SPI_MUTEX_LOCK();
+	tft->startWrite();
+	for (int dy = -dot; dy <= r; dy++) {
+		for (int dx = -r; dx <= r; dx++) {
+			int adx = dx < 0 ? -dx : dx;
+			int d2 = dx * dx + dy * dy;
+			bool on = (d2 <= dot * dot);
+			if (!on && dy >= 0 && dy * 10 >= adx * 9) {
+				for (int k = 0; k < 3; k++) {
+					int rr = rs[k];
+					if (d2 <= rr * rr && d2 >= (rr - th) * (rr - th)) { on = true; break; }
+				}
+			}
+			if (on) tft->writePixel(cx + dx, baseY - dy, col);
+		}
+	}
+	tft->endWrite();
+	SPI_MUTEX_UNLOCK();
+}
 
 void ILI9225Display::welcome() {
 	SPI_MUTEX_LOCK();
 	tft->fillScreen(0);
 	SPI_MUTEX_UNLOCK();
-	// OpenWXTTGO text logo in OpenWX blue, version information in the row below
-	setFont(6);
-	drawString(0, 1*22, version_name, WIDTH_AUTO, COL_OPENWX);
-	setFont(5);
-	drawString(0, 3*22, version_id);
+	int sw = tft->width(), sh = tft->height();
+
+	/* Logo row: Open (blue) WX (white) [WiFi] (blue) TTGO (blue), centred.
+	 * Use the larger font when the whole row fits, otherwise the smaller. */
+	const char *L1 = "Open", *L2 = "WX", *L3 = "TTGO";
+	int lf = 6, w1, w2, w3, ir, iw, total;
+	const int gap = 5;
+	for (;;) {
+		setFont(lf);
+		w1 = gfxWidth(tft, L1);
+		w2 = gfxWidth(tft, L2);
+		w3 = gfxWidth(tft, L3);
+		ir = (lf == 6) ? 13 : 10;
+		iw = (ir * 3) / 2 + 2;
+		total = w1 + w2 + gap + iw + gap + w3;
+		if (total <= sw - 4 || lf == 5) break;
+		lf = 5;
+	}
+	int x = (sw - total) / 2; if (x < 0) x = 0;
+	int y = 6;
+	drawString(x, y, L1, WIDTH_AUTO, COL_OPENWX); x += w1;
+	drawString(x, y, L2, WIDTH_AUTO, COL_WHITE);  x += w2 + gap;
+	drawWifi(x + iw / 2, y + gfxoffsets[lf - 1].yofs, ir, COL_OPENWX);
+	x += iw + gap;
+	drawString(x, y, L3, WIDTH_AUTO, COL_OPENWX);
+	y += gfxoffsets[lf - 1].yclear + 10;
+
+	/* Credits, centred and wrapped; drop to the tiny font if they do not fit. */
+	const char *C1 = "Copyright (C) by DL2MF@darc.de";
+	const char *C2 = "Based on rdzTTGOsonde";
+	const char *C3 = "Copyright (C) by Hansi Reiser, DL9RDZ";
+	int f = 5;
+	for (int pass = 0; pass < 2; pass++) {
+		setFont(f);
+		int yy = centredText(this, f, y, C1, 0, sw, false) + 8;
+		yy = centredText(this, f, yy, C2, 0, sw, false);
+		yy = centredText(this, f, yy, C3, 0, sw, false);
+		if (yy <= sh || f == 7) {
+			yy = centredText(this, f, y,  C1, COL_WHITE, sw, true) + 8;
+			yy = centredText(this, f, yy, C2, COL_GREY,  sw, true);
+			centredText(this, f, yy, C3, COL_GREY,  sw, true);
+			break;
+		}
+		f = 7;
+	}
 }
 
 void ILI9225Display::drawIP(uint16_t x, uint16_t y, int16_t width, uint16_t fg, uint16_t bg) {
