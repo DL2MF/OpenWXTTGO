@@ -25,11 +25,6 @@ var CFG = [
   ["mdnsname", "mDNS name", "txt", 0, "Reachable as http://&lt;name&gt;.local", 6],
   ["maxsonde", "Scan list size", "num", [1,50,1], "Number of channels on the QRG page (max. 50)", 4],
   ["debug", "Debug mode", "sw", 0, "Verbose output on the serial console", 4],
-  ["", "Fixed receiver position", 0, 0, 0, 12],
-  ["rxlat", "Latitude", "txt", 0, 0, 4],
-  ["rxlon", "Longitude", "txt", 0, 0, 4],
-  ["rxalt", "Altitude (m)", "txt", 0, 0, 4],
-  ["!", "The fixed position is used whenever no GPS fix is available, for distance calculation and for the import API.", 0, 0, 0, 12],
   ["", "Ephemeris download", 0, 0, 0, 12],
   ["ephftp", "RINEX FTP server", "txt", 0, "Only used by the RS92 decoder", 12]
 ]],
@@ -41,7 +36,12 @@ var CFG = [
    "Which position is published", 4],
   ["openwx.password", "Login password", "pw", 0, 0, 6],
   ["openwx.email", "Admin e-mail", "txt", 0, "Contact address, used only for upload problems", 6],
-  ["openwx.antenna", "Antenna", "txt", 0, "Free text, shown next to the receiver on the map", 12]
+  ["openwx.antenna", "Antenna", "txt", 0, "Free text, shown next to the receiver on the map", 12],
+  ["", "Fixed receiver position", 0, 0, 0, 12],
+  ["rxlat", "Latitude", "txt", 0, 0, 4],
+  ["rxlon", "Longitude", "txt", 0, 0, 4],
+  ["rxalt", "Altitude (m)", "txt", 0, 0, 4],
+  ["!", "Used whenever no GPS fix is available: for the station report, for distance calculation and for the import API.", 0, 0, 0, 12]
 ]],
 
 ["Import API", "bi-cloud-download", [

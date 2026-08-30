@@ -883,3 +883,104 @@ body.owx-cfg {
 }
 .owx-cfg .input-group-text { font-size: 12px; }
 .config-upload-toggle { padding-top: 4px; }
+
+/* ---------------------------------------------------------------------------
+ * About: overlay modal on index.html, OpenWXSDR layout without Bootstrap.
+ * ------------------------------------------------------------------------ */
+.ab-back {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: rgba(26, 32, 44, 0.55);
+  align-items: flex-start;
+  justify-content: center;
+  padding: 4vh 12px;
+  overflow-y: auto;
+  text-align: left;
+}
+.ab-dialog {
+  background: #fff;
+  width: 100%;
+  max-width: 820px;
+  border-radius: 15px;
+  box-shadow: 0 18px 50px rgba(0,0,0,0.35);
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  color: #2d3748;
+  overflow: hidden;
+}
+.ab-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 22px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.ab-head h5 { flex: 1; margin: 0; font-size: 19px; font-weight: 700; }
+.ab-head h5 .fa { color: #667eea; margin-right: 6px; }
+.ab-langs { display: inline-flex; border: 1px solid #cbd5e0; border-radius: 6px; overflow: hidden; }
+.ab-lang {
+  padding: 3px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #4a5568;
+  text-decoration: none;
+  background: #fff;
+}
+.ab-lang.active { background: #667eea; color: #fff; }
+.ab-x { font-size: 26px; line-height: 1; color: #a0aec0; text-decoration: none; padding: 0 2px; }
+.ab-x:hover { color: #2d3748; }
+
+.ab-body { padding: 18px 22px 6px; max-height: 68vh; overflow-y: auto; font-size: 14px; }
+.ab-body h6 {
+  margin: 20px 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #4a5568;
+}
+.ab-body h6:first-child { margin-top: 0; }
+.ab-body p, .ab-body li { margin: 0 0 6px; font-size: 14px; line-height: 1.55; }
+.ab-body a { color: #667eea; }
+.ab-table { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
+.ab-table th, .ab-table td {
+  border: 1px solid #e2e8f0;
+  padding: 7px 12px;
+  text-align: left;
+  font-size: 13px;
+  background: #fff;
+}
+.ab-table th { width: 190px; font-weight: 600; background: #f7fafc; }
+.ab-feat { margin: 0; padding-left: 20px; line-height: 1.9; }
+.ab-feat .fa { color: #667eea; width: 18px; }
+.ab-love {
+  margin: 18px 0 4px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #fff5f5;
+  color: #4a5568;
+  text-align: center;
+  font-size: 13px;
+}
+.ab-love .fa { color: #e53e3e; }
+.ab-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 14px 22px 18px;
+  border-top: 1px solid #e2e8f0;
+}
+.ab-btn {
+  padding: 7px 18px;
+  border-radius: 6px;
+  background: #6c757d;
+  color: #fff;
+  font-size: 14px;
+  text-decoration: none;
+}
+.ab-btn:hover { background: #5a6268; color: #fff; }
+.ab-btn-upd { background: #667eea; }
+.ab-btn-upd:hover { background: #5a6fd6; }
+@media (max-width: 600px) {
+  .ab-table th { width: 120px; }
+  .ab-body { padding: 14px 14px 4px; }
+}

@@ -58,55 +58,17 @@ int readLine(Stream &stream, char *buffer, int maxlen) {
 
 
 // Replaces placeholder with LED state value
+/* Template callback for the %PLACEHOLDER% pass.
+ *
+ * Only upd.html is still served through it; index.html and the other pages are
+ * served statically, because the pass pairs '%' characters sequentially over the
+ * whole read buffer and would delete everything between two of them (CSS units,
+ * a modulo in a script). Live values reach those pages through /live.json. */
 String processor(const String& var) {
-  Serial.println(var);
-  if (var == "MAPCENTER") {
-    double lat, lon;
-    if (gpsPos.valid) {
-      lat = gpsPos.lat;
-      lon = gpsPos.lon;
-    }
-    else {
-      lat = sonde.config.rxlat;
-      lon = sonde.config.rxlon;
-    }
-    if ( !isnan(lat) && !isnan(lon) ) {
-      char p[40];
-      snprintf(p, 40, "%g,%g", lat, lon);
-      return String(p);
-    } else {
-      return String("48,13");
-    }
-  }
-  if (var == "VERSION_NAME") {
-    return String(version_name);
-  }
-  if (var == "VERSION_ID") {
-    return String(version_id);
-  }
-  if (var == "MAP_NAME") {
-    return String(map_name);
-  }
   if (var == "FULLNAMEID") {
     char tmp[128];
     snprintf(tmp, 128, "%s-%c%d", version_id, SPIFFS_MAJOR + 'A' - 1, SPIFFS_MINOR);
     return String(tmp);
-  }
-  if (var == "AUTODETECT_INFO") {
-    char tmpstr[128];
-    const char *fpstr;
-    int i = 0;
-    while (fingerprintValue[i] != sonde.fingerprint && fingerprintValue[i] != -1) i++;
-    if (fingerprintValue[i] == -1) {
-      fpstr = "Unknown board";
-    } else {
-      fpstr = fingerprintText[i];
-    }
-    snprintf(tmpstr, 128, "Fingerprint %d (%s)", sonde.fingerprint, fpstr);
-    return String(tmpstr);
-  }
-  if (var == "EPHSTATE") {
-    return String(ephtxt[ephstate]);
   }
   return String();
 }
@@ -576,14 +538,15 @@ const char *createLiveJson() {
 #elif FEATURE_SONDEHUB
     antenna = sonde.config.sondehub.antenna;
 #endif
-    sprintf(ptr + strlen(ptr), ", \"rx\": {\"name\": \"%s\", \"version\": \"%s\", \"fs\": \"%c%d\", \"call\": \"%s\", \"board\": \"%s\", \"antenna\": \"%s\", \"radio\": \"SX1276/78 FSK\", \"uptime\": %lu, \"heap\": %u, \"ip\": \"%s\", \"ap\": %d, \"wifirssi\": %d, \"nsonde\": %d, \"current\": %d, \"frames\": %lu, \"eph\": \"%s\"}",
+    sprintf(ptr + strlen(ptr), ", \"rx\": {\"name\": \"%s\", \"version\": \"%s\", \"fs\": \"%c%d\", \"call\": \"%s\", \"board\": \"%s\", \"antenna\": \"%s\", \"radio\": \"SX1276/78 FSK\", \"uptime\": %lu, \"heap\": %u, \"ip\": \"%s\", \"ap\": %d, \"wifirssi\": %d, \"nsonde\": %d, \"current\": %d, \"frames\": %lu, \"eph\": \"%s\", \"host\": \"%s\", \"map\": \"%s\"}",
             version_name, version_id, SPIFFS_MAJOR + 'A' - 1, SPIFFS_MINOR,
             jsonstr(call, jbuf, sizeof(jbuf)),
             jsonstr(board, jbuf2, sizeof(jbuf2)),
             jsonstr(antenna, jbuf3, sizeof(jbuf3)),
             (unsigned long)(millis() / 1000), (unsigned)ESP.getFreeHeap(),
             sonde.ipaddr.c_str(), sonde.isAP ? 1 : 0, (int)WiFi.RSSI(),
-            sonde.config.maxsonde, sonde.currentSonde, totalFrames, ephtxt[ephstate]);
+            sonde.config.maxsonde, sonde.currentSonde, totalFrames, ephtxt[ephstate],
+            jsonstr(sonde.config.mdnsname, jbuf, sizeof(jbuf)), map_name);
   }
 
   /* Full scan list, so the map can show every channel and not just the tuned one */
@@ -1254,15 +1217,11 @@ void SetupAsyncServer() {
   server.reset();
   // Route for root / web page
   server.on("/", HTTP_GET, [](AsyncWebServerRequest * request) {
-    request->send(SPIFFS, "/index.html", String(), false, processor);
+    request->send(request->beginResponse(SPIFFS, "/index.html", "text/html"));
   });
 
   server.on("/index.html", HTTP_GET, [](AsyncWebServerRequest * request) {
-    request->send(SPIFFS, "/index.html", String(), false, processor);
-  });
-
-  server.on("/test.html", HTTP_GET, [](AsyncWebServerRequest * request) {
-    request->send(SPIFFS, "/test.html", String(), false, processor);
+    request->send(request->beginResponse(SPIFFS, "/index.html", "text/html"));
   });
 
   server.on("/qrg.html", HTTP_GET,  [](AsyncWebServerRequest * request) {
@@ -1404,6 +1363,13 @@ void SetupAsyncServer() {
     request->send(response);
   });
 
+  // About dialog: strings and live.json rendering for index.html
+  server.on("/about.js", HTTP_GET, [](AsyncWebServerRequest * request) {
+    AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/about.js", "application/javascript");
+    response->addHeader("Cache-Control", "max-age=60");
+    request->send(response);
+  });
+
   // Configuration renderer: sections, labels and control types for config.html
   server.on("/cfg.js", HTTP_GET, [](AsyncWebServerRequest * request) {
     AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/cfg.js", "application/javascript");
@@ -1413,7 +1379,7 @@ void SetupAsyncServer() {
 
   // Route to set GPIO to HIGH
   server.on("/test.php", HTTP_POST, [](AsyncWebServerRequest * request) {
-    request->send(SPIFFS, "/index.html", String(), false, processor);
+    request->send(request->beginResponse(SPIFFS, "/index.html", "text/html"));
   });
 
   server.on("/live.kml", HTTP_GET, [](AsyncWebServerRequest * request) {

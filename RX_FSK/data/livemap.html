@@ -11,6 +11,10 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet-easybutton@2/src/easy-button.css">
 <style>
 html,body{height:100%;margin:0;overflow:hidden;}
+/* scan list: light blue on the tuned channel, light green while decoding */
+#scanTable tbody tr.scan-tuned>td{background:#ebf8ff !important;}
+#scanTable tbody tr.scan-decoding>td{background:#f0fff4 !important;}
+#scanTable tbody tr.scan-bold>td{font-weight:600;}
 .owx-navbar{margin:0;border-radius:0;z-index:1000;position:fixed;top:0;left:0;right:0;min-height:0;background:#222222;box-shadow:0 2px 8px rgba(0,0,0,0.1);padding:12px 20px;}
 .owx-navbar .container-fluid{display:flex;align-items:center;justify-content:space-between;padding-left:12px;padding-right:12px;}
 .owx-navbar .container-fluid:before,.owx-navbar .container-fluid:after{content:none;display:none;}

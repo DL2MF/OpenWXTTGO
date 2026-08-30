@@ -497,7 +497,10 @@
     }
     sondeList.forEach(function (s) {
       var res = (s.res != null && s.res < RES_TEXT.length) ? s.res : 3;
-      tb.append('<tr' + (s.tuned ? ' style="font-weight:600;"' : '') + '>' +
+      /* light green while a sonde is decoding, light blue on the tuned channel */
+      var cls = (s.state === 1 ? 'scan-decoding' : (s.tuned ? 'scan-tuned' : ''));
+      if (s.tuned) cls += ' scan-bold';
+      tb.append('<tr' + (cls ? ' class="' + cls + '"' : '') + '>' +
         '<td>' + (s.ch + 1) + '</td>' +
         '<td>' + Number(s.freq).toFixed(3) + '</td>' +
         '<td>' + esc(s.type) + '</td>' +
