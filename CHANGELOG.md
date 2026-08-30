@@ -1,16 +1,14 @@
 # Changelog
 
 ## 2026-08-30b
-Boot logo Open|WX|wifi|TTGO, centred, TFT in blue/white.
-Credit rows replace the version line, word wrapped.
+Boot logo Open|WX|wifi|TTGO centred, TFT blue/white.
+Credit rows replace the version line.
 
 ## 2026-08-30a
-Boot screen: OpenWXTTGO logo.
-WiFi page in OpenWXSDR CI (card, AP badge, header save).
-Control tiles equal width, Reboot spans its card.
+WiFi page in OpenWXSDR CI. Control tiles equal width.
 
 ## 2026-08-29f
-Control: two 2x2 icon grids. Config: collapsible cards, sticky save bar.
+Control: two 2x2 icon grids. Config: collapsible cards, save bar.
 
 ## 2026-08-29e
 MQTT gateway id from topic prefix. Balloon/chute markers, popup 8h.
