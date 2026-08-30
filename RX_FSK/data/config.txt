@@ -42,7 +42,7 @@ debug=1
 wifi=3
 # which screens file to use (0: automated selection based on display type and orientation, i>0: screens${i}.txt
 # predefined: 1: for OLED, 2: for ILI9225; 3: for ILI9225 (portrait mode); 4: for ILI9431; 5: for ILI9431 (portrait mode)
-screenfile=0
+screenfile=2
 # display configuration. List of "displays"
 # first entry: "Scanner" display
 # second entry: default "Receiver" display

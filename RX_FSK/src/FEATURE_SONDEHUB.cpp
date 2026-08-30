@@ -19,7 +19,7 @@
 #include "Sonde.h"
 #include "Display.h"
 #include "RS41.h"
-#include "ShFreqImport.h"
+#include "import_api.h"
 
 #if FEATURE_SONDEHUB
 /* Times in ms */
@@ -168,18 +168,9 @@ void sondehub_reply_handler(WiFiClient * client) {
 #define MSG_SIZE 1000
   char rs_msg[MSG_SIZE];
 
-  if (shImport == 1) { // we are waiting for a reply to a sondehub frequency import request
-    // while we are waiting, we do nothing else with sondehub...
-    int res = ShFreqImport::shImportHandleReply(&shclient);
-    Serial.printf("ret: %d\n", res);
-    // res==0 means more data is expected, res==1 means complete reply received (or error)
-    if (res == 1) {
-      shImport = 2; // finished
-      shImportInterval = sonde.config.sondehub.fiinterval * 60;
-    }
-  }
-  else {
-    // any reply here belongs to normal telemetry upload, lets just print it.
+  {
+    // Channel import runs in import_api.cpp / FEATURE_API.cpp only, so every
+    // reply seen here belongs to a telemetry upload. Just print it.
     // and wait for a valid HTTP response
     int cnt = 0;
     while (client->available() > 0) {
@@ -208,23 +199,6 @@ void sondehub_reply_handler(WiFiClient * client) {
       Serial.println(rs_msg);
     }
   }
-  // send import requests if needed
-  if (sonde.config.sondehub.fiactive)  {
-    if (shImport == 2) {
-      Serial.printf("next network frequency import in %d seconds\n", shImportInterval);
-      shImportInterval --;
-      if (shImportInterval <= 0) {
-        shImport = 0;
-      }
-    }
-    else if (shImport == 0) {
-      if (shState == SH_CONN_APPENDING || shState == SH_CONN_WAITACK)
-        Serial.printf("Time to request next frequency import.... but still busy with upload request");
-      else
-        sondehub_send_fimport(&shclient);
-    }
-  }
-
   // also handle periodic station updates here...
   // interval check moved to sondehub_station_update to avoid having to calculate distance in auto mode twice
   if (sonde.config.sondehub.active) {
@@ -235,30 +209,6 @@ void sondehub_reply_handler(WiFiClient * client) {
   }
 }
 
-void sondehub_send_fimport(WiFiClient * client) {
-  if (shState == SH_CONN_APPENDING || shState == SH_CONN_WAITACK) {
-    // Currently busy with SondeHub data upload
-    // So do nothing here.
-    // sond_fimport will be re-sent later, when shState becomes SH_CONN_IDLE
-    return;
-  }
-  // It's time to run, so check prerequisites
-  float lat = sonde.config.rxlat, lon = sonde.config.rxlon;
-  if (gpsPos.valid) {
-    lat = gpsPos.lat;
-    lon = gpsPos.lon;
-  }
-
-  int maxdist = sonde.config.sondehub.fimaxdist;      // km
-  int maxage = sonde.config.sondehub.fimaxage * 60;   // fimaxage is hours, shImportSendRequest uses minutes
-  int fiinterval = sonde.config.sondehub.fiinterval;
-  Serial.printf("sh_imp : %f %f %d %d %d\n", lat, lon, maxdist, maxage, shImportInterval);
-  if ( !isnan(lat) && !isnan(lon) && maxdist > 0 && maxage > 0 && fiinterval > 0 ) {
-    int res = ShFreqImport::shImportSendRequest(&shclient, lat, lon, maxdist, maxage);
-    if (res == 0) shImport = 1; // Request OK: wait for response
-    else shImport = 2;        // Request failed: wait interval, then retry
-  }
-}
 
 // in hours.... max allowed diff UTC <-> sonde time
 #define SONDEHUB_TIME_THRESHOLD (3)

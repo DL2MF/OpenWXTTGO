@@ -18,7 +18,7 @@
 #include "Uplink.h"
 #include "Sonde.h"
 #include "Display.h"
-#include "ShFreqImport.h"
+#include "import_api.h"
 #include "RS41.h"
 
 #if FEATURE_API
@@ -46,14 +46,14 @@ void sondeapi_reply_handler(WiFiClient * client) {
 #define MSG_SIZE 1000
   char rs_msg[MSG_SIZE];
 
-  if (shImport == 1) { // we are waiting for a reply to a sondehub frequency import request
+  if (apiImport == 1) { // we are waiting for a reply to a sondehub frequency import request
     // while we are waiting, we do nothing else with sondehub...
-    int res = ShFreqImport::shImportHandleReply(&shclient);
+    int res = ImportAPI::handleReply(&shclient);
     Serial.printf("ret: %d\n", res);
     // res==0 means more data is expected, res==1 means complete reply received (or error)
     if (res == 1) {
-      shImport = 2; // finished
-      shImportInterval = sonde.config.sondeapi.fiinterval * 60;
+      apiImport = 2; // finished
+      apiImportInterval = sonde.config.sondeapi.fiinterval * 60;
     }
   }
   else {
@@ -88,14 +88,14 @@ void sondeapi_reply_handler(WiFiClient * client) {
   }
   // send import requests if needed
   if (sonde.config.sondeapi.fiactive)  {
-    if (shImport == 2) {
-      Serial.printf("next network frequency import in %d seconds\n", shImportInterval);
-      shImportInterval --;
-      if (shImportInterval <= 0) {
-        shImport = 0;
+    if (apiImport == 2) {
+      Serial.printf("next network frequency import in %d seconds\n", apiImportInterval);
+      apiImportInterval --;
+      if (apiImportInterval <= 0) {
+        apiImport = 0;
       }
     }
-    else if (shImport == 0) {
+    else if (apiImport == 0) {
       if (apiState == API_CONN_APPENDING || apiState == API_CONN_WAITACK)
         Serial.printf("Time to request next frequency import.... but still busy with upload request");
       else
@@ -119,13 +119,13 @@ void sondeapi_send_fimport(WiFiClient * client) {
   }
 
   int maxdist = sonde.config.sondeapi.fimaxdist;      // km
-  int maxage = sonde.config.sondeapi.fimaxage * 60;   // fimaxage is hours, shImportSendRequest uses minutes
+  int maxage = sonde.config.sondeapi.fimaxage * 60;   // fimaxage is hours, sendRequest uses minutes
   int fiinterval = sonde.config.sondeapi.fiinterval;
-  Serial.printf("sh_imp : %f %f %d %d %d\n", lat, lon, maxdist, maxage, shImportInterval);
+  Serial.printf("sh_imp : %f %f %d %d %d\n", lat, lon, maxdist, maxage, apiImportInterval);
   if ( !isnan(lat) && !isnan(lon) && maxdist > 0 && maxage > 0 && fiinterval > 0 ) {
-    int res = ShFreqImport::shImportSendRequest(&shclient, lat, lon, maxdist, maxage);
-    if (res == 0) shImport = 1; // Request OK: wait for response
-    else shImport = 2;        // Request failed: wait interval, then retry
+    int res = ImportAPI::sendRequest(&shclient, lat, lon, maxdist, maxage);
+    if (res == 0) apiImport = 1; // Request OK: wait for response
+    else apiImport = 2;        // Request failed: wait interval, then retry
   }
 }
 

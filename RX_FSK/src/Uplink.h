@@ -41,8 +41,8 @@ extern const char *dfmSubtypeStrSH[16];
 
 #if FEATURE_SONDEHUB || FEATURE_OPENWX
 extern WiFiClient shclient;
-extern int shImportInterval;
-extern char shImport;
+extern int apiImportInterval;
+extern char apiImport;
 extern unsigned long time_last_update;
 #endif
 

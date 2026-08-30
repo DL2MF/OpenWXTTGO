@@ -652,7 +652,7 @@ void setupConfigData() {
   }
   sonde.checkConfig(); // eliminate invalid entries
 #if FEATURE_SONDEHUB || FEATURE_API
-  shImportInterval = 15;   // refresh now in 5 seconds ## DL2MF -> changed to 15 sec!!
+  apiImportInterval = 15;   // refresh now in 5 seconds ## DL2MF -> changed to 15 sec!!
 #endif
 }
 
@@ -768,35 +768,46 @@ struct st_configitems config_list[] = {
   {"sondehub.callsign", 63, &sonde.config.sondehub.callsign},
   {"sondehub.antenna", 63, &sonde.config.sondehub.antenna},
   {"sondehub.email", 63, &sonde.config.sondehub.email},
-  {"sondehub.fiactive", 0, &sonde.config.sondehub.fiactive},
-  {"sondehub.fiinterval", 0, &sonde.config.sondehub.fiinterval},
-  {"sondehub.fimaxdist", 0, &sonde.config.sondehub.fimaxdist},
-  {"sondehub.fimaxage", -7, &sonde.config.sondehub.fimaxage},
 #endif
 };
 
 const int N_CONFIG = (sizeof(config_list) / sizeof(struct st_configitems));
 
+/* Configuration page.
+ *
+ * Rendered as an OpenWXSDR style modal: the firmware emits only the current
+ * values, data/cfg.js supplies the sections, labels and control types. That
+ * keeps this buffer at roughly 2 kB regardless of how rich the dialog is.
+ */
 const char *createConfigForm() {
   char *ptr = message;
-  strcpy(ptr, HTMLHEAD); strcat(ptr, "</head>");
-  HTMLBODY(ptr, "config.html");
-  strcat(ptr, "<div id=\"cfgtab\"></div>");
-#if FEATURE_OPENWX
-#if FEATURE_SONDEHUB
-  strcat(ptr, "<script src=\"cfg.js\"></script>");
-#else
-  strcat(ptr, "<script src=\"openwx.js\"></script>");
-#endif
-#else
-  strcat(ptr, "<script src=\"cfg.js\"></script>");
-#endif
-  strcat(ptr, "<script>\n");
-  sprintf(ptr + strlen(ptr), "var scr=\"Parameter settings: /DATA/screens%d.txt", Display::getScreenIndex(sonde.config.screenfile));
+  strcpy(ptr,
+    "<!DOCTYPE html><html><head><meta charset=\"UTF-8\">"
+    "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+    "<title>OpenWXTTGO Configuration</title>"
+    "<link href=\"https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css\" rel=\"stylesheet\">"
+    "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css\">"
+    "<link rel=\"stylesheet\" href=\"style.css?v=3\"></head>"
+    "<body class=\"owx-cfg\"><form action=\"config.html\" method=\"post\">"
+    "<div class=\"modal-dialog modal-lg\"><div class=\"modal-content\">"
+    "<div class=\"modal-header\">"
+    "<h5 class=\"modal-title\"><i class=\"bi bi-gear-wide-connected\"></i> Configuration</h5>"
+    "<a class=\"btn-close\" href=\"index.html\" aria-label=\"Close\"></a></div>"
+    "<div class=\"modal-body p-0\">"
+    "<ul class=\"nav nav-tabs px-3 pt-3\" id=\"cfgTabs\" role=\"tablist\"></ul>"
+    "<div class=\"tab-content p-3\" id=\"cfgPanes\"></div></div>"
+    "<div class=\"modal-footer\">"
+    "<a class=\"btn btn-secondary\" href=\"index.html\">Close</a>"
+    "<button type=\"submit\" class=\"btn btn-warning text-dark\">"
+    "<i class=\"bi bi-save\"></i> Save changes</button></div>"
+    "</div></div></form>\n<script>\n");
+
+  sprintf(ptr + strlen(ptr), "var scr=\"Screen layouts in /DATA/screens%d.txt", Display::getScreenIndex(sonde.config.screenfile));
   for (int i = 0; i < disp.nLayouts; i++) {
-    sprintf(ptr + strlen(ptr), "<br>&nbsp;&nbsp;&nbsp;&nbsp;\u25B8 %d=%s", i, disp.layouts[i].label);
+    sprintf(ptr + strlen(ptr), "&nbsp; ▸ %d=%s", i, disp.layouts[i].label);
   }
   strcat(ptr, "\";\n");
+
   strcat(ptr, "var cf=new Map();\n");
   for (int i = 0; i < N_CONFIG; i++) {
     sprintf(ptr + strlen(ptr), "cf.set(\"%s\", \"", config_list[i].name);
@@ -826,17 +837,17 @@ const char *createConfigForm() {
           sprintf(ptr + strlen(ptr), "%g", *(double *)config_list[i].data);
         break;
       default: // string
-        strcat(ptr, (char *)config_list[i].data);
+        {
+          char esc[130];
+          strcat(ptr, jsonstr((char *)config_list[i].data, esc, sizeof(esc)));
+        }
     }
     strcat(ptr, "\");\n");
   }
-  strcat(ptr, "configTable();\n </script>");
-  HTMLSAVEBUTTON(ptr);
-  HTMLBODYEND(ptr);
+  strcat(ptr, "</script>\n<script src=\"cfg.js?v=3\"></script>\n<script>configModal()</script>\n</body></html>");
   Serial.printf("Config form: size=%d bytes\n", strlen(message));
   return message;
 }
-
 
 const char *handleConfigPost(AsyncWebServerRequest * request) {
   // parameters: a_i, f_1, t_i  (active/frequency/type)
@@ -1389,6 +1400,13 @@ void SetupAsyncServer() {
   server.on("/style.css", HTTP_GET, [](AsyncWebServerRequest * request) {
     AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/style.css", "text/css");
     // short lifetime: a SPIFFS upload has to become visible without a hard reload
+    response->addHeader("Cache-Control", "max-age=60");
+    request->send(response);
+  });
+
+  // Configuration renderer: sections, labels and control types for config.html
+  server.on("/cfg.js", HTTP_GET, [](AsyncWebServerRequest * request) {
+    AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/cfg.js", "application/javascript");
     response->addHeader("Cache-Control", "max-age=60");
     request->send(response);
   });

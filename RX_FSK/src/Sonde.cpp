@@ -292,12 +292,6 @@ void Sonde::checkConfig() {
 	if(config.sondeapi.fimaxdist==0) config.sondeapi.fimaxdist = 50;
 	if(config.sondeapi.fimaxage==0) config.sondeapi.fimaxage = 2;
 
-	if(config.sondehub.fiinterval<5) config.sondehub.fiinterval = 5;
-	if(config.sondehub.fimaxdist>199) config.sondehub.fimaxdist = 199;		// 20220312 - limit max. distance to below 200km to improve data quality
-	if(config.sondehub.fimaxdist<0) config.sondehub.fimaxdist = 25;			// 20220312 - if distance is too small, set to 25km
-	if(config.sondehub.fimaxage>24) config.sondehub.fimaxage = 24;
-	if(config.sondehub.fimaxdist==0) config.sondehub.fimaxdist = 50;
-	if(config.sondehub.fimaxage==0) config.sondehub.fimaxage = 2;
     
 	// auto upgrade config to new version with format arguments in string
     if(!strchr(sonde.config.ephftp,'%')) strcpy(sonde.config.ephftp,DEFEPH);	

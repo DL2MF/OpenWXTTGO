@@ -4,7 +4,9 @@ body, html {
 	font-family: Arial;
 }
 
-.active, .cfgheader:hover {
+/* Scoped to the setup navbar: a bare ".active" also matched Bootstrap's
+   .nav-link.active and .tab-pane.active on config.html. */
+.tablinks.active, .cfgheader:hover {
   background-color: #ccc;
 }
 .cfgpanel {
@@ -823,3 +825,47 @@ html:has(body.owx-page) {
   line-height: 1.5;
   color: var(--owx-muted);
 }
+
+/* ---------------------------------------------------------------------------
+ * config.html - OpenWXSDR style configuration modal.
+ * Bootstrap 5 supplies .modal-content / .nav-tabs / .form-control; only the
+ * page frame and a few OpenWX accents are defined here.
+ * ------------------------------------------------------------------------ */
+body.owx-cfg {
+  margin: 0;
+  padding: 24px 12px;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background-attachment: fixed;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  text-align: left;
+}
+.owx-cfg .modal-dialog { margin: 0 auto; max-width: 880px; }
+.owx-cfg .modal-content {
+  background: #fff;
+  border: 0;
+  border-radius: 15px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+}
+.owx-cfg .modal-header { border-radius: 15px 15px 0 0; }
+.owx-cfg .modal-title { font-weight: 700; color: #2d3748; }
+.owx-cfg .modal-title .bi { color: #667eea; }
+.owx-cfg .nav-tabs .nav-link { color: #4a5568; font-size: 14px; padding: 6px 12px; }
+.owx-cfg .nav-tabs .nav-link.active {
+  color: #667eea;
+  font-weight: 600;
+  background: #fff;
+  border-color: #dee2e6 #dee2e6 #fff;
+}
+.owx-cfg .nav-tabs .nav-link .bi { margin-right: 4px; }
+.owx-cfg .tab-content { max-height: 62vh; overflow-y: auto; }
+.owx-cfg .form-label { font-size: 13px; font-weight: 600; margin-bottom: 2px; color: #4a5568; }
+.owx-cfg .form-text { font-size: 11px; }
+.owx-cfg h6 { color: #667eea; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; }
+.owx-cfg .form-check-input:checked { background-color: #667eea; border-color: #667eea; }
+.owx-cfg .form-control:focus, .owx-cfg .form-select:focus {
+  border-color: #667eea;
+  box-shadow: 0 0 0 0.15rem rgba(102,126,234,0.25);
+}
+.owx-cfg .input-group-text { font-size: 12px; }
+.config-upload-toggle { padding-top: 4px; }

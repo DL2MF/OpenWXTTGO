@@ -28,7 +28,6 @@ void sondehub_send_data(WiFiClient *client, SondeInfo *s, struct st_sondehub *co
 void sondehub_finish_data(WiFiClient *client, SondeInfo *s, struct st_sondehub *conf);
 
 /* Requests the frequency list from the SondeHub server. */
-void sondehub_send_fimport(WiFiClient *client);
 
 #endif
 #endif

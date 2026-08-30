@@ -20,7 +20,7 @@
 #include "src/Scanner.h"
 #include "src/geteph.h"
 #include "src/rs92gps.h"
-#include "src/ShFreqImport.h"
+#include "src/import_api.h"
 #include "src/RS41.h"
 #include "src/GPSTask.h"
 #include "src/InputKeys.h"
@@ -85,8 +85,8 @@ const char *dfmSubtypeStrSH[16] = {
 #define SONDEHUB_STATION_UPDATE_TIME (60*60*1000) // 60 min
 #define SONDEHUB_MOBILE_STATION_UPDATE_TIME (30*1000) // 30 sec
 WiFiClient shclient;	// Sondehub v2
-int shImportInterval = 0;
-char shImport = 0;
+int apiImportInterval = 0;
+char apiImport = 0;
 unsigned long time_last_update = 0;
 #endif
 
@@ -106,8 +106,8 @@ MQTT mqttclient;
 
 #if !FEATURE_SONDEHUB
 WiFiClient shclient;      // we need WLAN
-int shImportInterval = 0;
-char shImport = 0;
+int apiImportInterval = 0;
+char apiImport = 0;
 unsigned long time_last_update = 0;
 #endif
 #endif

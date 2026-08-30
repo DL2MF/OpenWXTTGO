@@ -5,7 +5,7 @@
 #include <inttypes.h>
 #include <Arduino.h>
 
-#include "ShFreqImport.h"
+#include "import_api.h"
 #include "Sonde.h"
 #include "../features.h"
 
@@ -28,7 +28,7 @@ static float homelat, homelon;
 
 
 // Map SondeHub type string to Stype. -1 for not supported types.
-int ShFreqImport::stringToStype(const char *type) {
+int ImportAPI::stringToStype(const char *type) {
     if(type[1]=='A') return STYPE_API;
     if(type[2]=='4') return STYPE_RS41;
     if(type[2]=='9') return STYPE_RS92;
@@ -42,41 +42,22 @@ int ShFreqImport::stringToStype(const char *type) {
 // in Display.cpp
 extern float calcLatLonDist(float lat1, float lon1, float lat2, float lon2);
 
-void ShFreqImport::setLabel(int idx, char *id, float lat, float lon) {
-	//snprintf(sonde.sondeList[idx].launchsite, 18, "@%s/%d", id, (int)(calcLatLonDist(homelat, homelon, lat, lon)/1000));
-	// ## 20220303 - DL2MF - location clearing - TODO: calc real location
+/* Short tag for the configured import server. */
+const char *ImportAPI::hostTag() {
+	const char *h = sonde.config.sondeapi.host;
+	if (strstr(h, "opnwx"))  return "OWX";
+	if (strstr(h, "wetter")) return "WS";
+	if (strstr(h, "hub"))    return "SH";
+	return "API";
+}
 
-#if FEATURE_API	
-	std::string s = sonde.config.sondeapi.host;
-	int str_pos;
-	
-	if(s.find('openwx')<s.length()) { 
-		snprintf(sonde.sondeList[idx].launchsite, 20, "*OWX_%s_%d", id, (int)(calcLatLonDist(homelat, homelon, lat, lon)/1000));
-		str_pos = s.find('openwx');
-		
-	} else if(s.find('wetter')<s.length()) {
-		snprintf(sonde.sondeList[idx].launchsite, 20, "*WS_%s_%d", id, (int)(calcLatLonDist(homelat, homelon, lat, lon)/1000));
-		str_pos = s.find('wetter');	
-	
-	} else if(s.find('hub')<s.length()){
-		snprintf(sonde.sondeList[idx].launchsite, 20, "*SH_%s_%d", id, (int)(calcLatLonDist(homelat, homelon, lat, lon)/1000));
-		str_pos = s.find('hub');	
-	
-	} else {
-		snprintf(sonde.sondeList[idx].launchsite, 20, "*API_%s_%d", id, (int)(calcLatLonDist(homelat, homelon, lat, lon)/1000));
-		str_pos = 0;
-	}	
-	Serial.printf(">>> API: %s - len: %i found: %i \n", sonde.config.sondeapi.host, s.length(), str_pos);
-#endif
-
-#if FEATURE_SONDEHUB
-	snprintf(sonde.sondeList[idx].launchsite, 20, "@SH_%s/%d", id, (int)(calcLatLonDist(homelat, homelon, lat, lon)/1000));
-#endif
-	
+void ImportAPI::setLabel(int idx, char *id, float lat, float lon) {
+	snprintf(sonde.sondeList[idx].launchsite, 20, "*%s_%s_%d", hostTag(), id,
+	         (int)(calcLatLonDist(homelat, homelon, lat, lon) / 1000));
 	sonde.sondeList[idx].launchsite[19] = 0;
 }
 
-void ShFreqImport::usekeyvalue() {
+void ImportAPI::usekeyvalue() {
         if(strcmp(keyword,"lat")==0) lat = atof(value);
         if(strcmp(keyword,"lon")==0) lon = atof(value);
         if(strcmp(keyword,"frequency")==0) { if(isnan(freq)) freq = atof(value); } // prefer tx_frequency if available
@@ -86,7 +67,7 @@ void ShFreqImport::usekeyvalue() {
 }
 
 /* populate qrg.txt with frequency of near sonde */
-void ShFreqImport::populate(char *id, float lat, float lon, float freq, const char *type) 
+void ImportAPI::populate(char *id, float lat, float lon, float freq, const char *type) 
 {
     //printf(" ID %s:  %.5f, %.5f  f=%.3f, type=%s \n", id, lat, lon, freq, type);
     // Skip if freq already exists
@@ -135,7 +116,7 @@ void ShFreqImport::populate(char *id, float lat, float lon, float freq, const ch
 }
 
 // clears all remaining automatically filled slots (no longer in SH data)
-void ShFreqImport::cleanup() {
+void ImportAPI::cleanup() {
     //Serial.println("Cleanup called ********");
     for(int i=0; i<sonde.config.maxsonde; i++) {
 	if( (((inuse[i/8]>>(i&7))&1) == 0) && ( (*sonde.sondeList[i].launchsite=='*') || (*sonde.sondeList[i].launchsite=='@') )) {
@@ -153,8 +134,7 @@ void ShFreqImport::cleanup() {
 
 #define BUFLEN 128
 #define VALLEN 20
-int ShFreqImport::handleChar(char c) {
-	Serial.print(c);
+int ImportAPI::handleChar(char c) {
         switch(importState) {
         case START:
                 // wait for initial '{'
@@ -248,7 +228,7 @@ int ShFreqImport::handleChar(char c) {
 }
 
 // lat lon in deg, dist in km, time in minutes
-int ShFreqImport::shImportSendRequest(WiFiClient *client, float lat, float lon, int dist, int time) {
+int ImportAPI::sendRequest(WiFiClient *client, float lat, float lon, int dist, int time) {
 	if(!client->connected()) {
 		if(!client->connect(sonde.config.sondeapi.host, 80)) {
 			Serial.println("Connection FAILED");
@@ -273,7 +253,7 @@ int ShFreqImport::shImportSendRequest(WiFiClient *client, float lat, float lon, 
 }
 
 // return 0 if more data should be read (later), 1 if finished (close connection...)
-int ShFreqImport::shImportHandleReply(WiFiClient *client) {
+int ImportAPI::handleReply(WiFiClient *client) {
 	if(!client->connected()) return 1;
 	while(client->available()) {
 		int res = handleChar(client->read());

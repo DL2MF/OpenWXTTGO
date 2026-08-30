@@ -1,152 +1,271 @@
-var cfgs = [
-[ "", "General configuration", "https://github.com/dl9rdz/rdz_ttgo_sonde/wiki/General-configuration" ],
-[ "wifi", "Wifi mode (0=off, 1=client, 2=AP, 3=client or AP autoselect on startup)" ],
-[ "mdnsname", "Network mDNS name"],
-[ "ephftp", "FTP server download ephemeris RINEX data (gssc.esa.int/gnss/data/daily/ used by RS92 decoder)"],
-[ "debug", "Debug mode (0/1)" ],
-[ "maxsonde", "Maximum number of QRG entries (must be &leq; 50)" ],
-[ "rxlat", "Receiver fixed latitude"],
-[ "rxlon", "Receiver fixed longitude"],
-[ "rxalt", "Receiver fixed altitude"],
-[ "", "Frequency import API", "https://github.com/dl9rdz/rdz_ttgo_sonde/wiki/SondeHub-import" ],
-[ "sondeapi.fiactive", "Internet API auto channel import (0=disabled, 1=active)" ],
-[ "sondeapi.host", "API server URL (default: api.opnwx.de)"],
-[ "sondeapi.fiinterval", "Check interval in minutes (&geq; 5 Min.)" ],
-[ "sondeapi.fimaxdist", "Max. distance (km, &leq; 150km)" ],
-[ "sondeapi.fimaxage", "Max. elapsed time (hours, &leq; 24h)" ],
-[ "", "MQTT data feed setup", "https://github.com/dl9rdz/rdz_ttgo_sonde/wiki/MQTT-configuration"],
-[ "mqtt.active", "MQTT active (0=disable 1=active) [needs reboot]"],
-[ "mqtt.id", "MQTT client ID"],
-[ "mqtt.host", "MQTT server hostname/IP"],
-[ "mqtt.port", "MQTT port"],
-[ "mqtt.username", "MQTT username"],
-[ "mqtt.password", "MQTT password"],
-[ "mqtt.prefix", "MQTT message prefix"],
-[ "", "Hardware configuration [needs reboot]", "https://github.com/dl9rdz/rdz_ttgo_sonde/wiki/Hardware-configuration"],
-[ "disptype", "Display type (0=OLED/SSD1306, 1=ILI9225, 2=OLED/SH1106, 3=ILI9341, 4=ILI9342)"],
-[ "oled_sda", "OLED SDA/TFT SDA"],
-[ "oled_scl", "OLED SCL/TFT CLK"],
-[ "oled_rst", "OLED RST/TFT RST [needs reboot]"],
-[ "tft_rs", "TFT RS"],
-[ "tft_cs", "TFT CS"],
-[ "tft_spifreq", "TFT SPI speed"],
-[ "button_pin", "Button input port"],
-[ "button2_pin", "Button 2 input port"],
-[ "button2_axp", "Use AXP192 PWR as Button 2"],
-[ "touch_thresh", "Touch button threshold<br>&nbsp;&nbsp;&nbsp;&nbsp;\u25B8&nbsp;(0 for calib mode)"],
-[ "power_pout", "Power control port"],
-[ "led_pout", "LED output port"],
-[ "gps_rxd", "GPS RXD pin (-1 to disable)"],
-[ "gps_txd", "GPS TXD pin (not really needed)"],
-[ "batt_adc", "Battery measurement pin"],
-[ "sx1278_ss", "SX1278 SS"],
-[ "sx1278_miso", "SX1278 MISO"],
-[ "sx1278_mosi", "SX1278 MOSI"],
-[ "sx1278_sck", "SX1278 SCK"],
-[ "", "OLED/TFT display configuration", "https://github.com/dl9rdz/rdz_ttgo_sonde/wiki/Display-configuration" ],
-[ "screenfile", "Screen config (0=automatic; 1-5=predefined; other=custom)" ],
-[ "display", "Display screens (scan, default, ...)" ],
-[ "norx_timeout", "No-RX-timeout in seconds (-1=disabled)"],
-[ "tft_orient", "TFT orientation (0=\u21D1 1=\u21D2 2=\u21D3 3=\u21D0), OLED flip=3"],
-[ "", "Spectrum display configuration", "https://github.com/dl9rdz/rdz_ttgo_sonde/wiki/Spectrum-configuration" ],
-[ "spectrum", "Show spectrum on start (-1=no, 0=forever, >0=time [sec])" ],
-[ "startfreq", "Start frequency (MHz, default 400)" ],
-[ "channelbw", "Bandwidth (kHz)" ],
-[ "marker", "Spectrum MHz marker" ],   // maybe remove, assume always ==1?
-[ "noisefloor", "Spectrum noisefloor" ],
-[ "", "Receiver configuration", "https://github.com/dl9rdz/rdz_ttgo_sonde/wiki/Receiver-configuration" ],
-[ "freqofs", "RX frequency offset (Hz)"],
-[ "rxgain", "RX LNA gain (0=auto|1=max ... 6=min)"],
-[ "rs41.agcbw", "RS41 AGC bandwidth"],
-[ "rs41.rxbw", "RS41 RX bandwidth"],
-[ "rs92.rxbw", "RS92 RX (and AGC) bandwidth"],
-[ "rs92.alt2d", "RS92 2D fix default altitude"],
-[ "dfm.agcbw", "DFM AGC bandwidth"],
-[ "dfm.rxbw", "DFM RX bandwidth"],
-[ "m10m20.agcbw", "M10/M20 AGC bandwidth"],
-[ "m10m20.rxbw", "M10/M20 RX bandwidth"],
-[ "mp3h.agcbw", "MP3H AGC bandwidth"],
-[ "mp3h.rxbw", "MP3H RX bandwidth"],
-[ "", "<hr>", ""],
-[ "", "OpenWX settings", "https://github.com/dl2mf/rdz_ttgo_sonde/wiki/OpenWX-settings"],
-[ "openwx.active", "OWX Network connect (0=off, 1=active)"],
-[ "openwx.host", "OWX API server URL (default: api.opnwx.de)"],
-[ "openwx.status", "Station info update (0=off, 1=fixed, 2=GPS, 3=auto)"],
-[ "openwx.password", "OWX login password"],
-[ "openwx.antenna", "Station/antenna info (optional, shown on map)"],
-[ "openwx.email", "Admin email (optional, contact only in case of emergency upload errors)"],
-[ "", "<hr>", ""],
-[ "", "SondeHub settings", "https://github.com/dl9rdz/rdz_ttgo_sonde/wiki/SondeHub-settings"],
-[ "sondehub.active", "SondeHub reporting (0=disabled, 1=active)"],
-[ "sondehub.chase", "SondeHub location reporting (0=off, 1=fixed, 2=chase/GPS, 3=auto)"],
-[ "sondehub.host", "SondeHub host (DO NOT CHANGE)"],
-[ "sondehub.callsign", "Callsign"],
-[ "sondehub.antenna", "Antenna (optional, visisble on SondeHub tracker)"],
-[ "sondehub.email", "SondeHub email (optional, only used to contact in case of upload errors)"],
-[ "", "SondeHub frequency import", "https://github.com/dl9rdz/rdz_ttgo_sonde/wiki/SondeHub-import" ],
-[ "sondehub.fiactive", "SondeHub frequency import active (0=disabled, 1=active)" ],
-[ "sondehub.fiinterval", "Import frequency (minutes, &geq; 5)" ],
-[ "sondehub.fimaxdist", "Import maximum distance (km, &leq; 150)" ],
-[ "sondehub.fimaxage", "Import maximum age (hours, &leq; 24)" ],
+/*
+ * OpenWXTTGO configuration modal.
+ *
+ * The firmware ships nothing but cf.set("key","value") lines, so every label,
+ * help text, unit and control type lives in this file on SPIFFS. That keeps
+ * the generated page (and the ESP32 message buffer) small.
+ *
+ * Section entry:  [ title, bootstrap-icon, [ field, ... ] ]
+ * Field entry:    [ key, label, type, extra, help, columns ]
+ *   type "num"  extra = [min, max, step]
+ *        "sel"  extra = [[value, text], ...]
+ *        "sw"   0/1 switch          "pw"  password
+ *        "pin"  GPIO pin + touch    "txt" (default) plain text
+ *   key ""      -> subheading, label is the caption
+ *   key "!"     -> info box,    label is the text ("!!" = warning)
+ * A field whose key is unknown to the firmware (feature compiled out) is
+ * skipped, so the same file works for every build configuration.
+ */
+
+var CFG = [
+
+["General", "bi-sliders", [
+  ["wifi", "WiFi mode", "sel", [[0,"Off"],[1,"Client"],[2,"Access point"],[3,"Client, access point on failure"]],
+   "How the receiver joins the network at boot.", 6],
+  ["mdnsname", "mDNS name", "txt", 0, "Reachable as http://&lt;name&gt;.local", 6],
+  ["maxsonde", "Scan list size", "num", [1,50,1], "Number of channels on the QRG page (max. 50)", 4],
+  ["debug", "Debug mode", "sw", 0, "Verbose output on the serial console", 4],
+  ["", "Fixed receiver position", 0, 0, 0, 12],
+  ["rxlat", "Latitude", "txt", 0, 0, 4],
+  ["rxlon", "Longitude", "txt", 0, 0, 4],
+  ["rxalt", "Altitude (m)", "txt", 0, 0, 4],
+  ["!", "The fixed position is used whenever no GPS fix is available, for distance calculation and for the import API.", 0, 0, 0, 12],
+  ["", "Ephemeris download", 0, 0, 0, 12],
+  ["ephftp", "RINEX FTP server", "txt", 0, "Only used by the RS92 decoder", 12]
+]],
+
+["Station", "bi-broadcast-pin", [
+  ["openwx.active", "Enable OpenWX upload", "sw", 0, "Send decoded telemetry to the OpenWX network.", 12],
+  ["openwx.host", "OpenWX server", "txt", 0, "Default: api.opnwx.de", 8],
+  ["openwx.status", "Station report", "sel", [[0,"Off"],[1,"Fixed position"],[2,"GPS position"],[3,"Auto"]],
+   "Which position is published", 4],
+  ["openwx.password", "Login password", "pw", 0, 0, 6],
+  ["openwx.email", "Admin e-mail", "txt", 0, "Contact address, used only for upload problems", 6],
+  ["openwx.antenna", "Antenna", "txt", 0, "Free text, shown next to the receiver on the map", 12]
+]],
+
+["Import API", "bi-cloud-download", [
+  ["sondeapi.fiactive", "Enable Import API", "sw", 0,
+   "Automatically detect nearby sondes using an external API and assign them to free scan list slots.", 12],
+  ["sondeapi.host", "API Base URL", "sel",
+   [["api.opnwx.de","api.opnwx.de"],["api.v2.sondehub.org","api.v2.sondehub.org"],["api.wettersonde.net","api.wettersonde.net"]],
+   "Base URL for the sonde import API (without https://)", 8],
+  ["sondeapi.fiinterval", "Check Interval (min)", "num", [1,1440,1], "How often to poll the API", 4],
+  ["sondeapi.fimaxdist", "Max. Distance (km)", "num", [1,999,10], "Maximum 199 km", 4],
+  ["sondeapi.fimaxage", "Time Range (hours)", "num", [1,24,1], "Import sondes active within this window", 4],
+  ["sondeapi.active", "Upload to this server", "sw", 0, "Also send telemetry to the import server", 4],
+  ["!", "Imported channels take free scan list slots and are labelled with the server tag (*OWX_, *SH_, *WS_). Entries you named yourself are never overwritten.", 0, 0, 0, 12]
+]],
+
+["TTGO-SDR", "bi-usb-plug", [
+  ["freqofs", "RX frequency offset (Hz)", "num", [-10000,10000,100], "Corrects the crystal error of the SX1278", 6],
+  ["rxgain", "LNA gain", "sel", [[0,"Automatic"],[1,"1 - maximum"],[2,"2"],[3,"3"],[4,"4"],[5,"5"],[6,"6 - minimum"]], 0, 6],
+  ["", "Decoder bandwidth", 0, 0, 0, 12],
+  ["rs41.agcbw", "RS41 AGC", "num", 0, 0, 3],
+  ["rs41.rxbw", "RS41 RX", "num", 0, 0, 3],
+  ["rs92.rxbw", "RS92 RX/AGC", "num", 0, 0, 3],
+  ["rs92.alt2d", "RS92 2D altitude", "num", 0, 0, 3],
+  ["dfm.agcbw", "DFM AGC", "num", 0, 0, 3],
+  ["dfm.rxbw", "DFM RX", "num", 0, 0, 3],
+  ["m10m20.agcbw", "M10/M20 AGC", "num", 0, 0, 3],
+  ["m10m20.rxbw", "M10/M20 RX", "num", 0, 0, 3],
+  ["mp3h.agcbw", "MP3H AGC", "num", 0, 0, 3],
+  ["mp3h.rxbw", "MP3H RX", "num", 0, 0, 3],
+  ["!", "Bandwidths are in Hz and are rounded to the nearest value the SX1278 supports.", 0, 0, 0, 12]
+]],
+
+["MQTT", "bi-cloud-upload", [
+  ["mqtt.active", "Enable MQTT", "sw", 0, "Publish decoded frames and receiver status. Needs a reboot.", 12],
+  ["mqtt.host", "Broker host", "txt", 0, 0, 8],
+  ["mqtt.port", "Port", "num", [1,65535,1], 0, 4],
+  ["mqtt.id", "Client ID", "txt", 0, 0, 6],
+  ["mqtt.prefix", "Topic prefix", "txt", 0, "The last path element is used as gateway callsign", 6],
+  ["mqtt.username", "Username", "txt", 0, 0, 6],
+  ["mqtt.password", "Password", "pw", 0, 0, 6],
+  ["", "AWTRIX / IoT display", 0, 0, 0, 12],
+  ["iot.active", "Enable AWTRIX", "sw", 0, "Push sonde alerts to an AWTRIX matrix display.", 12],
+  ["iot.host", "AWTRIX host", "txt", 0, 0, 8],
+  ["iot.port", "Port", "num", [1,65535,1], 0, 4],
+  ["iot.username", "Username", "txt", 0, 0, 6],
+  ["iot.password", "Password", "pw", 0, 0, 6],
+  ["iot.prefix", "Topic prefix", "txt", 0, 0, 6],
+  ["iot.iconid", "Icon ID", "num", 0, 0, 3],
+  ["iot.iconmode", "Icon mode", "num", 0, 0, 3],
+  ["iot.repeat", "Repeat", "num", 0, 0, 3],
+  ["iot.hold", "Hold (s)", "num", 0, 0, 3],
+  ["iot.lat1", "Area latitude 1", "txt", 0, 0, 3],
+  ["iot.lon1", "Area longitude 1", "txt", 0, 0, 3],
+  ["iot.lat2", "Area latitude 2", "txt", 0, 0, 3],
+  ["iot.lon2", "Area longitude 2", "txt", 0, 0, 3],
+  ["iot.info_alt", "Info altitude (m)", "num", 0, 0, 6],
+  ["iot.alarm_alt", "Alarm altitude (m)", "num", 0, 0, 6]
+]],
+
+["Display", "bi-display", [
+  ["screenfile", "Screen set", "sel", [[0,"Automatic"],[1,"1"],[2,"2"],[3,"3"],[4,"4"],[5,"5"]],
+   "Predefined layouts, or a custom screens.txt", 4],
+  ["norx_timeout", "No-RX timeout (s)", "num", [-1,3600,1], "-1 disables the timeout", 4],
+  ["tft_orient", "TFT orientation", "sel", [[0,"0 - portrait"],[1,"1 - landscape"],[2,"2 - portrait flipped"],[3,"3 - landscape flipped"]],
+   "OLED: 3 flips the panel", 4],
+  ["display", "Screen sequence", "txt", 0, 0, 12],
+  ["", "Spectrum display", 0, 0, 0, 12],
+  ["spectrum", "Show on start", "num", [-1,600,1], "-1 = never, 0 = until a button is pressed, &gt;0 = seconds", 4],
+  ["startfreq", "Start frequency (MHz)", "num", [400,406,1], 0, 4],
+  ["channelbw", "Bandwidth (kHz)", "num", 0, 0, 4],
+  ["marker", "MHz marker", "sw", 0, 0, 6],
+  ["noisefloor", "Noise floor", "num", 0, "Reference level of the spectrum plot", 6]
+]],
+
+["Sondehub", "bi-globe", [
+  ["sondehub.active", "Enable SondeHub upload", "sw", 0, "Report decoded telemetry to SondeHub v2.", 12],
+  ["sondehub.chase", "Location reporting", "sel", [[0,"Off"],[1,"Fixed station"],[2,"Chase / GPS"],[3,"Auto"]], 0, 6],
+  ["sondehub.host", "SondeHub host", "txt", 0, "Do not change unless you know why", 6],
+  ["sondehub.callsign", "Callsign", "txt", 0, 0, 6],
+  ["sondehub.email", "E-mail", "txt", 0, "Used only to contact you about upload errors", 6],
+  ["sondehub.antenna", "Antenna", "txt", 0, "Shown on the SondeHub tracker", 12],
+  ["!", "Channel import is handled by the Import API section; select api.v2.sondehub.org there to import from SondeHub.", 0, 0, 0, 12]
+]],
+
+["Hardware", "bi-cpu", [
+  ["!!", "These settings describe the board itself. A wrong value can leave the receiver without a display or without radio. Every change needs a reboot.", 0, 0, 0, 12],
+  ["disptype", "Display type", "sel", [[0,"OLED SSD1306"],[1,"TFT ILI9225"],[2,"OLED SH1106"],[3,"TFT ILI9341"],[4,"TFT ILI9342"]], 0, 6],
+  ["tft_spifreq", "TFT SPI clock", "num", 0, 0, 6],
+  ["oled_sda", "OLED SDA / TFT SDA", "num", 0, 0, 3],
+  ["oled_scl", "OLED SCL / TFT CLK", "num", 0, 0, 3],
+  ["oled_rst", "OLED RST / TFT RST", "num", 0, 0, 3],
+  ["tft_rs", "TFT RS", "num", 0, 0, 3],
+  ["tft_cs", "TFT CS", "num", 0, 0, 3],
+  ["", "Buttons", 0, 0, 0, 12],
+  ["button_pin", "Button 1", "pin", 0, 0, 4],
+  ["button2_pin", "Button 2", "pin", 0, 0, 4],
+  ["touch_thresh", "Touch threshold", "num", 0, "0 enters the calibration mode", 4],
+  ["button2_axp", "AXP192 PWR as button 2", "sw", 0, 0, 12],
+  ["", "Peripherals", 0, 0, 0, 12],
+  ["power_pout", "Power control pin", "num", 0, 0, 3],
+  ["led_pout", "LED pin", "num", 0, 0, 3],
+  ["gps_rxd", "GPS RXD", "num", 0, "-1 disables the GPS", 3],
+  ["gps_txd", "GPS TXD", "num", 0, 0, 3],
+  ["batt_adc", "Battery ADC pin", "num", 0, 0, 3],
+  ["", "SX1278 radio", 0, 0, 0, 12],
+  ["sx1278_ss", "SS", "num", 0, 0, 3],
+  ["sx1278_miso", "MISO", "num", 0, 0, 3],
+  ["sx1278_mosi", "MOSI", "num", 0, 0, 3],
+  ["sx1278_sck", "SCK", "num", 0, 0, 3]
+]]
+
 ];
 
-function mkcfg(id, key, label, value) {
- return "<div class=\"cfgrow\"><label for=\"c_"+key+"\">"+label+"</label>"+
-        "<input id=\"c_"+key+"\" name=\""+key+"\" type=\"text\" value=\""+value+"\"/></div>\n";
-}
-function mkcfgbtn(id, key, label, value) {
-  var touch = "";
-  var v = value;
-  if(v != -1 && (v&128)) { touch = " checked"; v = v & 127; }
-  return "<div class=\"cfgrow\"><label for=\"c_"+key+"\">"+label+"</label>"+
-         "<span class=\"cfgpin\"><input id=\"c_"+key+"\" name=\""+key+"\" type=\"text\" value=\""+v+"\"/>"+
-         "<label class=\"cfgtouch\"><input type=\"checkbox\" name=\""+key+"#\""+touch+"> Touch</label></span></div>\n";
-}
-function mksep(id, label, url) {
-  if(label=="<hr>") return "";
-  var wiki = url ? " <a class=\"cfgwiki\" href=\""+url+"\" target=\"_blank\">wiki</a>" : "";
-  return "</div></section>\n<section class=\"cfgsec\"><div class=\"cfghdr\"><span class=\"cfgcaret\"></span>"+
-         label+wiki+"</div><div class=\"cfgbody\">\n";
-}
-function mknote(text) {
-  return "<div class=\"cfgnote\">"+text+"</div>\n";
+function cfesc(v) {
+  return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+         .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-function configTable() {
-  var tab = "<section class=\"cfgsec cfgfirst\"><div class=\"cfghdr\"></div><div class=\"cfgbody\">\n";
-  var id = 0;
-  for(i=0; i<cfgs.length; i++) {
-    var key = cfgs[i][0];
-    var lbl = cfgs[i][1];
-    if(key) {
-      if(key=="button_pin" || key=="button2_pin") {
-        tab += mkcfgbtn("s"+id, key, lbl, cf.get(key));
-      } else if(key=="display") {
-        tab += mkcfg("s"+id, key, lbl, cf.get(key));
-        tab += mknote(scr);
-      } else {
-        tab += mkcfg("s"+id, key, lbl, cf.get(key));
-      }
-    } else {
-      id++;
-      tab += mksep("s"+id, lbl, cfgs[i][2]);
+function cfhelp(t) { return t ? '<div class="form-text">' + t + '</div>' : ''; }
+
+function cffield(f) {
+  var key = f[0], lbl = f[1], typ = f[2], ex = f[3], help = f[4], col = f[5] || 6;
+  var open = '<div class="col-md-' + col + '">', close = '</div>';
+
+  if (key === "") return '<div class="col-12"><hr class="my-1"><h6 class="fw-semibold mb-0">' + lbl + '</h6></div>';
+  if (key === "!" || key === "!!")
+    return '<div class="col-12"><div class="alert alert-' + (key === "!" ? "info" : "warning") +
+           ' small py-2 mb-0"><i class="bi bi-' + (key === "!" ? "info-circle" : "exclamation-triangle") +
+           '"></i> ' + lbl + '</div></div>';
+
+  var v = cf.get(key), id = "c_" + key.replace(/\./g, "_");
+
+  if (typ === "sw") {
+    var on = (v !== "0" && v !== "" && v != null);
+    return open +
+      '<input type="hidden" name="' + key + '" id="' + id + '" value="' + (on ? 1 : 0) + '">' +
+      '<div class="form-check form-switch config-upload-toggle">' +
+      '<input class="form-check-input" type="checkbox" role="switch" id="' + id + '_s"' + (on ? ' checked' : '') +
+      ' onchange="document.getElementById(\'' + id + '\').value = this.checked ? 1 : 0">' +
+      '<label class="form-check-label fw-semibold" for="' + id + '_s">' + lbl + '</label></div>' +
+      cfhelp(help) + close;
+  }
+
+  var head = '<label for="' + id + '" class="form-label">' + lbl + '</label>';
+
+  if (typ === "sel") {
+    var o = '';
+    for (var i = 0; i < ex.length; i++)
+      o += '<option value="' + cfesc(ex[i][0]) + '"' +
+           (String(ex[i][0]) === String(v) ? ' selected' : '') + '>' + cfesc(ex[i][1]) + '</option>';
+    /* an unset value takes the first entry; an unknown one is kept verbatim */
+    if (o.indexOf('selected') < 0) {
+      if (v == null || v === "") o = o.replace('<option', '<option selected');
+      else o = '<option value="' + cfesc(v) + '" selected>' + cfesc(v) + '</option>' + o;
     }
+    return open + head + '<select class="form-select" id="' + id + '" name="' + key + '">' + o + '</select>' +
+           cfhelp(help) + close;
   }
-  tab += "</div></section>";
-  var cfgdiv = document.getElementById("cfgtab");
-  cfgdiv.innerHTML = tab;
 
-  // drop the empty leading section produced by the first separator
-  var first = cfgdiv.querySelector(".cfgfirst");
-  if(first && !first.querySelector(".cfgrow")) first.remove();
-
-  // collapse / expand
-  var secs = cfgdiv.getElementsByClassName("cfgsec");
-  for(i=0; i<secs.length; i++) {
-    secs[i].getElementsByClassName("cfghdr")[0].addEventListener("click", function(e) {
-      if(e.target.nodeName=="A") return;
-      this.parentNode.classList.toggle("open");
-    });
+  if (typ === "pin") {
+    var touch = '', pv = v;
+    if (pv != -1 && (pv & 128)) { touch = ' checked'; pv = pv & 127; }
+    return open + head + '<div class="input-group">' +
+      '<input type="number" class="form-control" id="' + id + '" name="' + key + '" value="' + cfesc(pv) + '">' +
+      '<span class="input-group-text"><input class="form-check-input mt-0 me-1" type="checkbox" name="' + key + '#"' +
+      touch + '> Touch</span></div>' + cfhelp(help) + close;
   }
-  if(secs.length) secs[0].classList.add("open");
+
+  var attr = '';
+  if (typ === "num" && ex) attr = ' min="' + ex[0] + '" max="' + ex[1] + '" step="' + ex[2] + '"';
+  var it = (typ === "num") ? "number" : (typ === "pw" ? "password" : "text");
+  return open + head + '<input type="' + it + '" class="form-control" id="' + id + '" name="' + key +
+         '" value="' + cfesc(v) + '"' + attr + '>' + cfhelp(help) + close;
+}
+
+function cfselTab(n) {
+  var t = document.querySelectorAll("#cfgTabs .nav-link");
+  var p = document.querySelectorAll("#cfgPanes .tab-pane");
+  for (var i = 0; i < t.length; i++) {
+    t[i].className = "nav-link" + (i === n ? " active" : "");
+    p[i].className = "tab-pane fade" + (i === n ? " show active" : "");
+  }
+  try { sessionStorage.setItem("owxcfgtab", n); } catch (e) { }
+}
+
+/* Does the group starting after index j contain a key this firmware knows? */
+function cfgroupUsed(list, j) {
+  for (var k = j + 1; k < list.length; k++) {
+    var key = list[k][0];
+    if (key === "") return false;          /* next subheading, nothing in between */
+    if (key && key !== "!" && key !== "!!" && cf.has(key)) return true;
+  }
+  return false;
+}
+
+function configModal() {
+  var tabs = '', panes = '', n = 0;
+  for (var i = 0; i < CFG.length; i++) {
+    var sec = CFG[i], rows = '', used = 0, groupOn = true;
+    for (var j = 0; j < sec[2].length; j++) {
+      var f = sec[2][j];
+      if (f[0] === "") {
+        /* drop a subheading whose whole group is compiled out */
+        groupOn = cfgroupUsed(sec[2], j);
+        if (!groupOn) continue;
+      } else if (!groupOn) continue;
+      if (f[0] && f[0] !== "!" && f[0] !== "!!" && !cf.has(f[0])) continue;
+      if (f[0] && f[0] !== "!" && f[0] !== "!!") used++;
+      rows += cffield(f);
+      if (f[0] === "display" && typeof scr !== "undefined")
+        rows += '<div class="col-12"><div class="form-text">' + scr + '</div></div>';
+    }
+    if (!used) continue;   /* whole section compiled out */
+    tabs += '<li class="nav-item" role="presentation"><button type="button" class="nav-link' +
+            (n === 0 ? ' active' : '') + '" onclick="cfselTab(' + n + ')"><i class="bi ' + sec[1] + '"></i> ' +
+            sec[0] + '</button></li>';
+    panes += '<div class="tab-pane fade' + (n === 0 ? ' show active' : '') +
+             '" role="tabpanel"><div class="row g-3 mt-1">' + rows + '</div></div>';
+    n++;
+  }
+  document.getElementById("cfgTabs").innerHTML = tabs;
+  document.getElementById("cfgPanes").innerHTML = panes;
+  try {
+    var s = parseInt(sessionStorage.getItem("owxcfgtab"), 10);
+    if (s > 0 && s < n) cfselTab(s);
+  } catch (e) { }
 }
