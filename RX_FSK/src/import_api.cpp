@@ -63,7 +63,7 @@ void ImportAPI::usekeyvalue() {
         if(strcmp(keyword,"frequency")==0) { if(isnan(freq)) freq = atof(value); } // prefer tx_frequency if available
 	// ## 20220303 - DL2MF - to avoid dupes get rid of this shit!
         //if(strcmp(keyword,"tx_frequency")==0) freq = atof(value);
-        if(strcmp(keyword,"type")==0) strcpy(type, value);
+        if(strcmp(keyword,"type")==0) { strncpy(type, value, sizeof(type)-1); type[sizeof(type)-1] = 0; }
 }
 
 /* populate qrg.txt with frequency of near sonde */
@@ -155,7 +155,7 @@ int ImportAPI::handleChar(char c) {
         case COPYID:
                 // copy ID "A1234567" until second '"' is earched
                 if(c=='"') { id[idpos] = 0; importState++; }
-                else id[idpos++] = c;
+                else if(idpos < (int)sizeof(id)-1) id[idpos++] = c;
                 break;
         case AFTERID:
                 // wait for '{' in '"A1234567": { ...'
@@ -166,7 +166,7 @@ int ImportAPI::handleChar(char c) {
                 break;
         case COPYKEY:
                 if(c=='"') { importState++; keyword[keywordpos] = 0; /* printf("Key: >%s<\n", keyword);*/ }
-                else keyword[keywordpos++] = c;
+                else if(keywordpos < (int)sizeof(keyword)-1) keyword[keywordpos++] = c;
                 break;
         case AFTERKEY:
                 if(c==':') {
@@ -190,7 +190,7 @@ int ImportAPI::handleChar(char c) {
                         value[valuepos]=0; importState=SKIPVAL; usekeyvalue();
                         if(c!=',' && c!='}') break;
                 }       
-                else { value[valuepos++] = c; break; }
+                else { if(valuepos < (int)sizeof(value)-1) value[valuepos++] = c; break; }
                 // intenionall fall-through
         case SKIPVAL:
                 // This is rather fragile, we *should* handle more escaping and so on but do not do so so far, only simple quotes
@@ -213,7 +213,7 @@ int ImportAPI::handleChar(char c) {
                 break;
         case COPYSTRINGVAL:
                 if(c=='"') { importState=SKIPVAL; value[valuepos]=0; usekeyvalue(); }
-                else value[valuepos++] = c;
+                else if(valuepos < (int)sizeof(value)-1) value[valuepos++] = c;
                 break;
         case ENDORNEXT:
                 // next we have to see either a final "}', or a comma before the next id

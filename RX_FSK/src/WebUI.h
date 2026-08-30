@@ -34,6 +34,11 @@ void setupConfigData();
 /* (Re-)register all HTTP routes and start the server. */
 void SetupAsyncServer();
 
+/* millis() deadline after which loop() reboots; 0 = no reboot pending.
+ * The control page sets this instead of calling ESP.restart() from the
+ * AsyncTCP callback, which would kill the task before the reply is sent. */
+extern unsigned long pendingReboot;
+
 /* Lookup helpers for the WiFi list. */
 int fetchWifiIndex(const char *id);
 const char *fetchWifiSSID(int i);

@@ -333,12 +333,14 @@ void Sonde::setConfig(const char *cfg) {
 		{
 			int idx = 0;
 			char *ptr;
-			while(val) {
+			/* one slot is reserved for the -1 terminator; without this bound a long
+			   "display" value overwrites the rest of the config struct */
+			const int maxidx = (int)(sizeof(config.display) / sizeof(config.display[0])) - 1;
+			while(val && idx < maxidx) {
 				ptr = strchr(val,',');
 				if(ptr) *ptr = 0;
 				config.display[idx++] = atoi(val);
 				val = ptr?ptr+1:NULL;
-				Serial.printf("appending value %d  next is %s\n", config.display[idx-1], val?val:"");
 			}
 			config.display[idx] = -1;
 			break;

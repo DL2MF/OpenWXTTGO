@@ -136,6 +136,8 @@ void MQTT::publishPacket(SondeInfo *si)
     this->username = gwid;	
 
     char payload[1024];
+    payload[0] = 0;   /* RS92 and MP3H never set batteryVoltage, so the guard below
+                         can be false and the buffer would stay uninitialised */
 	
 	if ( !isnan(si->freq) && !isnan(s->lat)  && !isnan(s->lon)  && !isnan(s->alt)  && !isnan(s->vs)  && !isnan(s->hs)  && !isnan(s->dir)  && !isnan(s->sats)  && !isnan(s->time)  && !isnan(s->frame)  && !isnan(s->launchKT)  && !isnan(s->burstKT)   && !isnan(s->batteryVoltage)) {
 

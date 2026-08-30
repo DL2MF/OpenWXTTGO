@@ -221,7 +221,7 @@ void sondeapi_send_data(WiFiClient * client, SondeInfo * s, struct st_sondeapi *
           "\"rssi\": %.1f,"
           "\"frame\": %d,"
           "\"type\": \"%s\",",
-          version_name, version_id,
+          version_name, version_id, stationCallsign(),
           timeinfo.tm_year + 1900, timeinfo.tm_mon + 1, timeinfo.tm_mday, timeinfo.tm_hour, timeinfo.tm_min, timeinfo.tm_sec,
           manufacturer_string[realtype], s->d.ser,
           ts.tm_year + 1900, ts.tm_mon + 1, ts.tm_mday, ts.tm_hour, ts.tm_min, ts.tm_sec,

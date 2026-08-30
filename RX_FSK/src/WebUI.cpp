@@ -100,6 +100,8 @@ const String sondeTypeSelect(int activeType) {
 #define MESSAGE_BUFSZ (10240 * 4 - 2048)
 #endif
 char message[MESSAGE_BUFSZ]; //needs to be large enough for all forms (not checked in code)
+
+unsigned long pendingReboot = 0;
 // QRG form is currently about 24kb with 100 entries
 
 ///////////////////////// Functions for Reading / Writing QRG list from/to qrg.txt
@@ -220,7 +222,7 @@ const char *handleQRGPost(AsyncWebServerRequest * request) {
     AsyncWebParameter *freq = request->getParam(label, true);
     snprintf(label, 10, "S%d", i);
     AsyncWebParameter *launchsite = request->getParam(label, true);
-    if (!freq) continue;
+    if (!freq || !launchsite) continue;
     snprintf(label, 10, "T%d", i);
     AsyncWebParameter *type = request->getParam(label, true);
     if (!type) continue;
@@ -260,13 +262,16 @@ void setupWifiList() {
   }
   int i = 0;
 
-  while (file.available()) {
+  /* networks[] holds MAX_WIFI entries; a longer networks.txt used to run past
+     the end of the array and corrupt the heap. */
+  while (file.available() && i < MAX_WIFI) {
     String line = readLine(file);  //file.readStringUntil('\n');
     if (!file.available()) break;
     networks[i].id = line;
     networks[i].pw = readLine(file); // file.readStringUntil('\n');
     i++;
   }
+  if (file.available()) Serial.printf("networks.txt: more than %d entries, ignoring the rest\n", MAX_WIFI);
   nNetworks = i;
   Serial.print(i); Serial.println(" networks in networks.txt\n");
   for (int j = 0; j < i; j++) {
@@ -527,12 +532,12 @@ const char *createLiveJson() {
 
   /* Receiver status, used by the livemap sidebar and the gateway popup */
   {
-    /* Station name: MQTT id if configured, else the mDNS name */
-    const char *call = sonde.config.mqtt.id;
-    if (*call == 0 || strcmp(call, "NOCALL") == 0) call = sonde.config.mdnsname;
+    const char *call = stationCallsign();
     const char *board = boardName(sonde.fingerprint, fingerprintValue, fingerprintText);
     const char *antenna = "";
-    char jbuf2[192], jbuf3[192];
+    /* one buffer per argument: they are all evaluated before the call, so
+       reusing jbuf made two fields print the same string */
+    char jbuf2[192], jbuf3[192], jbuf4[192];
 #if FEATURE_OPENWX
     antenna = sonde.config.openwx.antenna;
 #elif FEATURE_SONDEHUB
@@ -546,7 +551,7 @@ const char *createLiveJson() {
             (unsigned long)(millis() / 1000), (unsigned)ESP.getFreeHeap(),
             sonde.ipaddr.c_str(), sonde.isAP ? 1 : 0, (int)WiFi.RSSI(),
             sonde.config.maxsonde, sonde.currentSonde, totalFrames, ephtxt[ephstate],
-            jsonstr(sonde.config.mdnsname, jbuf, sizeof(jbuf)), map_name);
+            jsonstr(sonde.config.mdnsname, jbuf4, sizeof(jbuf4)), map_name);
   }
 
   /* Full scan list, so the map can show every channel and not just the tuned one */
@@ -680,10 +685,10 @@ struct st_configitems config_list[] = {
   {"iot.iconmode", -3, &sonde.config.iot.iconmode},
   {"iot.repeat", -3, &sonde.config.iot.repeat},
   {"iot.hold", -3, &sonde.config.iot.hold},
-  {"iot.lat1", 63, &sonde.config.iot.lat1},
-  {"iot.lon1", 63, &sonde.config.iot.lon1},
-  {"iot.lat2", 63, &sonde.config.iot.lat2},
-  {"iot.lon2", 63, &sonde.config.iot.lon2},
+  {"iot.lat1", -7, &sonde.config.iot.lat1},
+  {"iot.lon1", -7, &sonde.config.iot.lon1},
+  {"iot.lat2", -7, &sonde.config.iot.lat2},
+  {"iot.lon2", -7, &sonde.config.iot.lon2},
   {"iot.info_alt", 0, &sonde.config.iot.info_alt},
   {"iot.alarm_alt", 0, &sonde.config.iot.alarm_alt},  
 #endif
@@ -736,6 +741,12 @@ struct st_configitems config_list[] = {
 
 const int N_CONFIG = (sizeof(config_list) / sizeof(struct st_configitems));
 
+/* Cache key for the SPIFFS assets: changes with every firmware build and with
+ * every SPIFFS image, so a long max-age never serves a stale file. */
+static void assetVersion(char *ptr) {
+  sprintf(ptr + strlen(ptr), "%s-%c%d", version_id, SPIFFS_MAJOR + 'A' - 1, SPIFFS_MINOR);
+}
+
 /* Configuration page.
  *
  * Rendered as an OpenWXSDR style modal: the firmware emits only the current
@@ -748,9 +759,12 @@ const char *createConfigForm(int saved) {
     "<!DOCTYPE html><html><head><meta charset=\"UTF-8\">"
     "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
     "<title>OpenWXTTGO Configuration</title>"
+    "<link rel=\"stylesheet\" href=\"cfgbase.css\">"
     "<link href=\"https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css\" rel=\"stylesheet\">"
     "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css\">"
-    "<link rel=\"stylesheet\" href=\"style.css?v=3\"></head>"
+    "<link rel=\"stylesheet\" href=\"style.css?v=");
+  assetVersion(ptr);
+  strcat(ptr, "\"></head>"
     "<body class=\"owx-cfg\"><form action=\"config.html\" method=\"post\" novalidate>"
     "<div class=\"modal-dialog modal-lg\"><div class=\"modal-content\">"
     "<div class=\"modal-header\">"
@@ -808,7 +822,12 @@ const char *createConfigForm(int saved) {
     }
     strcat(ptr, "\");\n");
   }
-  strcat(ptr, "</script>\n<script src=\"cfg.js?v=3\"></script>\n<script>configModal()</script>\n</body></html>");
+  strcat(ptr, "</script>\n<script src=\"cfg.js?v=");
+  assetVersion(ptr);
+  strcat(ptr, "\"></script>\n<script>try{configModal()}catch(e){"
+              "document.getElementById('cfgMsg').innerHTML='<div class=\"alert alert-danger py-2 mb-0\">"
+              "Could not load <code>cfg.js</code> from the receiver. "
+              "<a href=\"config.html\">Reload</a></div>'}</script>\n</body></html>");
   Serial.printf("Config form: size=%d bytes\n", strlen(message));
   return message;
 }
@@ -951,7 +970,9 @@ const char *handleControlPost(AsyncWebServerRequest * request) {
     }
     else if (param.equals("reboot")) {
       Serial.println("equals reboot");
-      ESP.restart();
+      /* Restarting from inside the AsyncTCP callback kills the task before the
+         response is flushed; loop() picks this up instead. */
+      pendingReboot = millis() + 500;
     }
   }
   return "";
@@ -1195,8 +1216,8 @@ const char *sendGPX(AsyncWebServerRequest * request) {
     return "ERROR";
   }
   SondeInfo *si = &sonde.sondeList[index];
-  strcpy(si->d.id, "test");
-  si->d.lat = 48; si->d.lon = 11; si->d.alt = 500;
+  /* (used to overwrite the live decoder data with test values here) */
+  if (!VALIDPOS(si->d.validPos)) return "ERROR";
   snprintf(ptr, 10240, "<?xml version='1.0' encoding='UTF-8'?>\n"
            "<gpx version=\"1.1\" creator=\"http://rdzsonde.local\" xmlns=\"http://www.topografix.com/GPX/1/1\" "
            "xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" "
@@ -1291,14 +1312,14 @@ void SetupAsyncServer() {
   });
   server.on("/dashboard.js", HTTP_GET, [](AsyncWebServerRequest * request) {
     AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/dashboard.js", "application/javascript");
-    response->addHeader("Cache-Control", "max-age=60");
+    response->addHeader("Cache-Control", "max-age=86400");
     request->send(response);
   });
   server.on("/livemap.js", HTTP_GET, [](AsyncWebServerRequest * request) {
     // No template processor here: the script contains '%' (modulo) and would be
     // mangled by the %PLACEHOLDER% substitution.
     AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/livemap.js", "application/javascript");
-    response->addHeader("Cache-Control", "max-age=60");
+    response->addHeader("Cache-Control", "max-age=86400");
     request->send(response);
   });
   server.on("/update.html", HTTP_GET,  [](AsyncWebServerRequest * request) {
@@ -1335,6 +1356,7 @@ void SetupAsyncServer() {
     // Open file
     // store file object in request->_tempObject
     //request->send(200, "text/html", createEditForm(request->getParam(0)->value()));
+    if (request->params() < 1) { request->send(400, "text/plain", "missing file name"); return; }
     const String filename = request->getParam(0)->value();
     File file = SPIFFS.open("/" + filename, "r");
     int state = 0;
@@ -1362,21 +1384,28 @@ void SetupAsyncServer() {
   server.on("/style.css", HTTP_GET, [](AsyncWebServerRequest * request) {
     AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/style.css", "text/css");
     // short lifetime: a SPIFFS upload has to become visible without a hard reload
-    response->addHeader("Cache-Control", "max-age=60");
+    response->addHeader("Cache-Control", "max-age=86400");
+    request->send(response);
+  });
+
+  // Offline fallback layout for config.html, loaded before the Bootstrap CDN
+  server.on("/cfgbase.css", HTTP_GET, [](AsyncWebServerRequest * request) {
+    AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/cfgbase.css", "text/css");
+    response->addHeader("Cache-Control", "max-age=86400");
     request->send(response);
   });
 
   // About dialog: strings and live.json rendering for index.html
   server.on("/about.js", HTTP_GET, [](AsyncWebServerRequest * request) {
     AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/about.js", "application/javascript");
-    response->addHeader("Cache-Control", "max-age=60");
+    response->addHeader("Cache-Control", "max-age=86400");
     request->send(response);
   });
 
   // Configuration renderer: sections, labels and control types for config.html
   server.on("/cfg.js", HTTP_GET, [](AsyncWebServerRequest * request) {
     AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/cfg.js", "application/javascript");
-    response->addHeader("Cache-Control", "max-age=60");
+    response->addHeader("Cache-Control", "max-age=86400");
     request->send(response);
   });
 

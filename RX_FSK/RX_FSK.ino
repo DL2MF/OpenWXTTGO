@@ -59,8 +59,12 @@ uint8_t pmu_irq = 0;
 // shared by OTAUpdate.cpp and geteph.cpp
 WiFiClient client;
 
-/* Sonde.h: enum SondeType { STYPE_DFM,, STYPE_RS41, STYPE_RS92, STYPE_M10M20, STYPE_M10, STYPE_M20, STYPE_MP3H }; */
-const char *sondeTypeStrSH[NSondeTypes] = { "DFM", "RS41", "RS92", "Mxx"/*never sent*/, "M10", "M20", "MRZ" };
+/* One entry per enum SondeType (Sonde.h):
+ * STYPE_API, STYPE_DFM, STYPE_RS41, STYPE_RS92, STYPE_M10M20, STYPE_M10, STYPE_M20, STYPE_MP3H
+ * The list used to start at STYPE_DFM, so every uploaded type was shifted by one
+ * and MP3H read past the end. Keep it aligned with manufacturer_string[]. */
+const char *sondeTypeStrSH[NSondeTypes] = { "API"/*never sent*/, "DFM", "RS41", "RS92",
+                                            "Mxx"/*never sent*/, "M10", "M20", "MRZ" };
 const char *dfmSubtypeStrSH[16] = {
   "0x00",		// 0x00 - DL2MF
   "0x01",		// 0x01 - DL2MF
@@ -235,6 +239,10 @@ void setup()
 {
   char buf[12];
   // Open serial communications and wait for port to open:
+  /* The default 256 byte TX buffer makes Serial.print block for ~22 ms at
+     115200 baud once it fills. The web handlers run on the AsyncTCP task, so
+     that stall drops concurrent requests. */
+  Serial.setTxBufferSize(2048);
   Serial.begin(/*921600 */115200);
   for (int i = 0; i < 39; i++) {
     int v = gpio_get_level((gpio_num_t)i);
@@ -922,6 +930,12 @@ void loopTouchCalib() {
 void loop() {
   Serial.printf("\nMAIN: Running loop in state %d [currentDisp:%d, lastDisp:%d]. free heap: %d, unused stack: %d\n",
                 mainState, currentDisplay, lastDisplay, ESP.getFreeHeap(), uxTaskGetStackHighWaterMark(0));
+  /* reboot requested by the control page, once the reply has gone out */
+  if (pendingReboot && (long)(millis() - pendingReboot) >= 0) {
+    Serial.println("Reboot requested via web interface");
+    Serial.flush();
+    ESP.restart();
+  }
   switch (mainState) {
     case ST_DECODER:
 #ifndef DISABLE_MAINRX

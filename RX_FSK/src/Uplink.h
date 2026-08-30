@@ -34,6 +34,14 @@ enum { SH_LOC_OFF, SH_LOC_FIXED, SH_LOC_CHASE, SH_LOC_AUTO };
                                calcLatLonDist( gpsPos.lat, gpsPos.lon, sonde.config.rxlat, sonde.config.rxlon ) > MIN_LOC_AUTO_DIST ) )
 extern float calcLatLonDist(float lat1, float lon1, float lat2, float lon2);
 
+/* Callsign this station reports itself under: the MQTT client id when it is
+ * configured, otherwise the mDNS name. Used by the uplinks and by live.json. */
+static inline const char *stationCallsign() {
+	const char *call = sonde.config.mqtt.id;
+	if (*call == 0 || strcmp(call, "NOCALL") == 0) call = sonde.config.mdnsname;
+	return call;
+}
+
 /* All defined in RX_FSK.ino */
 extern boolean connected;
 extern const char *sondeTypeStrSH[NSondeTypes];

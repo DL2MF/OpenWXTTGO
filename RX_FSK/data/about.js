@@ -151,7 +151,10 @@
         if (m && RX.map) m.innerHTML = '<i class="fa fa-globe"></i> ' + esc(RX.map);
         render();
       })
-      .catch(function () { render(); });
+      .catch(function () {
+        /* receiver unreachable: still show the static part of the dialog */
+        render();
+      });
   }
 
   window.showAbout = function () {

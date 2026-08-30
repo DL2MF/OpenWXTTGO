@@ -1,0 +1,122 @@
+/*
+ * cfgbase.css - offline layout fallback for config.html.
+ *
+ * config.html pulls Bootstrap 5 from a CDN. When the receiver runs as an
+ * access point, or the browser has no internet, that request fails and the
+ * dialog collapses into an unreadable stack. This file provides the handful of
+ * Bootstrap classes the page actually uses, and is loaded BEFORE the CDN link
+ * so the real Bootstrap still wins whenever it is reachable.
+ *
+ * SPDX-License-Identifier: GPL-2.0+
+ */
+
+.modal-dialog { position: relative; width: auto; margin: 0 auto; }
+.modal-content {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 15px;
+}
+.modal-header { display: flex; align-items: center; }
+.modal-title { margin: 0; font-size: 1.2rem; }
+.modal-body { flex: 1 1 auto; }
+.modal-footer { display: flex; align-items: center; justify-content: flex-end; }
+.btn-close {
+  width: 1em; height: 1em;
+  padding: 0.25em;
+  border: 0;
+  background: transparent;
+  opacity: 0.5;
+  text-decoration: none;
+}
+.btn-close::before { content: "\00d7"; font-size: 1.6rem; line-height: 0.6; color: #000; }
+.btn-close:hover { opacity: 1; }
+
+.nav { display: flex; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+.nav-tabs { border-bottom: 1px solid #dee2e6; }
+.nav-tabs .nav-link {
+  margin-bottom: -1px;
+  border: 1px solid transparent;
+  border-radius: 6px 6px 0 0;
+  background: none;
+  cursor: pointer;
+}
+.tab-content > .tab-pane { display: none; }
+.tab-content > .active { display: block; }
+.fade { transition: opacity 0.15s linear; }
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  margin-right: -12px;
+  margin-left: -12px;
+}
+.row > * { padding-right: 12px; padding-left: 12px; box-sizing: border-box; }
+.g-3 { row-gap: 1rem; }
+.col-12 { flex: 0 0 100%; max-width: 100%; }
+.col-md-3 { flex: 0 0 25%;  max-width: 25%; }
+.col-md-4 { flex: 0 0 33.3333%; max-width: 33.3333%; }
+.col-md-6 { flex: 0 0 50%;  max-width: 50%; }
+.col-md-8 { flex: 0 0 66.6666%; max-width: 66.6666%; }
+.col-md-12 { flex: 0 0 100%; max-width: 100%; }
+@media (max-width: 768px) {
+  .col-md-3, .col-md-4, .col-md-6, .col-md-8 { flex: 0 0 100%; max-width: 100%; }
+}
+
+.form-label { display: inline-block; }
+.form-control, .form-select {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid #ced4da;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  box-sizing: border-box;
+}
+.form-text { display: block; color: #6c757d; }
+.form-check { display: block; min-height: 1.5rem; padding-left: 1.5em; }
+.form-check-input { float: left; margin-left: -1.5em; }
+.form-switch { padding-left: 2.5em; }
+.form-switch .form-check-input { width: 2em; height: 1em; margin-left: -2.5em; }
+.form-check-label { display: inline-block; }
+.input-group { display: flex; flex-wrap: nowrap; align-items: stretch; }
+.input-group > .form-control { width: 1%; flex: 1 1 auto; border-radius: 6px 0 0 6px; }
+.input-group-text {
+  display: flex;
+  align-items: center;
+  padding: 6px 10px;
+  border: 1px solid #ced4da;
+  border-left: 0;
+  border-radius: 0 6px 6px 0;
+  background: #e9ecef;
+}
+
+.alert { padding: 10px 14px; border: 1px solid transparent; border-radius: 8px; }
+.alert-info    { background: #cff4fc; border-color: #b6effb; color: #055160; }
+.alert-warning { background: #fff3cd; border-color: #ffecb5; color: #664d03; }
+.alert-success { background: #d1e7dd; border-color: #badbcc; color: #0f5132; }
+.alert-danger  { background: #f8d7da; border-color: #f5c2c7; color: #842029; }
+
+.btn {
+  display: inline-block;
+  padding: 6px 14px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font: inherit;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn-secondary { background: #6c757d; color: #fff; }
+.btn-warning   { background: #ffc107; color: #000; }
+.text-dark { color: #212529; }
+.fw-semibold { font-weight: 600; }
+.my-1 { margin-top: 0.25rem; margin-bottom: 0.25rem; }
+.mb-0 { margin-bottom: 0; }
+.mt-1 { margin-top: 0.25rem; }
+.py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+.p-0 { padding: 0; }
+.p-3 { padding: 1rem; }
+.px-3 { padding-left: 1rem; padding-right: 1rem; }
+.pt-3 { padding-top: 1rem; }
