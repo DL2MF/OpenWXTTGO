@@ -847,7 +847,21 @@ body.owx-cfg {
   border-radius: 15px;
   box-shadow: 0 10px 30px rgba(0,0,0,0.25);
 }
-.owx-cfg .modal-header { border-radius: 15px 15px 0 0; }
+/* Bootstrap keeps its modal padding in --bs-modal-* variables that are declared
+   on .modal; this page uses .modal-content standalone, so they are set here. */
+.owx-cfg .modal-header {
+  border-radius: 15px 15px 0 0;
+  padding: 16px 22px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.owx-cfg .modal-body { padding: 0; }
+.owx-cfg .modal-footer {
+  padding: 16px 22px 20px;
+  gap: 12px;
+  border-top: 1px solid #e2e8f0;
+  border-radius: 0 0 15px 15px;
+}
+.owx-cfg .modal-footer .btn { margin: 0; }
 .owx-cfg .modal-title { font-weight: 700; color: #2d3748; }
 .owx-cfg .modal-title .bi { color: #667eea; }
 .owx-cfg .nav-tabs .nav-link { color: #4a5568; font-size: 14px; padding: 6px 12px; }
@@ -858,7 +872,7 @@ body.owx-cfg {
   border-color: #dee2e6 #dee2e6 #fff;
 }
 .owx-cfg .nav-tabs .nav-link .bi { margin-right: 4px; }
-.owx-cfg .tab-content { max-height: 62vh; overflow-y: auto; }
+.owx-cfg .tab-content { max-height: 60vh; overflow-y: auto; padding-bottom: 8px; }
 .owx-cfg .form-label { font-size: 13px; font-weight: 600; margin-bottom: 2px; color: #4a5568; }
 .owx-cfg .form-text { font-size: 11px; }
 .owx-cfg h6 { color: #667eea; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; }

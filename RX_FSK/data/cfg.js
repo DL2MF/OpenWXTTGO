@@ -217,6 +217,20 @@ function cffield(f) {
          '" value="' + cfesc(v) + '"' + attr + '>' + cfhelp(help) + close;
 }
 
+/* Close the dialog.
+ * config.html is normally loaded into the iframe of the setup shell, so
+ * navigating to index.html here would nest the whole interface inside the
+ * modal. Hand control back to the parent tab bar instead. */
+function cfClose() {
+  /* Reload the shell itself, never this frame: calling the parent's selTab()
+   * from in here would tear down the very frame running the call. */
+  try {
+    if (window.parent !== window) { window.parent.location.href = "index.html"; return false; }
+  } catch (e) { /* different origin, fall through */ }
+  location.href = "index.html";
+  return false;
+}
+
 function cfselTab(n) {
   var t = document.querySelectorAll("#cfgTabs .nav-link");
   var p = document.querySelectorAll("#cfgPanes .tab-pane");
