@@ -25,7 +25,10 @@ const char *sondeTypeStr[NSondeTypes] = { "*API", "DFM ", "RS41", "RS92", "Mxx "
 const char *sondeTypeLongStr[NSondeTypes] = { "API-Import", "DFM (all)", "RS41", "RS92", "M10/M20", "M10 ", "M20 ", "MP3-H1" };
 const char sondeTypeChar[NSondeTypes] = { 'A', 'D', '4', 'R', 'M', 'M', '2', '3' };
 const char *manufacturer_string[]={"OpenWX", "Graw", "Vaisala", "Vaisala", "Meteomodem", "Meteomodem", "Meteomodem", "Meteo-Radiy"};
-const char *DEFEPH="gssc.esa.int/gnss/data/daily/%1$04d/brdc/brdc%2$03d0.%3$02dn.gz";
+// The tiny newlib printf on the ESP32 does not support %n$ positional
+// parameters, so only URLs with the arguments in order are supported.
+//const char *DEFEPH="gssc.esa.int/gnss/data/daily/%1$04d/brdc/brdc%2$03d0.%3$02dn.gz";
+const char *DEFEPH="gssc.esa.int/cddis/gnss/data/daily/%04d/brdc/brdc%03d0.%02dn.gz";
 
 int fingerprintValue[]={ 17, 31, 64, 4, 55, 48, 23, 128+23, 119, 128+119, -1 };
 const char *fingerprintText[]={

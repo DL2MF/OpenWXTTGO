@@ -15,6 +15,7 @@
 
 #include "FEATURE_SONDEHUB.h"
 #include "Uplink.h"
+#include "DFM.h"   /* enum DFMSubtype, dfmSubtypeLong[] */
 #include "WifiState.h"
 #include "Sonde.h"
 #include "Display.h"
@@ -325,11 +326,12 @@ void sondehub_send_data(WiFiClient * client, SondeInfo * s, struct st_sondehub *
   }
 
   /* if there is a subtype (DFM only) */
-  if ( TYPE_IS_DFM(s->type) && s->d.subtype > 0 && s->d.subtype < 16 ) {
-    const char *t = dfmSubtypeStrSH[s->d.subtype];
+  if ( TYPE_IS_DFM(s->type) && s->d.subtype > 0 ) {
     // as in https://github.com/projecthorus/radiosonde_auto_rx/blob/e680221f69a568e1fdb24e76db679233f32cb027/auto_rx/autorx/sonde_specific.py#L84
-    if (t) sprintf(w, "\"subtype\": \"%s\",", t);
-    else sprintf(w, "\"subtype\": \"DFMx%X\",", s->d.subtype); // Unknown subtype
+    if ( (s->d.subtype & 0xF) != DFM_UNK )
+      sprintf(w, "\"subtype\": \"%s\",", dfmSubtypeLong[s->d.subtype & 0xF]);
+    else
+      sprintf(w, "\"subtype\": \"DFMx%X\",", s->d.subtype >> 4); // Unknown subtype
     w += strlen(w);
   } else if ( s->type == STYPE_RS41 ) {
     char buf[11];

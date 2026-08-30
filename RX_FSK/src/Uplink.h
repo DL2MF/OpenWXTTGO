@@ -45,7 +45,8 @@ static inline const char *stationCallsign() {
 /* All defined in RX_FSK.ino */
 extern boolean connected;
 extern const char *sondeTypeStrSH[NSondeTypes];
-extern const char *dfmSubtypeStrSH[16];
+/* DFM subtype names, indexed by enum DFMSubtype (defined in DFM.cpp) */
+extern const char *dfmSubtypeLong[];
 
 #if FEATURE_SONDEHUB || FEATURE_OPENWX
 extern WiFiClient shclient;

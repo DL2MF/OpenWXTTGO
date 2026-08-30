@@ -19,6 +19,14 @@
 #define DFM_NORMAL 0
 #define DFM_INVERSE 1
 
+/* Resolved DFM model. Until 2025 the raw CFG channel nibble was stored in
+ * SondeData::subtype; it is now this enum, because channel 0xA and 0xC are
+ * each shared by two models. */
+enum DFMSubtype { DFM_UNDEF, DFM_UNK, DFM_06, DFM_06P, DFM_PS15, DFM_09, DFM_09P, DFM_17, DFM_17P };
+
+extern const char *dfmSubtypeLong[];
+extern const char *dfmSubtypeShort[];
+
 /* Main class */
 class DFM
 {

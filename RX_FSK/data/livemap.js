@@ -507,7 +507,7 @@
         '<td>' + esc(s.launchsite || '-') + '</td>' +
         '<td>' + esc(s.id || '-') + '</td>' +
         '<td>' + (s.alt != null ? Number(s.alt).toFixed(0) + ' m' : '-') + '</td>' +
-        '<td>' + (s.rssi != null ? (s.rssi / 2).toFixed(0) + ' dBm' : '-') + '</td>' +
+        '<td>' + (s.rssi != null ? (s.rssi / -2).toFixed(0) + ' dBm' : '-') + '</td>' +
         '<td>' + (s.since != null ? fmtDuration(s.since) : '-') + '</td>' +
         '<td><span class="label ' + (s.state === 1 ? 'label-success' : s.state === 0 ? 'label-warning' : 'label-default') + '">' +
         (s.state === 1 ? 'RX' : s.state === 0 ? 'no signal' : 'idle') + '</span> ' +
@@ -537,7 +537,7 @@
     $('#cur-type').text(cur.type || '-');
     $('#cur-site').text(cur.launchsite || '-');
     $('#cur-id').text(cur.id || '-');
-    $('#cur-rssi').text(cur.rssi != null ? (cur.rssi / 2).toFixed(0) + ' dBm' : '-');
+    $('#cur-rssi').text(cur.rssi != null ? (cur.rssi / -2).toFixed(0) + ' dBm' : '-');
     $('#cur-frame').text(cur.vframe != null ? cur.vframe : '-');
     var cres = (cur.res != null && cur.res < RES_TEXT.length) ? cur.res : 3;
     $('#cur-res').html('<span class="label ' + RES_LABEL[cres] + '">' + RES_TEXT[cres] + '</span>');

@@ -78,7 +78,7 @@
       row('Type', '<span class="badge-sonde-type ' + badgeClass(s.type) + '">' + esc(s.type) + '</span>');
       row('Launch site', esc(s.launchsite || '-'));
       row('Sonde ID', s.id ? esc(s.id) : '&mdash;');
-      row('RSSI', s.rssi != null ? (s.rssi / 2).toFixed(0) + ' dBm' : '-');
+      row('RSSI', s.rssi != null ? (s.rssi / -2).toFixed(0) + ' dBm' : '-');
       if (s.alt != null) row('Altitude', Math.round(s.alt) + ' m');
       row(s.state === 1 ? 'Receiving for' : 'No signal for', s.since != null ? fmtUptime(s.since) : '-');
       return '<div class="receiver-card ' + st.cls + '">' +

@@ -623,7 +623,12 @@ int M10M20::decodeframeM20(uint8_t *data) {
  	uint32_t tow = getint24(data+15);
         uint16_t week = getint16(data+26);
         si->time = (tow+week*604800+315964800)-18;
-	si->vframe =si->time - 315964800;
+	/* upstream compensates the -18 s leap correction here, so the virtual
+	   frame number matches the one other receivers report */
+	si->vframe =si->time - 315964800 + 18;
+
+	// vBatt
+	si->batteryVoltage = data[0x26] * (3.3/255);
                 
         si->validTime = true;
 	}

@@ -87,7 +87,9 @@ typedef struct st_sondedata {
 	char ser[12];
         bool validID;
 	char typestr[5];			// decoded type (use type if *typestr==0)
-	int8_t subtype;   /* 0 for none/unknown, hex type for dfm, 1/2 for M10/M20 */
+	int16_t subtype;  /* DFM: enum DFMSubtype, plus (CFG channel << 4) when the
+	                     channel is unknown; M10/M20: 1/2; 0 = not yet known.
+	                     int8_t overflowed to a negative value for channels >=8 */
         // decoded position
         float lat;			// latitude
         float lon;			// longitude

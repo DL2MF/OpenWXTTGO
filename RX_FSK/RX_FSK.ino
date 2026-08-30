@@ -65,24 +65,6 @@ WiFiClient client;
  * and MP3H read past the end. Keep it aligned with manufacturer_string[]. */
 const char *sondeTypeStrSH[NSondeTypes] = { "API"/*never sent*/, "DFM", "RS41", "RS92",
                                             "Mxx"/*never sent*/, "M10", "M20", "MRZ" };
-const char *dfmSubtypeStrSH[16] = {
-  "0x00",		// 0x00 - DL2MF
-  "0x01",		// 0x01 - DL2MF
-  "0x02",		// 0x02 - DL2MF
-  "0x03",		// 0x03 - DL2MF
-  "0x04",		// 0x04 - DL2MF
-  "0x05",		// 0x05 - DL2MF
-  "DFM06",	// 0x06
-  "PS15",		// 0x07
-  "0x08",		// 0x08 - DL2MF
-  "0x09",		// 0x09 - DL2MF
-  "DFM09",	// 0x0A
-  "DFM17",	// 0x0B
-  "DFM09P",	// 0x0C
-  "DFM17",	// 0x0D
-  "0x0E",		// 0x0E - DL2MF
-  "0x0F"		// 0x0F - DL2MF
-};
 
 
 #if FEATURE_SONDEHUB

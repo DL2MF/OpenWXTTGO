@@ -44,8 +44,17 @@ static struct st_dfmstat {
 	uint8_t nameregtop;
 	uint8_t lastdat;
 	uint8_t cycledone; // 0=no; 1=OK, 2=partially/with errors
-	float meas[5+2];
+	uint8_t posmode;   // DAT field assignment: <=2 classic, >=3 new layout
+	uint8_t invers;    // frame polarity: 1 = DFM17/DFM06, 0 = DFM09
+	float meas[9];
+	uint16_t measok;   // bit mask of the meas[] entries received so far
+	uint8_t ptu_chan;  // max CFG channel; 0xC is DFM09P or DFM17
+	uint8_t sensP;     // pressure channel present
 } dfmstate;
+
+/* Indexed by enum DFMSubtype */
+const char *dfmSubtypeLong[]  = { "", "DFMxx", "DFM06", "DFM06P", "PS15", "DFM09", "DFM09P", "DFM17", "DFM17P" };
+const char *dfmSubtypeShort[] = { "", "DFMx",  "DFM6",  "DF6P",   "PS15", "DFM9",  "DF9P",   "DF17",  "D17P"  };
 
 int DFM::setup(float frequency, int type) 
 {
@@ -221,6 +230,10 @@ const char* typestr[16]={
 void DFM::killid() {
 	SondeData *sd = &(sonde.si()->d);
 	sd->validID = false;
+	/* without this a stale id/serial survived the sonde change that
+	   triggered killid() in the first place */
+	*(sd->id) = 0;
+	*(sd->ser) = 0;
 	memset((void *)&dfmstate, 0, sizeof(dfmstate));
 }
 
@@ -268,9 +281,13 @@ void DFM::finddfname(uint8_t *b)
 						}
 						if(i==6) {
 							snprintf(sd->id, 10, "D%x ", id);
+							memcpy(sd->ser, sd->id+1, 9);
 							sd->validID = true;
-							sd->subtype = (st>>4)&0x0F;
-							strncpy(sd->typestr, typestr[ (st>>4)&0x0F ], 5);
+							/* the CFG channel alone cannot tell 0xC apart
+							   (DFM09P vs DFM17), so resolve it in decodeCFG */
+							sd->subtype = 0;
+							dfmstate.ptu_chan = (st>>4)&0x0F;
+							strcpy(sd->typestr, "DFM");
 							return;
 						}
 						dfmstate.lastfrcnt = 0;
@@ -317,11 +334,13 @@ void DFM::finddfname(uint8_t *b)
 					dfmstate.nameregok = i;
 					// generate id.....
 					snprintf(sd->id, 10, "D%d", ((dfmstate.dat[2*i]<<16)|dfmstate.dat[2*i+1])%100000000);
+					memcpy(sd->ser, sd->id+1, 9);
 					Serial.print("\nNEW AUTOID:");
 					Serial.println(sd->id);
 					sd->validID = true;
-					sd->subtype = (st>>4)&0x0F;
-					strncpy(sd->typestr, typestr[ (st>>4)&0x0F ], 5);
+					sd->subtype = 0;
+					dfmstate.ptu_chan = (st>>4)&0x0F;
+					strcpy(sd->typestr, "DFM");
 				}
 				if(dfmstate.nameregok==i) {
 					Serial.print(" ID OK");
@@ -349,13 +368,13 @@ void DFM::finddfname(uint8_t *b)
 
 static float get_Temp() {
 	SondeData *si = &(sonde.si()->d);
-	if(!si->validID) { // type not yet known, so don't try to decode
+	if(!si->subtype) { // type not yet resolved, so don't try to decode
 		return NAN;
 	}
 	float f = dfmstate.meas[0],
 		f1 = dfmstate.meas[3],
 		f2 = dfmstate.meas[4];
-	if(si->subtype >= 0x0C) {
+	if(dfmstate.sensP) {
 		f = dfmstate.meas[1];
 		f1 = dfmstate.meas[5];
 		f2 = dfmstate.meas[6];
@@ -386,24 +405,47 @@ void DFM::decodeCFG(uint8_t *cfg)
 	finddfname(cfg);
 	// get meas
 	uint8_t conf_id = (*cfg)>>4;
-	if(conf_id<=6) {
+	if(conf_id<=8) {
 		uint32_t val = (cfg[1]<<12) | (cfg[2]<<4) | cfg[3];
 		uint8_t exp = cfg[0] & 0xF;
 		dfmstate.meas[conf_id] = val / (float)(1<<exp);
+		dfmstate.measok |= (1 << conf_id);
 		Serial.printf("meas %d is %f (%d,%d)\n", conf_id, dfmstate.meas[conf_id], val, exp);
 	}
+	/* Resolve the subtype once channel 6 has arrived: the CFG channel number
+	   alone cannot tell 0xC (DFM09P) from 0xC (DFM17), and a max channel of
+	   0xA is a DFM17 when the frame polarity is inverted, else a DFM09. */
+	if( si->validID && si->subtype==0 && (dfmstate.measok & (1<<6)) ) {
+		switch(dfmstate.ptu_chan) {
+		case 0x6: si->subtype = DFM_06; break;
+		case 0x7:
+		case 0x8: si->subtype = DFM_06P; dfmstate.sensP = 1; break;
+		case 0xA: si->subtype = dfmstate.invers ? DFM_17 : DFM_09; break;
+		case 0xB: si->subtype = DFM_17; break;
+		case 0xC:
+			if(dfmstate.meas[6] < 220e3) { si->subtype = DFM_09P; dfmstate.sensP = 1; }
+			else si->subtype = DFM_17;
+			break;
+		case 0xD: si->subtype = DFM_17P; dfmstate.sensP = 1; break;
+		default:  si->subtype = DFM_UNK;
+		}
+		if( si->subtype == DFM_UNK ) {
+			snprintf(si->typestr, 5, "DFx%x", dfmstate.ptu_chan);
+			si->subtype |= (dfmstate.ptu_chan<<4);
+		} else {
+			strcpy(si->typestr, dfmSubtypeShort[si->subtype]);
+		}
+		Serial.printf("DFM subtype resolved: chan %x -> %s\n", dfmstate.ptu_chan, si->typestr);
+	}
 	// get batt
-	if(si->validID && si->subtype>=0x0A) {
-		// otherwise don't try, as we might not have the right type yet...
-		int cid = (si->subtype >= 0x0C) ? 0x7 : 0x5;
+	if(si->validID && dfmstate.ptu_chan>=0x0A && si->subtype>0) {
+		int cid = dfmstate.sensP ? 0x7 : 0x5;
 		if(conf_id == cid) {
 			uint16_t val = cfg[1]<<8 | cfg[2];
 			si->batteryVoltage = val / 1000.0;
 			Serial.printf("battery: %f\n", si->batteryVoltage);
 		}
 	}
-	// new aprs ID (dxlaprs, autorx) is now "D" + serial (8 digits) by consensus
-	memcpy(sonde.si()->d.ser, sonde.si()->d.id+1, 9);
 }
 
 #if 0
@@ -475,58 +517,86 @@ void DFM::decodeDAT(uint8_t *dat)
 		dfmstate.lastdat = dat[6];
 	}
 	dfmstate.good |= (1<<dat[6]);
+	/* Two DAT field layouts exist. dat[2] of block 0 selects: <=2 is the
+	   classic assignment, >=3 moves msec/lat/lon/alt/speeds one block down.
+	   Decoding a new-layout sonde with the classic offsets yields garbage. */
+	uint32_t u32 = ((uint32_t)dat[0]<<24) + ((uint32_t)dat[1]<<16) + ((uint32_t)dat[2]<<8) + (uint32_t)dat[3];
+	uint16_t u16 = ((uint16_t)dat[4]<<8) + dat[5];
 	switch(dat[6]) {
 	case 0:
-		Serial.print("Packet counter: "); Serial.print(dat[3]);	
+		Serial.print("Packet counter: "); Serial.print(dat[3]);
 		dfmstate.frame = dat[3];
+		dfmstate.posmode = dat[2];
+		if(dat[2] <= 1 || dat[2] >= 5) dfmstate.posmode = 2;
+		if(dfmstate.posmode >= 3) {
+			dfmstate.msec = (((uint16_t)dat[0])<<8) + (uint16_t)dat[1];
+			si->hs = u16 * 0.01;
+			Serial.printf(" [mode %d] UTC-msec: %d, hor-V: %.2f", dfmstate.posmode, dfmstate.msec, si->hs);
+			if(si->hs != 0) si->validPos |= 0x10; else si->validPos &= ~0x10;
+		}
 		break;
 	case 1:
-		{
-		int val = (((uint16_t)dat[4])<<8) + (uint16_t)dat[5];
-		Serial.print("UTC-msec: "); Serial.print(val);
-		dfmstate.msec = val; 
-		//uint32_t tmp = ((uint32_t)dat[0]<<24) + ((uint32_t)dat[1]<<16) + ((uint32_t)dat[2]<<8) + ((uint32_t)dat[3]);
-		//si->sats = bitCount(tmp); 
+		if(dfmstate.posmode <= 2) {
+			Serial.print("UTC-msec: "); Serial.print(u16);
+			dfmstate.msec = u16;
+		} else {
+			float lat = (int32_t)u32 * 0.0000001;
+			float dir = u16 * 0.01;
+			Serial.print("GPS-lat: "); Serial.print(lat);
+			Serial.print(", dir: "); Serial.print(dir);
+			if( lat!=0 && si->lat!=0 && abs(lat-si->lat)>.25 ) killid();
+			si->lat = lat;
+			si->dir = dir;
+			if(lat!=0 || dir!=0) si->validPos |= 0x21; else si->validPos &= ~0x21;
 		}
 		break;
 	case 2:
-		{
-		float lat, vh;
-		lat = (int32_t)(((uint32_t)dat[0]<<24) + ((uint32_t)dat[1]<<16) + ((uint32_t)dat[2]<<8) + ((uint32_t)dat[3]));
-		vh = ((uint16_t)dat[4]<<8) + dat[5];
-		Serial.print("GPS-lat: "); Serial.print(lat*0.0000001);
-		Serial.print(", hor-V: "); Serial.print(vh*0.01);
-		lat = lat*0.0000001;
-		if( lat!=0 && si->lat!=0 && abs(lat-si->lat)>.25 ) killid();
-		si->lat = lat;
-		si->hs = vh*0.01;
-		if(lat!=0 || vh!=0) si->validPos |= 0x11;  else si->validPos &= ~0x11;
+		if(dfmstate.posmode <= 2) {
+			float lat = (int32_t)u32 * 0.0000001;
+			float vh = u16;
+			Serial.print("GPS-lat: "); Serial.print(lat);
+			Serial.print(", hor-V: "); Serial.print(vh*0.01);
+			if( lat!=0 && si->lat!=0 && abs(lat-si->lat)>.25 ) killid();
+			si->lat = lat;
+			si->hs = vh*0.01;
+			if(lat!=0 || vh!=0) si->validPos |= 0x11;  else si->validPos &= ~0x11;
+		} else {
+			float lon = (int32_t)u32 * 0.0000001;
+			float vv = (int16_t)u16;
+			Serial.print("GPS-lon: "); Serial.print(lon);
+			Serial.print(", vv: "); Serial.print(vv*0.01);
+			if( lon!=0 && si->lon!=0 && abs(lon-si->lon)>.25 ) killid();
+			si->lon = lon;
+			si->vs = vv*0.01;
+			if(lon!=0 || vv!=0) si->validPos |= 0x0A; else si->validPos &= ~0x0A;
 		}
 		break;
 	case 3:
-		{
-		float lon, dir;
-		lon = (int32_t)(((uint32_t)dat[0]<<24) + ((uint32_t)dat[1]<<16) + ((uint32_t)dat[2]<<8) + (uint32_t)dat[3]);
-		dir = ((uint16_t)dat[4]<<8) + dat[5];
-		lon = lon*0.0000001;
-		if( lon!=0 && si->lon!=0 && abs(lon-si->lon)>.25 ) killid();
-		si->lon = lon;
-		si->dir = dir*0.01;
-		Serial.print("GPS-lon: "); Serial.print(si->lon);
-		Serial.print(", dir: "); Serial.print(si->dir);
-		if(lon != 0 || dir != 0) si->validPos |= 0x22; else si->validPos &= ~0x22;
+		if(dfmstate.posmode <= 2) {
+			float lon = (int32_t)u32 * 0.0000001;
+			float dir = u16 * 0.01;
+			if( lon!=0 && si->lon!=0 && abs(lon-si->lon)>.25 ) killid();
+			si->lon = lon;
+			si->dir = dir;
+			Serial.print("GPS-lon: "); Serial.print(si->lon);
+			Serial.print(", dir: "); Serial.print(si->dir);
+			if(lon != 0 || dir != 0) si->validPos |= 0x22; else si->validPos &= ~0x22;
+		} else {
+			float alt = u32 * 0.01;
+			Serial.print("GPS-height: "); Serial.print(alt);
+			si->alt = alt;
+			if(alt!=0) si->validPos |= 0x04; else si->validPos &= ~0x04;
 		}
 		break;
 	case 4:
-		{
-		float alt, vv;
-		alt = ((uint32_t)dat[0]<<24) + ((uint32_t)dat[1]<<16) + ((uint32_t)dat[2]<<8) + dat[3];
-		vv = (int16_t)( ((int16_t)dat[4]<<8) | dat[5] );
-		Serial.print("GPS-height: "); Serial.print(alt*0.01);
-		Serial.print(", vv: "); Serial.print(vv*0.01);
-		si->alt = alt*0.01;
-		si->vs = vv*0.01;
-		if(alt!=0 || vv != 0) si->validPos |= 0x0C; else si->validPos &= ~0x0C;
+		if(dfmstate.posmode <= 2) {
+			float alt = u32 * 0.01;
+			float vv = (int16_t)u16 * 0.01;
+			Serial.print("GPS-height: "); Serial.print(alt);
+			Serial.print(", vv: "); Serial.print(vv);
+			si->alt = alt;
+			si->vs = vv;
+			if(alt!=0 || vv != 0) si->validPos |= 0x0C; else si->validPos &= ~0x0C;
 		}
 		break;
 	case 8:
@@ -585,6 +655,8 @@ int DFM::processDFMdata(uint8_t dt) {
                                 sonde.si()->rssi = rssi;
                                 sonde.si()->afc = afc;
 				invers = (rxdata == 0x6566A5AA)?1:0;
+				/* 1 = DFM17 or DFM06, 0 = DFM09; used to resolve max chan 0xA */
+				dfmstate.invers = invers;
                         }
                 } else {
                         rxbitc = (rxbitc+1)%16; // 16;

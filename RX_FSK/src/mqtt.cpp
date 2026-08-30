@@ -162,7 +162,7 @@ void MQTT::publishPacket(SondeInfo *si)
         "\"time\": %u,"
         "\"frame\": %u,"
         "\"validTime\": %d,"
-        "\"rssi\": %d,"
+        "\"rssi\": %.1f,"
         "\"afc\": %d,"
         //"\"rxStat\": \"%s\","
         //"\"rxStart\": %u,"
@@ -191,7 +191,7 @@ void MQTT::publishPacket(SondeInfo *si)
         s->time,
         s->frame,
         (int)s->validTime,
-        si->rssi,
+        si->rssi / -2.0,   /* raw reading is -2 x dBm */
         si->afc,
         //si->rxStat,
         //si->rxStart,

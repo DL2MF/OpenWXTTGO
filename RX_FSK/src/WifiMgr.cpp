@@ -351,7 +351,10 @@ void loopWifiScan() {
   disp.rdis->setFont(FONT_SMALL);
   disp.rdis->drawString(0, 0, "WiFi Scan...");
   uint8_t dispw, disph, dispxs, dispys;
-  disp.rdis->getDispSize(&disph, &dispw, &dispxs, &dispys);
+  /* getDispSize() returns (height, width, lineskip, colskip): the last two
+     were swapped here, so the SSID lines were spaced by the column width. */
+  disp.rdis->getDispSize(&disph, &dispw, &dispys, &dispxs);
+  int dwidth = dispxs ? dispw / dispxs : dispw;
 
   int line = 0;
   int cnt = 0;
@@ -362,7 +365,7 @@ void loopWifiScan() {
   int n = WiFi.scanNetworks();
   for (int i = 0; i < n; i++) {
     String ssid = WiFi.SSID(i);
-    disp.rdis->drawString(0, dispys * (1 + line), ssid.c_str());
+    disp.rdis->drawString(0, dispys * (1 + line), ssid.c_str(), dwidth);
     line = (line + 1) % (disph / dispys);
     String mac = WiFi.BSSIDstr(i);
     String encryptionTypeDescription = translateEncryptionType(WiFi.encryptionType(i));
