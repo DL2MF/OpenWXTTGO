@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html class=" vedgeeu idc0_343"><head>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8">
+  <title>rdzTTGOSonde Server</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" type="text/css" href="TTGO_Setup-Dateien/style.css">
+</head>
+<body>
+ <div class="wrapper"><div class="header">
+  <!--h2>rdzTTGOSonde Server</h2-->
+<div class="topnav" id="myTopnav">
+	<a href="#qrg" onclick="selTab(event,'QRG')" class="tablinks" id="defaultTab">QRG</a>
+	<a href="#data" onclick="selTab(event,'Data')" class="tablinks">Data</a>
+	<!--a href="#map" onclick="selTab(event,'Map')" class="tablinks">OpenWX</a-->
+	<a href="#map" onclick="selTab(event,'Map')" class="tablinks">OpenWX</a>	
+	<a href="#live" onclick="document.location.href='livemap.html'" class="tablinks">LiveMap</a>
+	<a href="#ctrl" onclick="selTab(event,'Control')" class="tablinks">Control</a>
+	<a href="#config" onclick="selTab(event,'Config')" class="tablinks active">Config</a>
+	<a href="#wifi" onclick="selTab(event,'WiFi')" class="tablinks">WiFi</a>
+	<a href="#about" onclick="selTab(event,'About')" class="tablinks">About</a>
+	<a href="javascript:void(0);" class="icon" onclick="myFunction()">
+		<span class="hamburger"></span>
+	</a>
+</div>
+</div>
+
+<div id="QRG" class="tabcontent" data-src="qrg.html" style="display: none;">
+	<iframe class="tci" src=""></iframe>
+</div>
+
+<div id="WiFi" class="tabcontent" data-src="wifi.html" style="display: none;">
+	<iframe class="tci" src=""></iframe>
+</div>
+
+<div id="Data" class="tabcontent" data-src="status.html" style="display: none;">
+	<iframe class="tci" src=""></iframe>
+</div>
+
+<div id="Map" class="tabcontent" data-src="map.html" style="display: none;">
+	<iframe class="tci" src=""></iframe>
+</div>
+
+<div id="Config" class="tabcontent" data-src="config.html" style="display: flex;">
+	<iframe class="tci" src="TTGO_Setup-Dateien/config.htm"></iframe>
+</div>
+
+<div id="Control" class="tabcontent" data-src="control.html" style="display: none;">
+	<iframe class="tci" src=""></iframe>
+</div>
+
+<div id="About" class="tabcontent" style="display: none;">
+<div class="tci">
+   rdzTTGowx<br>
+   Copyright © 2019-2022 by Hansi Reiser, DL9RDZ<br>
+   (version DL2MF-20221006)<br><br>
+
+   <a href="http://192.168.178.95/upd.html">Check for update (requires TTGO internet connection via WiFi)</a><br><br>
+
+   with contributions by Vigor and Xavier (M20 support), 
+   <a href="https://www.dl2mf.de/" target="_blank">Meinhard Guenther, DL2MF (Fieldmode, Config, early fork)</a>,<br>
+   <a href="https://github.com/LukePrior">Luke Prior</a> and <a href="https://github.com/oh3bsg">OH3BSG</a> (SondeHub support),
+   <a href="https://github.com/bazjo">Johannes</a>, <a href="http://www.p1337.synology.me/dokuwiki/doku.php?id=public:wettersonden">Robert Stefanowicz</a>,
+   <a href="https://github.com/puspis">Josema</a>, and probably some more people I forgot to mention here.
+
+<br>
+   <br>
+   Autodetect info: Fingerprint 151 (TTGO T-Beam (V1.0), SPI TFT@4,13,14)<br>
+   <br>
+    RS92 RINEX eph state: Disabled<br>
+    <br>
+    This program is free software; you can redistribute it and/or
+    modify it under the terms of the GNU General Public License as
+    published by the Free Software Foundation; either version 2 of
+    the License, or (at your option) any later version.<br>
+    See <a href="https://www.gnu.org/licenses/gpl-2.0.txt">https://www.gnu.org/licenses/gpl-2.0.txt</a>
+    for details.
+</div>
+</div>
+
+</div>
+<script>
+function selTab(evt, id) {
+	var i, tabcontent, tablinks;
+	tabcontent=document.getElementsByClassName("tabcontent");
+	for(i=0; i<tabcontent.length; i++) {
+		tabcontent[i].style.display = "none";
+		var link = tabcontent[i].dataset.src;
+		if(link) {
+			var iframe = tabcontent[i].getElementsByTagName("iframe")[0];
+			iframe.setAttribute("src", "");
+		}
+	}
+	tablinks=document.getElementsByClassName("tablinks");
+	for(i=0; i<tablinks.length; i++) {
+		tablinks[i].className = tablinks[i].className.replace(" active", "");
+	}	
+	var act = document.getElementById(id);
+	act.style.display = "flex";
+	evt.currentTarget.className += " active";
+	
+	var link = act.dataset.src;
+	if(link) {
+		var iframe = act.getElementsByTagName("iframe")[0];
+		iframe.setAttribute("src", link);
+	}
+	var x = document.getElementById("myTopnav");
+    x.className = "topnav";
+}
+/* Toggle between adding and removing the "responsive" class to topnav when the user clicks on the icon */
+function myFunction() {
+  var x = document.getElementById("myTopnav");
+  if (x.className === "topnav") {
+    x.className += " responsive";
+  } else {
+    x.className = "topnav";
+  }
+}
+document.getElementById("defaultTab").click();
+</script>
+
+
+
+
+</body></html>

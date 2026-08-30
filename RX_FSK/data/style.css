@@ -784,3 +784,42 @@ body.owx-page {
   padding: 12px 0 16px;
   text-align: right;
 }
+
+/* ---------------------------------------------------------------------------
+ * Layout corrections for the OpenWXSDR CI pages.
+ * The legacy rule "html { display: inline-block; margin: 0 auto; text-align:
+ * center }" makes the root box shrink-to-fit, so cards with "margin: 0 auto"
+ * ended up as wide as their own content instead of as wide as each other.
+ * ------------------------------------------------------------------------ */
+html:has(body.owx-page) {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+.owx-page { text-align: left; }
+.owx-page .owx-card,
+.owx-page .owx-sonde,
+.owx-page .owx-empty,
+.owx-page .footer {
+  width: 100%;
+  box-sizing: border-box;
+}
+/* Single-button card: the button spans the full card width. */
+.owx-page .ctlgrid.ctlone .ctlbtn { padding-left: 30px; padding-right: 30px; }
+
+/* ---------------------------------------------------------------------------
+ * WiFi page
+ * ------------------------------------------------------------------------ */
+.owx-page table.owx-wifi td.owx-ch { width: 46px; text-align: center; }
+.owx-page table.owx-wifi td input[type=text] { width: 100%; box-sizing: border-box; }
+.owx-page table.owx-wifi .owx-badge { background: var(--owx-accent); }
+.owx-page .owx-note {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--owx-accent);
+  background: var(--owx-soft);
+  border-radius: 0 8px 8px 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--owx-muted);
+}

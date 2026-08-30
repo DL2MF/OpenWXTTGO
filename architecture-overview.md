@@ -467,6 +467,9 @@ Structural, not stylistic — these are the places where the current shape will 
 | 2026-08-29 | Chasemapper support removed | build |
 | 2026-08-29 | all APRS support removed (aprs.*, AXUDP, KISS, APRS-IS, beacon, config keys) | build, both FEATURE_SONDEHUB settings |
 | 2026-08-29 | livemap rebuilt in the OpenWX status-page style; `live.json` extended with `rx` and `sondes` | build, node --check, id cross-check |
+| 2026-08-30 | `welcome()` on both displays shows the OpenWXTTGO logo and the version id only; `COL_OPENWX` (0x4D3F) added in `Display.cpp` | build |
+| 2026-08-30 | `createWIFIForm()` rebuilt in the OpenWXSDR CI (card, AP badge, header save button); `htmlattr()` escapes SSID/password into the value attributes | build |
+| 2026-08-30 | `style.css`: `html:has(body.owx-page)` neutralises the legacy `display:inline-block` root box so all cards share one width; `.ctlgrid.ctlone` lets Reboot span its card; `.owx-note`, `.owx-wifi` added | build |
 
 Every move was checked line-by-line against the pre-refactor sketch: apart from eight intentional
 linkage changes (`wifi_state` losing `static`, the `networks[]` struct gaining the name
@@ -475,4 +478,4 @@ lost or altered.
 
 ---
 
-*Generated from the working tree on 2026-08-29. Source of every claim: the files named above.*
+*Generated from the working tree on 2026-08-30. Source of every claim: the files named above.*

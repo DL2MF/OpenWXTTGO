@@ -1,0 +1,12 @@
+{"name": "OpenWX",
+	"duration": 5, 
+	"icon": 46475,
+	"text": [ 
+		{ "t": "OpenWX Alarm T1320233 : ","c": "FF0000"}, 
+		{ "t": "405.70MHz Bergen ","c": "00FF00"}, 
+		{ "t": "52.6108 10.2830 ","c": "0000FF"}, 
+		{ "t": " Alt:86.8m Vs:0.2m/s","c": "FFFF00"}
+	],
+	"pushIcon": 1,
+	"repeat": 2
+}

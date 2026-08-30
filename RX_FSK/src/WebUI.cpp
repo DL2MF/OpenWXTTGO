@@ -315,23 +315,54 @@ void setupWifiList() {
 }
 
 
+/* Escape a string for use inside an HTML double-quoted attribute. */
+static const char *htmlattr(const char *src, char *buf, size_t buflen) {
+  size_t o = 0;
+  if (!src) src = "";
+  while (*src && o + 7 < buflen) {
+    switch (*src) {
+      case '"':  memcpy(buf + o, "&quot;", 6); o += 6; break;
+      case '&':  memcpy(buf + o, "&amp;", 5);  o += 5; break;
+      case '<':  memcpy(buf + o, "&lt;", 4);   o += 4; break;
+      case '>':  memcpy(buf + o, "&gt;", 4);   o += 4; break;
+      default:   buf[o++] = *src;
+    }
+    src++;
+  }
+  buf[o] = 0;
+  return buf;
+}
+
 const char *createWIFIForm() {
   char *ptr = message;
-  char tmp[4];
+  char esc[100];
   strcpy(ptr, HTMLHEAD); strcat(ptr, "</head>");
   HTMLBODY(ptr, "wifi.html");
-  strcat(ptr, "<table><tr><th>Nr</th><th>SSID</th><th>Password</th></tr>");
+  strcat(ptr, "<div class=\"owx-card owx-compact\">"
+              "<div class=\"owx-card-title\">WiFi networks <span class=\"owx-sub\">access point and known stations</span>"
+              "<input type=\"submit\" class=\"save owx-head-save\" value=\"Save changes\"/></div>"
+              "<table class=\"owx-table owx-wifi\">"
+              "<tr><th>Nr</th><th>SSID</th><th>Password</th></tr>");
   for (int i = 0; i < MAX_WIFI; i++) {
-    sprintf(tmp, "%d", i);
-    sprintf(ptr + strlen(ptr), "<tr><td>%s</td><td><input name=\"S%d\" type=\"text\" value=\"%s\"/></td>"
-            "<td><input name=\"P%d\" type=\"text\" value=\"%s\"/></td>",
-            i == 0 ? "<b>AP</b>" : tmp,
-            i + 1, i < nNetworks ? networks[i].id.c_str() : "",
-            i + 1, i < nNetworks ? networks[i].pw.c_str() : "");
+    strcat(ptr, "<tr><td class=\"owx-ch\">");
+    if (i == 0) strcat(ptr, "<span class=\"owx-badge\">AP</span>");
+    else sprintf(ptr + strlen(ptr), "%d", i);
+    sprintf(ptr + strlen(ptr),
+            "</td><td><input name=\"S%d\" type=\"text\" autocomplete=\"off\" spellcheck=\"false\" "
+            "placeholder=\"%s\" value=\"%s\"/></td>",
+            i + 1, i == 0 ? "access point name" : "network name",
+            i < nNetworks ? htmlattr(networks[i].id.c_str(), esc, sizeof(esc)) : "");
+    sprintf(ptr + strlen(ptr),
+            "<td><input name=\"P%d\" type=\"text\" autocomplete=\"off\" spellcheck=\"false\" "
+            "placeholder=\"open\" value=\"%s\"/></td></tr>",
+            i + 1, i < nNetworks ? htmlattr(networks[i].pw.c_str(), esc, sizeof(esc)) : "");
   }
-  strcat(ptr, "</table>");
-  //</div><div class=\"footer\"><input type=\"submit\" class=\"update\" value=\"Update\"/>");
-  HTMLSAVEBUTTON(ptr);
+  strcat(ptr, "</table>"
+              "<div class=\"owx-note\">Row <b>AP</b> is the receiver's own access point, used when no "
+              "known network is in range. The other rows are tried in order. Leave a row empty to skip it. "
+              "Changes take effect after a reboot.</div>"
+              "</div>");
+  /* the submit button sits in the card header; HTMLBODYEND closes .content */
   HTMLBODYEND(ptr);
   Serial.printf("WIFI form: size=%d bytes\n", strlen(message));
   return message;

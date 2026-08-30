@@ -333,12 +333,13 @@ void U8x8Display::drawTriangle(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y
 
 void U8x8Display::welcome() {
 	u8x8->clear();
-  	setFont(FONT_LARGE);
-  	drawString(8 - strlen(version_name) / 2, 0, version_name);
-  	drawString(8 - strlen(version_id) / 2, 2, version_id);
-  	setFont(FONT_SMALL);
-	drawString(0, 4, "RS41/92,DFM,Mx0");
-  	drawString(0, 6, "by Hansi, DL9RDZ");
+	// OpenWXTTGO text logo, version information in the row below
+	setFont(FONT_LARGE);
+	int len = strlen(version_name);
+	drawString(len < 16 ? (16 - len) / 2 : 0, 1, version_name);
+	setFont(FONT_SMALL);
+	len = strlen(version_id);
+	drawString(len < 16 ? (16 - len) / 2 : 0, 4, version_id);
 }
 
 static String previp;
@@ -708,23 +709,18 @@ void ILI9225Display::drawBitmap(uint16_t x1, uint16_t y1, const uint16_t* bitmap
 	SPI_MUTEX_UNLOCK();
 }
 
+// OpenWX brand blue #4DA6FF as RGB565
+#define COL_OPENWX 0x4D3F
+
 void ILI9225Display::welcome() {
 	SPI_MUTEX_LOCK();
 	tft->fillScreen(0);
 	SPI_MUTEX_UNLOCK();
-        setFont(6);
-        drawString(0, 0*22, version_name, WIDTH_AUTO, 0xff00);
-        setFont(5);
-	int l=3*22;
-	if(sonde.config.tft_orient&1) {
-        	drawString(0, 1*22, "RS41/92,DFM,M10/20");
-	} else {
-        	drawString(0, 1*22, "RS41,RS92,");
-        	drawString(0, 2*22, "DFM,M10/20");
-		l+=22;
-	}
-       	drawString(0, l, version_id);
-       	drawString(0, l+2*22, "by Hansi, DL9RDZ");
+	// OpenWXTTGO text logo in OpenWX blue, version information in the row below
+	setFont(6);
+	drawString(0, 1*22, version_name, WIDTH_AUTO, COL_OPENWX);
+	setFont(5);
+	drawString(0, 3*22, version_id);
 }
 
 void ILI9225Display::drawIP(uint16_t x, uint16_t y, int16_t width, uint16_t fg, uint16_t bg) {
