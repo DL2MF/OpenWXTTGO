@@ -1,17 +1,19 @@
 # Changelog
 
+## 2026-08-29e
+MQTT gateway id from the topic prefix (OPENWXSDR/DL2MF-6/ -> DL2MF-6).
+Balloon/chute PNG markers, popup 8h, livemap Setup -> TTGO
+before About, compact scan list.
+
 ## 2026-08-29d
-MQTT: <prefix>uptime -> <prefix>status (OpenWXSDR format); data.gw now
-carries the gateway id, not the login. QRG/Data restyled in OpenWXSDR CI;
-new local dashboard.html/js fed by live.json replaces the sondecheck link.
+uptime -> status topic (OpenWXSDR format). QRG/Data in OpenWXSDR CI;
+local dashboard fed by live.json.
 
 ## 2026-08-29c
-OpenWX tab embeds mqtt.openwx.de; OpenWX navbar in index.html; livemap
-sidebar + OpenWXSDR receiver marker. FIX: escape strings in live.json.
+mqtt.openwx.de in the OpenWX tab; livemap sidebar + receiver marker.
+FIX: escape strings in live.json; livemap must bypass the
+%PLACEHOLDER% processor.
 
-## 2026-08-29b
-WebIf -> WebUI. Removed all APRS and Chasemapper. FIX: serve the livemap
-without the %PLACEHOLDER% processor.
-
-## 2026-08-29a
-Split RX_FSK.ino 4247 -> 965 lines into src/ modules.
+## 2026-08-29a/b
+Split RX_FSK.ino 4247 -> 965 lines into src/ modules; WebIf -> WebUI;
+APRS and Chasemapper removed.
