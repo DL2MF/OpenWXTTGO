@@ -9,6 +9,9 @@
 #ifndef inttypes_h
         #include <inttypes.h>
 #endif
+/* Bins published by /api/spectrum; the sweep is decimated down to this. */
+#define SCANNER_APIBINS 512
+
 class Scanner
 {
 private:

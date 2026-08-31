@@ -1,9 +1,9 @@
 # Changelog
 
 ## 2026-08-31d
-Fix link error "dram0_0_seg overflowed": the 38 kB web response
-buffer now comes from the heap, and the scan buffers use int16_t
-instead of int. About 45 kB less static DRAM.
+Fix link error "dram0_0_seg overflowed": scan buffers now int16_t.
+/api/spectrum sent corrupt JSON: writes are bounded, the sweep is
+snapshotted, rescan is requested only after the reply is built.
 
 ## 2026-08-31c
 /api/spectrum (freqs_mhz, power_db, noise_floor; ?scan=1 requests a

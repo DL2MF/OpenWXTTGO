@@ -243,53 +243,75 @@ const char *createApiSondes() {
 #define SPECTRUM_MAX_BINS 512
 
 const char *createApiSpectrum(int rescan) {
-  char *ptr = message;
+  /* The sweep runs on the main loop task and rewrites the bin array and its
+     metadata as a unit, so take a private copy of everything first and build
+     the reply from that. Length is tracked as we go: repeated strlen() over a
+     growing 7 kB buffer is O(n^2), and every write is bounded so the shared
+     buffer can never be run past its end. */
+  const size_t LIMIT = MESSAGE_BUFSZ - 64;   /* room for the closing braces */
+  size_t len = 0;
   int n = Scanner::resultN;
-
-  if (rescan) apiSpectrumRequest = 1;
-
-  if (n <= 0) {
-    sprintf(ptr, "{\"freqs_mhz\": [], \"power_db\": [], \"noise_floor\": %d,"
-                 "\"bins\": 0, \"signals\": [], \"device\": \"SX1278\","
-                 "\"age_s\": -1, \"scan_requested\": %s,"
-                 "\"note\": \"no sweep taken yet\"}",
-            sonde.config.noisefloor, rescan ? "true" : "false");
-    return message;
-  }
-
-  /* Scanner already decimated the sweep (peak of each group) to <= 512 bins. */
-  int out = n;
+  unsigned long ms = Scanner::resultMs;
+  double startHz = Scanner::resultStartHz;
+  double stepHz  = Scanner::resultStepHz;
   const int16_t *bins = Scanner::resultBins();
 
-  sprintf(ptr, "{\"device\": \"SX1278\", \"bins\": %d, \"age_s\": %lu,"
-               "\"scan_requested\": %s, \"noise_floor\": %.1f, \"freqs_mhz\": [",
-          out, (unsigned long)((millis() - Scanner::resultMs) / 1000),
-          rescan ? "true" : "false", sonde.config.noisefloor / 1.0);
-
-  for (int i = 0; i < out; i++) {
-    double f = (Scanner::resultStartHz + i * Scanner::resultStepHz) / 1e6;
-    sprintf(ptr + strlen(ptr), "%s%.4f", i ? "," : "", f);
+  if (n <= 0) {
+    /* Nothing swept yet. Ask for one only now that the reply is settled. */
+    len = snprintf(message, MESSAGE_BUFSZ,
+                   "{\"freqs_mhz\": [], \"power_db\": [], \"noise_floor\": %d,"
+                   "\"bins\": 0, \"signals\": [], \"device\": \"SX1278\","
+                   "\"age_s\": -1, \"scan_requested\": %s,"
+                   "\"note\": \"no sweep taken yet\"}",
+                   sonde.config.noisefloor, rescan ? "true" : "false");
+    if (rescan) apiSpectrumRequest = 1;
+    return message;
   }
-  strcat(ptr, "], \"power_db\": [");
+  if (n > SCANNER_APIBINS) n = SCANNER_APIBINS;   /* cannot happen, but cheap */
+
+  len = snprintf(message, MESSAGE_BUFSZ,
+                 "{\"device\": \"SX1278\", \"bins\": %d, \"age_s\": %lu,"
+                 "\"scan_requested\": %s, \"noise_floor\": %d, \"freqs_mhz\": [",
+                 n, (unsigned long)((millis() - ms) / 1000),
+                 rescan ? "true" : "false", sonde.config.noisefloor);
+  if (len >= MESSAGE_BUFSZ) len = MESSAGE_BUFSZ - 1;   /* snprintf returns want */
+
+  int emitted = 0;
+  for (int i = 0; i < n; i++) {
+    if (len >= LIMIT) break;
+    double f = (startHz + i * stepHz) / 1e6;
+    len += snprintf(message + len, LIMIT - len, "%s%.4f", i ? "," : "", f);
+    if (len >= LIMIT) { len = LIMIT; break; }
+    emitted++;
+  }
+
+  len += snprintf(message + len, MESSAGE_BUFSZ - len, "], \"power_db\": [");
 
   int peakIdx = 0, peakVal = -32768;
-  for (int i = 0; i < out; i++) {
+  for (int i = 0; i < emitted; i++) {
     int v = bins[i];
     if (v > peakVal) { peakVal = v; peakIdx = i; }
+    if (len >= LIMIT) break;
     /* the register value is -2 x dBm */
-    sprintf(ptr + strlen(ptr), "%s%.1f", i ? "," : "", v / 2.0);
+    len += snprintf(message + len, LIMIT - len, "%s%.1f", i ? "," : "", v / 2.0);
+    if (len >= LIMIT) { len = LIMIT; break; }
   }
-  strcat(ptr, "]");
+  len += snprintf(message + len, MESSAGE_BUFSZ - len, "]");
 
   /* One "signal" for the strongest bin, when it stands out from the floor. */
-  if (peakVal / 2.0 > sonde.config.noisefloor) {
-    double pf = (Scanner::resultStartHz + peakIdx * Scanner::resultStepHz) / 1e6;
-    sprintf(ptr + strlen(ptr), ", \"signals\": [{\"frequency_mhz\": %.3f, \"power_db\": %.1f}]",
-            pf, peakVal / 2.0);
+  if (emitted > 0 && peakVal / 2.0 > sonde.config.noisefloor) {
+    double pf = (startHz + peakIdx * stepHz) / 1e6;
+    len += snprintf(message + len, MESSAGE_BUFSZ - len,
+                    ", \"signals\": [{\"frequency_mhz\": %.3f, \"power_db\": %.1f}]",
+                    pf, peakVal / 2.0);
   } else {
-    strcat(ptr, ", \"signals\": []");
+    len += snprintf(message + len, MESSAGE_BUFSZ - len, ", \"signals\": []");
   }
-  strcat(ptr, "}");
+  snprintf(message + len, MESSAGE_BUFSZ - len, "}");
+
+  Serial.printf("Spectrum API: %d bins, %d bytes\n", emitted, (int)strlen(message));
+  /* Only now: a sweep started earlier would rewrite the bins under us. */
+  if (rescan) apiSpectrumRequest = 1;
   return message;
 }
 

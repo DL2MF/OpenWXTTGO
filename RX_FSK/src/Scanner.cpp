@@ -48,7 +48,7 @@ struct scancfg &scanconfig = scanTFT;
 static int16_t scanresult[MAXN];
 /* Down-sampled copy for /api/spectrum: 512 bins is plenty for a plot and
    costs 1 kB instead of a second full-resolution buffer. */
-#define APIBINS 512
+#define APIBINS SCANNER_APIBINS
 static int16_t apiresult[APIBINS];
 
 int           Scanner::resultN = 0;
@@ -214,6 +214,10 @@ void Scanner::scan()
 		int group = (n + APIBINS - 1) / APIBINS;
 		if (group < 1) group = 1;
 		int out = 0;
+		/* The API reader runs on the AsyncTCP task. Publish nothing while the
+		   bins are being rewritten, then the metadata, then the count last, so
+		   a reader either sees no result or a complete and consistent one. */
+		Scanner::resultN = 0;
 		for (int i = 0; i < n && out < APIBINS; i += group) {
 			int v = -32768;
 			for (int k = i; k < i + group && k < n; k++)
@@ -222,8 +226,8 @@ void Scanner::scan()
 		}
 		Scanner::resultStartHz = STARTF + 0.5 * (group - 1) * scanconfig.CHANSTEP * 1000.0;
 		Scanner::resultStepHz  = group * scanconfig.CHANSTEP * 1000.0;
-		Scanner::resultN       = out;
 		Scanner::resultMs      = millis();
+		Scanner::resultN       = out;
 	}
 
 	peakidx--;
