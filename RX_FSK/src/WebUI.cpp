@@ -103,7 +103,10 @@ const String sondeTypeSelect(int activeType) {
 // Shared scratch buffer for all generated HTML forms.
 // Size is overridable at build time (CI builds use a smaller value); the
 // default is unchanged. NOTE: no bounds checking is done on this buffer.
-char message[MESSAGE_BUFSZ]; //needs to be large enough for all forms (not checked in code)
+// Allocated once in SetupAsyncServer(), before any handler can run, so the
+// 38 kB does not count against the static DRAM segment. NOTE: no bounds
+// checking is done on this buffer.
+char *message = NULL;
 
 unsigned long pendingReboot = 0;
 // QRG form is currently about 24kb with 100 entries
@@ -1248,6 +1251,15 @@ const char *sendGPX(AsyncWebServerRequest * request) {
 const char* PARAM_MESSAGE = "message";
 void SetupAsyncServer() {
   Serial.println("SetupAsyncServer()\n");
+  if (!message) {
+    message = (char *)malloc(MESSAGE_BUFSZ);
+    if (!message) {
+      Serial.println("FATAL: cannot allocate the web response buffer");
+      delay(2000);
+      ESP.restart();
+    }
+    message[0] = 0;
+  }
   server.reset();
   // Route for root / web page
   server.on("/", HTTP_GET, [](AsyncWebServerRequest * request) {

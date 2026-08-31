@@ -43,7 +43,9 @@ struct scancfg &scanconfig = scanTFT;
 //#define MAXDISP 216
 #define MAXDISP 304
 
-int scanresult[MAXN];
+/* RSSI register readings are small negative integers (>= -255), so int16_t
+   is ample and halves the static DRAM this buffer occupies. */
+static int16_t scanresult[MAXN];
 /* Down-sampled copy for /api/spectrum: 512 bins is plenty for a plot and
    costs 1 kB instead of a second full-resolution buffer. */
 #define APIBINS 512
@@ -56,7 +58,9 @@ double        Scanner::resultStepHz = 0;
 const int16_t *Scanner::resultBins() { return apiresult; }
 
 volatile int apiSpectrumRequest = 0;
-int scandisp[MAXDISP];
+/* Holds a sum of at most SMPL_PIX raw readings before the division below,
+   which stays far inside int16_t range. */
+static int16_t scandisp[MAXDISP];
 double peakf=0;
 
 //#define PLOT_MIN -250
@@ -174,8 +178,8 @@ void Scanner::scan()
 		// Wait TS_HOP (20us) + TS_RSSI ( 2^(scacconfig.SMOOTH+1) / 4 / CHANBW us)
 		delayMicroseconds(wait);
 		int rssi = -(int)sx1278.readRegister(REG_RSSI_VALUE_FSK);
-		if(iter==0) { scanresult[i] = rssi; } else {
-			if(rssi>scanresult[i]) scanresult[i]=rssi;
+		if(iter==0) { scanresult[i] = (int16_t)rssi; } else {
+			if(rssi>scanresult[i]) scanresult[i]=(int16_t)rssi;
 		}
 	    }
 	}
@@ -192,10 +196,10 @@ void Scanner::scan()
 	for(int i=0; i<scanconfig.PLOT_W; i+=1) {
 		int r=scanresult[i*scanconfig.SMPL_PIX];
                 if(r>peakres+1) { peakres=r; peakidx=i*scanconfig.SMPL_PIX; }
-		scandisp[i] = r;
+		scandisp[i] = (int16_t)r;
 		for(int j=1; j<scanconfig.SMPL_PIX; j++) { 
 			r = scanresult[i*scanconfig.SMPL_PIX+j]; 
-			scandisp[i]+=r;
+			scandisp[i]+=(int16_t)r;
 			if(r>peakres+1) { peakres=r; peakidx=i*scanconfig.SMPL_PIX+j; }
 		}
 		//for(int j=1; j<PIXSAMPL; j++) { if(scanresult[i+j]>scandisp[i/PIXSAMPL]) scandisp[i/PIXSAMPL] = scanresult[i+j]; }

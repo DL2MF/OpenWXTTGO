@@ -39,7 +39,9 @@ void SetupAsyncServer();
 #ifndef MESSAGE_BUFSZ
 #define MESSAGE_BUFSZ (10240 * 4 - 2048)
 #endif
-extern char message[MESSAGE_BUFSZ];
+/* Allocated on the heap by SetupAsyncServer() rather than living in .bss:
+ * the ESP32 static DRAM segment is a hard linker limit, the heap is not. */
+extern char *message;
 
 /* millis() deadline after which loop() reboots; 0 = no reboot pending.
  * The control page sets this instead of calling ESP.restart() from the

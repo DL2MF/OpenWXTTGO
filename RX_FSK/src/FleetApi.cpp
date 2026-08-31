@@ -14,7 +14,6 @@
 #include "Scanner.h"
 #include "SondeStore.h"
 
-extern char message[];
 extern unsigned long totalFrames;
 extern const char *ephtxt[];
 extern int ephstate;
