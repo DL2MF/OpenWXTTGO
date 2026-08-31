@@ -282,7 +282,7 @@
     var gwName = d.gw || lastRxInfo.call || 'TTGO';
     var distM = lastRx ? haversine(lastRx[0], lastRx[1], lat, lon) : null;
     rxHistory[id] = {
-      id: id, type: d.type || '-', gw: gwName, ms: Date.now(),
+      id: id, type: d.type || '', gw: gwName, ms: Date.now(),
       time: d.time, lat: lat, lon: lon, alt: d.alt != null ? Number(d.alt) : null,
       batt: d.batt != null ? Number(d.batt) : null,
       dist: distM, brg: lastRx ? bearing(lastRx[0], lastRx[1], lat, lon) : null,
@@ -320,7 +320,7 @@
       .map(function (id) { return rxHistory[id]; })
       .filter(function (h) { return now - h.ms < RX_HISTORY_MS; })
       .sort(function (a, b) { return b.ms - a.ms; })
-      .slice(0, 6);
+      .slice(0, 8);
 
     var lines = recent.length ? recent.map(function (h) {
       var bits = [fmtUtcTime(h.time)];
@@ -329,7 +329,10 @@
       if (h.brg != null) bits.push(Math.round(h.brg) + '&deg; ' + compass(h.brg));
       if (h.alt != null) bits.push(Math.round(h.alt) + ' m');
       if (h.batt != null) bits.push(h.batt.toFixed(2) + ' V');
-      return '<div><span class="gw-rx-id">' + esc(h.type) + ' ' + esc(h.id) + '</span><br>' +
+      /* one bold "TYPE SERIAL" line, one grey detail line - the type is
+          omitted rather than shown as a dash when it is not decoded yet */
+      var head = h.type ? esc(h.type) + ' ' + esc(h.id) : esc(h.id);
+      return '<div class="gw-rx"><span class="gw-rx-id">' + head + '</span>' +
              '<span class="gw-rx-line">' + bits.join(' &middot; ') + '</span></div>';
     }).join('') : '<div class="gw-none">Nothing received in the last 8 hours.</div>';
 
@@ -743,6 +746,50 @@
 
   $('#nav-receiver-status').on('click', function () { $('#receiverStatusModal').modal('show'); });
   $('#nav-scanlist').on('click', function () { $('#scanListModal').modal('show'); });
+
+  /* Edit: swap the live table for the receiver's own QRG page, so the channel
+     list can be changed on the fly. The iframe is same-origin (both are served
+     by the TTGO) and saving there is the normal qrg.html POST. */
+  $('#scanEditBtn').on('click', function () {
+    var editing = $('#scanEditor').is(':visible');
+    if (editing) {
+      $('#scanFrame').attr('src', '');
+      $('#scanEditor').hide();
+      $('#scanView').show();
+      $(this).html('<i class="fa fa-pencil"></i> Edit');
+      $('#scanMsg').text('');
+    } else {
+      $('#scanFrame').attr('src', 'qrg.html');
+      $('#scanView').hide();
+      $('#scanEditor').show();
+      $(this).html('<i class="fa fa-list"></i> Status');
+      $('#scanMsg').text('Save in the editor to apply the channel list.');
+    }
+  });
+
+  /* Scan: same action as a double keypress on button 1 (Scanner). */
+  $('#scanRestartBtn').on('click', function () {
+    var btn = $(this).prop('disabled', true);
+    $('#scanMsg').text('Restarting the scanner\u2026');
+    $.post('control.html', { scan: '1' })
+      .done(function () { $('#scanMsg').text('Scanner restarted.'); })
+      .fail(function () { $('#scanMsg').text('Receiver did not answer.'); })
+      .always(function () {
+        setTimeout(function () {
+          btn.prop('disabled', false);
+          $('#scanMsg').text('');
+        }, 2500);
+      });
+  });
+
+  /* Never leave the editor loaded in the background. */
+  $('#scanListModal').on('hidden.bs.modal', function () {
+    $('#scanFrame').attr('src', '');
+    $('#scanEditor').hide();
+    $('#scanView').show();
+    $('#scanEditBtn').html('<i class="fa fa-pencil"></i> Edit');
+    $('#scanMsg').text('');
+  });
   $('#nav-settings').on('click', function () { loadSettingsForm(); $('#settingsModal').modal('show'); });
   $('#nav-about').on('click', function () { $('#aboutModal').modal('show'); });
   $('.lang-btn').on('click', function () {

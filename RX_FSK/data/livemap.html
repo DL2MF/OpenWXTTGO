@@ -108,19 +108,20 @@ html,body{height:100%;margin:0;overflow:hidden;}
 .leaflet-popup-content-wrapper{border-radius:6px;}
 .lang-btn.active{background:#555;color:#fff;border-color:#555;}
 /* ---- gateway popup, OpenWXSDR 1.0.62 style ---- */
-.gw-popup{font-size:13px;line-height:1.6;color:#212529;min-width:270px;}
+.gw-popup{font-size:12px;line-height:1.45;color:#212529;min-width:280px;}
 .gw-popup .gw-hdr{font-size:14px;font-weight:600;margin-bottom:6px;}
 .gw-popup .gw-hdr i{color:#3f84dd;margin-right:6px;}
 .gw-popup .gw-key{color:#495057;}
 .gw-popup b{color:#212529;}
 .gw-popup .gw-online{color:#28a745;font-weight:600;}
 .gw-popup .gw-offline{color:#dc3545;font-weight:600;}
-.gw-popup hr{margin:10px 0 8px;border-top:1px solid #e9ecef;}
-.gw-popup .gw-sub{font-weight:600;color:#495057;margin-bottom:4px;}
+.gw-popup hr{margin:8px 0 6px;border-top:1px solid #e9ecef;}
+.gw-popup .gw-sub{font-weight:600;color:#495057;margin-bottom:5px;}
 .gw-popup .gw-sub i{color:#6c757d;margin-right:6px;}
-.gw-popup .gw-rx-id{color:#3f84dd;font-weight:600;}
-.gw-popup .gw-rx-line{color:#6c757d;font-size:12px;}
-.gw-popup .gw-none{color:#adb5bd;font-size:12px;}
+.gw-popup .gw-rx{margin-bottom:6px;}
+.gw-popup .gw-rx-id{color:#3f84dd;font-weight:600;font-size:12px;display:block;line-height:1.3;}
+.gw-popup .gw-rx-line{color:#6c757d;font-size:11px;display:block;line-height:1.3;}
+.gw-popup .gw-none{color:#adb5bd;font-size:11px;}
 .kv{width:100%;font-size:12px;}
 .kv td{padding:2px 6px;border-bottom:1px solid #eee;}
 .kv td:first-child{color:#666;width:45%;}
@@ -270,14 +271,26 @@ html,body{height:100%;margin:0;overflow:hidden;}
     <div class="modal-content">
       <div class="modal-header"><button type="button" class="close" data-dismiss="modal">&times;</button><h4 class="modal-title">Scan list</h4></div>
       <div class="modal-body">
-        <div class="table-responsive">
-          <table class="table table-condensed table-striped" id="scanTable" style="font-size:12px;">
-            <thead><tr><th>CH</th><th>Freq</th><th>Type</th><th>Launch site</th><th>Sonde ID</th><th>Alt</th><th>RSSI</th><th>Last</th><th>State</th></tr></thead>
-            <tbody><tr><td colspan="9" class="text-muted text-center">No data yet.</td></tr></tbody>
-          </table>
+        <div id="scanView">
+          <div class="table-responsive">
+            <table class="table table-condensed table-striped" id="scanTable" style="font-size:12px;">
+              <thead><tr><th>CH</th><th>Freq</th><th>Type</th><th>Launch site</th><th>Sonde ID</th><th>Alt</th><th>RSSI</th><th>Last</th><th>State</th></tr></thead>
+              <tbody><tr><td colspan="9" class="text-muted text-center">No data yet.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <!-- the receiver's own QRG editor, so channels can be changed without
+             leaving the map; it posts to the TTGO exactly as the setup page does -->
+        <div id="scanEditor" style="display:none;">
+          <iframe id="scanFrame" src="" style="width:100%;height:62vh;border:0;"></iframe>
         </div>
       </div>
-      <div class="modal-footer"><button type="button" class="btn btn-primary" data-dismiss="modal">Close</button></div>
+      <div class="modal-footer">
+        <span id="scanMsg" class="text-muted" style="float:left;font-size:12px;line-height:32px;"></span>
+        <button type="button" class="btn btn-default" id="scanEditBtn"><i class="fa fa-pencil"></i> Edit</button>
+        <button type="button" class="btn btn-warning" id="scanRestartBtn"><i class="fa fa-search"></i> Scan</button>
+        <button type="button" class="btn btn-primary" data-dismiss="modal">Close</button>
+      </div>
     </div>
   </div>
 </div>

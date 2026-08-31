@@ -25,6 +25,7 @@
 #include "geteph.h"
 #include "JsonUtil.h"
 #include "InputKeys.h"
+#include "FleetApi.h"
 #include "GPSTask.h"   /* lastnmea[] */
 #include <axp20x.h>
 
@@ -101,9 +102,6 @@ const String sondeTypeSelect(int activeType) {
 // Shared scratch buffer for all generated HTML forms.
 // Size is overridable at build time (CI builds use a smaller value); the
 // default is unchanged. NOTE: no bounds checking is done on this buffer.
-#ifndef MESSAGE_BUFSZ
-#define MESSAGE_BUFSZ (10240 * 4 - 2048)
-#endif
 char message[MESSAGE_BUFSZ]; //needs to be large enough for all forms (not checked in code)
 
 unsigned long pendingReboot = 0;
@@ -1295,6 +1293,20 @@ void SetupAsyncServer() {
   server.on("/status.html", HTTP_GET,  [](AsyncWebServerRequest * request) {
     request->send(200, "text/html", createStatusForm());
   });
+  /* Receiver status API for the OpenWXSDR Fleet Monitor (read only) */
+  server.on("/api/status", HTTP_GET, [](AsyncWebServerRequest * request) {
+    request->send(200, "application/json", createApiStatus());
+  });
+  server.on("/api/health", HTTP_GET, [](AsyncWebServerRequest * request) {
+    request->send(200, "application/json", createApiHealth());
+  });
+  server.on("/api/devices", HTTP_GET, [](AsyncWebServerRequest * request) {
+    request->send(200, "application/json", createApiDevices());
+  });
+  server.on("/api/sondes", HTTP_GET, [](AsyncWebServerRequest * request) {
+    request->send(200, "application/json", createApiSondes());
+  });
+
   server.on("/live.json", HTTP_GET,  [](AsyncWebServerRequest * request) {
     request->send(200, "text/json", createLiveJson());
   });

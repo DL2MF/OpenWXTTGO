@@ -34,6 +34,13 @@ void setupConfigData();
 /* (Re-)register all HTTP routes and start the server. */
 void SetupAsyncServer();
 
+/* Shared form/JSON buffer. One request is rendered at a time (all handlers run
+ * on the AsyncTCP task), and the response is copied before send() returns. */
+#ifndef MESSAGE_BUFSZ
+#define MESSAGE_BUFSZ (10240 * 4 - 2048)
+#endif
+extern char message[MESSAGE_BUFSZ];
+
 /* millis() deadline after which loop() reboots; 0 = no reboot pending.
  * The control page sets this instead of calling ESP.restart() from the
  * AsyncTCP callback, which would kill the task before the reply is sent. */

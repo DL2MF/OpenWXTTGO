@@ -1,14 +1,14 @@
 # Changelog
 
-## 2026-08-30h
-GPS never started when gps_txd was set and /GPSRESET was absent.
-RS41: humidity clamped, sum reset, stale sonde no longer reported.
-Display '9' glyph, tft_rs/cs default -1, last GGA/RMC and battery in
-live.json and About, duplicate pin warning on save.
+## 2026-08-31a
+Fleet Monitor API: /api/status, /api/health, /api/devices, /api/sondes
+in the shape the OpenWXSDR monitor polls.
+Gateway popup last-heard list compacted to the OpenWXSDR format.
+Scan list modal gained Edit (inline QRG editor) and Scan.
 
-## 2026-08-30g
-Upstream dev2: DFM posmode layout and subtype detection; RS41
-X-version frames; M20 battery; ephemeris URL; RSSI in dBm.
+## 2026-08-30g/h
+Upstream dev2 decoder fixes (DFM posmode and subtype, RS41 X-version,
+M20 battery, RSSI in dBm); GPS never started with gps_txd set.
 
 ## 2026-08-30f
 Six critical and four high fixes; config assets cached a day.
