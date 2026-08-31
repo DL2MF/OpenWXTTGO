@@ -1,18 +1,17 @@
 # Changelog
 
-## 2026-08-31b
-DFM id no longer carries the dxlAPRS "D" prefix, so the same sonde is
-no longer a second entry next to the OpenWXSDR feed.
-MQTT packets now publish "type" (they never did) and the DFM
-subtype; the map derives type from subtype when a gateway omits it.
+## 2026-08-31c
+/api/spectrum (freqs_mhz, power_db, noise_floor; ?scan=1 requests a
+fresh sweep) and /api/frequency_repository in the gateway record
+shape. Version string is now "OpenWXTTGO 2.36".
+Landing positions kept in SPIFFS for 72 h, listed in the map
+sidebar; three-dot menu on the tiles to remove or forget one.
 
-## 2026-08-31a
-Fleet Monitor API (status/health/devices/sondes); compact gateway
-popup; scan list Edit and Scan buttons.
+## 2026-08-31a/b
+Fleet Monitor API; DFM "D" prefix dropped; MQTT publishes "type".
 
 ## 2026-08-30f-h
-Upstream dev2 decoder fixes; GPS never started with gps_txd set;
-six critical and four high fixes.
+Upstream dev2 fixes; GPS never started with gps_txd set.
 
 ## 2026-08-30a-e
 Boot logo; WiFi, control, config, About as modals.

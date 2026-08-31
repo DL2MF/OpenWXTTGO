@@ -17,7 +17,7 @@
       sysinfo: 'System Information',
       application: 'Application', version: 'Version', station: 'Station',
       hardware: 'Hardware', host: 'Hostname / IP', radio: 'Radio', eph: 'RS92 ephemeris',
-      batt: 'Battery', nmea: 'Last GPS sentence',
+      batt: 'Battery', nmea: 'Last GPS sentence', build: 'Build',
       appname: 'OpenWX.de Radiosonde Receiver (TTGO Gateway)',
       description: 'Description',
       descText: 'OpenWXTTGO turns a LilyGO TTGO board with an SX1276/78 transceiver into a ' +
@@ -52,7 +52,7 @@
       sysinfo: 'Systeminformation',
       application: 'Anwendung', version: 'Version', station: 'Station',
       hardware: 'Hardware', host: 'Hostname / IP', radio: 'Funkmodul', eph: 'RS92-Ephemeriden',
-      batt: 'Batterie', nmea: 'Letzter GPS-Satz',
+      batt: 'Batterie', nmea: 'Letzter GPS-Satz', build: 'Build',
       appname: 'OpenWX.de Radiosonden-Empfänger (TTGO Gateway)',
       description: 'Beschreibung',
       descText: 'OpenWXTTGO macht aus einem LilyGO-TTGO-Board mit SX1276/78-Transceiver einen ' +
@@ -98,13 +98,15 @@
       return '<tr><th>' + k + '</th><td>' + v + '</td></tr>';
     }
     var ip = RX.ip ? esc(RX.ip) + (RX.ap ? ' (AP)' : '') : '&mdash;';
-    var ver = RX.version ? esc(RX.version) + (RX.fs ? ' (SPIFFS ' + esc(RX.fs) + ')' : '') : '&mdash;';
+    var ver = RX.sw ? esc(RX.sw) : (RX.version ? esc(RX.version) : '&mdash;');
+    var build = RX.version ? esc(RX.version) + (RX.fs ? ' (SPIFFS ' + esc(RX.fs) + ')' : '') : '&mdash;';
 
     var html =
       '<h6>' + t.sysinfo + '</h6>' +
       '<table class="ab-table">' +
         row(t.application, esc(RX.name || 'OpenWXTTGO') + ' &ndash; ' + t.appname) +
         row(t.version, ver) +
+        row(t.build, build) +
         row(t.station, val(RX.call)) +
         row(t.hardware, val(RX.board)) +
         row(t.host, val(RX.host) + ' / ' + ip) +

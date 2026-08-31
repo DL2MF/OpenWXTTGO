@@ -44,6 +44,18 @@ struct scancfg &scanconfig = scanTFT;
 #define MAXDISP 304
 
 int scanresult[MAXN];
+/* Down-sampled copy for /api/spectrum: 512 bins is plenty for a plot and
+   costs 1 kB instead of a second full-resolution buffer. */
+#define APIBINS 512
+static int16_t apiresult[APIBINS];
+
+int           Scanner::resultN = 0;
+unsigned long Scanner::resultMs = 0;
+double        Scanner::resultStartHz = 0;
+double        Scanner::resultStepHz = 0;
+const int16_t *Scanner::resultBins() { return apiresult; }
+
+volatile int apiSpectrumRequest = 0;
 int scandisp[MAXDISP];
 double peakf=0;
 
@@ -189,6 +201,27 @@ void Scanner::scan()
 		//for(int j=1; j<PIXSAMPL; j++) { if(scanresult[i+j]>scandisp[i/PIXSAMPL]) scandisp[i/PIXSAMPL] = scanresult[i+j]; }
 		Serial.print(scanresult[i]); Serial.print(", ");
 	}
+	/* Snapshot for /api/spectrum, before the display averaging below. The
+	   strongest sample of each group is kept so a peak cannot be averaged
+	   away by the decimation. */
+	{
+		int n = scanconfig.PLOT_W * scanconfig.SMPL_PIX;
+		if (n > MAXN) n = MAXN;
+		int group = (n + APIBINS - 1) / APIBINS;
+		if (group < 1) group = 1;
+		int out = 0;
+		for (int i = 0; i < n && out < APIBINS; i += group) {
+			int v = -32768;
+			for (int k = i; k < i + group && k < n; k++)
+				if (scanresult[k] > v) v = scanresult[k];
+			apiresult[out++] = (int16_t)v;
+		}
+		Scanner::resultStartHz = STARTF + 0.5 * (group - 1) * scanconfig.CHANSTEP * 1000.0;
+		Scanner::resultStepHz  = group * scanconfig.CHANSTEP * 1000.0;
+		Scanner::resultN       = out;
+		Scanner::resultMs      = millis();
+	}
+
 	peakidx--;
 	double newpeakf = STARTF + scanconfig.CHANSTEP*1000.0*peakidx;
 	if(newpeakf<peakf-20000 || newpeakf>peakf+20000) peakf=newpeakf; 		// different frequency

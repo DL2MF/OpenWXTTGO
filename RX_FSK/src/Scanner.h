@@ -17,7 +17,19 @@ private:
 public:	
 	void plotResult();
 	void scan(void);
+
+	/* Last completed sweep, for /api/spectrum. The scan itself takes the
+	 * radio away from the decoder for about a second, so the API serves this
+	 * cached result and only asks loop() for a fresh one when told to. */
+	static int          resultN;        /* number of bins, 0 = never scanned */
+	static unsigned long resultMs;      /* millis() when it completed */
+	static double       resultStartHz;  /* centre frequency of bin 0 */
+	static double       resultStepHz;   /* bin spacing */
+	static const int16_t *resultBins(); /* RSSI register value, -2 x dBm */
 };
+
+/* Set to 1 to ask loop() for one fresh sweep between decoder cycles. */
+extern volatile int apiSpectrumRequest;
 
 extern Scanner scanner;
 #endif

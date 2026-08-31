@@ -11,6 +11,8 @@
 #include "JsonUtil.h"
 #include "WebUI.h"
 #include "Uplink.h"
+#include "Scanner.h"
+#include "SondeStore.h"
 
 extern char message[];
 extern unsigned long totalFrames;
@@ -55,7 +57,8 @@ const char *createApiStatus() {
   float usedPct = heapTotal ? (100.0f * (heapTotal - heapFree) / heapTotal) : 0.0f;
 
   char jbuf[96];
-  snprintf(jbuf, sizeof(jbuf), "%s %s", version_name, version_id);
+  /* short form, e.g. "OpenWXTTGO 2.36" - the build id stays in /api/health */
+  snprintf(jbuf, sizeof(jbuf), "%s %d.%d", version_name, SPIFFS_MAJOR, SPIFFS_MINOR);
   char esc[192];
 
   /* cpu_percent is deliberately absent: the ESP32 has no comparable load
@@ -125,11 +128,12 @@ const char *createApiHealth() {
     "\"openwx\": {\"status\": \"%s\"},"
     "\"wifi\": {\"status\": \"%s\", \"rssi\": %d},"
     "\"ephemeris\": {\"status\": \"%s\"},"
+    "\"build\": \"%s\","
     "\"last_frame_time\": \"%s\"}",
     active > 0 ? "running" : "idle", active > 0 ? 1 : 0,
     mqttState, shState, owxState,
     connected ? "connected" : (sonde.isAP ? "access point" : "disconnected"),
-    (int)WiFi.RSSI(), ephtxt[ephstate], tbuf);
+    (int)WiFi.RSSI(), ephtxt[ephstate], version_id, tbuf);
   return message;
 }
 
@@ -227,5 +231,133 @@ const char *createApiSondes() {
             jsonstr(si->launchsite, j3, sizeof(j3)));
   }
   sprintf(message + strlen(message), "], \"skipped\": %d}", skipped);
+  return message;
+}
+
+/* ------------------------------------------------------------------ spectrum
+ * Same document shape as the OpenWXSDR gateways: parallel freqs_mhz/power_db
+ * arrays plus a noise_floor, so the monitor's spectrum drawer needs no special
+ * case for a TTGO. The sweep itself cannot run here - it takes the SX1278 away
+ * from the decoder for about a second - so this serves the last completed one
+ * and ?scan=1 asks loop() for a fresh sweep between decoder cycles.
+ */
+#define SPECTRUM_MAX_BINS 512
+
+const char *createApiSpectrum(int rescan) {
+  char *ptr = message;
+  int n = Scanner::resultN;
+
+  if (rescan) apiSpectrumRequest = 1;
+
+  if (n <= 0) {
+    sprintf(ptr, "{\"freqs_mhz\": [], \"power_db\": [], \"noise_floor\": %d,"
+                 "\"bins\": 0, \"signals\": [], \"device\": \"SX1278\","
+                 "\"age_s\": -1, \"scan_requested\": %s,"
+                 "\"note\": \"no sweep taken yet\"}",
+            sonde.config.noisefloor, rescan ? "true" : "false");
+    return message;
+  }
+
+  /* Scanner already decimated the sweep (peak of each group) to <= 512 bins. */
+  int out = n;
+  const int16_t *bins = Scanner::resultBins();
+
+  sprintf(ptr, "{\"device\": \"SX1278\", \"bins\": %d, \"age_s\": %lu,"
+               "\"scan_requested\": %s, \"noise_floor\": %.1f, \"freqs_mhz\": [",
+          out, (unsigned long)((millis() - Scanner::resultMs) / 1000),
+          rescan ? "true" : "false", sonde.config.noisefloor / 1.0);
+
+  for (int i = 0; i < out; i++) {
+    double f = (Scanner::resultStartHz + i * Scanner::resultStepHz) / 1e6;
+    sprintf(ptr + strlen(ptr), "%s%.4f", i ? "," : "", f);
+  }
+  strcat(ptr, "], \"power_db\": [");
+
+  int peakIdx = 0, peakVal = -32768;
+  for (int i = 0; i < out; i++) {
+    int v = bins[i];
+    if (v > peakVal) { peakVal = v; peakIdx = i; }
+    /* the register value is -2 x dBm */
+    sprintf(ptr + strlen(ptr), "%s%.1f", i ? "," : "", v / 2.0);
+  }
+  strcat(ptr, "]");
+
+  /* One "signal" for the strongest bin, when it stands out from the floor. */
+  if (peakVal / 2.0 > sonde.config.noisefloor) {
+    double pf = (Scanner::resultStartHz + peakIdx * Scanner::resultStepHz) / 1e6;
+    sprintf(ptr + strlen(ptr), ", \"signals\": [{\"frequency_mhz\": %.3f, \"power_db\": %.1f}]",
+            pf, peakVal / 2.0);
+  } else {
+    strcat(ptr, ", \"signals\": []");
+  }
+  strcat(ptr, "}");
+  return message;
+}
+
+/* --------------------------------------------------- frequency repository
+ * The scan list, in the record shape the monitor's "Detected frequencies"
+ * table reads. Fields we do not measure are empty strings, matching the
+ * gateways (which also send "" for an unknown snr/alt).
+ */
+const char *createApiFreqRepo() {
+  char *ptr = message;
+  sprintf(ptr, "{\"file\": \"qrg.txt\", \"frequencies\": [");
+
+  const size_t RESERVE = 420;
+  int first = 1;
+  char j1[64], j2[64], j3[96];
+
+  for (int i = 0; i < sonde.config.maxsonde; i++) {
+    SondeInfo *si = &sonde.sondeList[i];
+    if (!si->active) continue;
+    if (strlen(message) + RESERVE >= MESSAGE_BUFSZ) break;
+    ptr = message + strlen(message);
+
+    char tbuf[32];
+    isoTime(si->d.validID ? si->d.time : 0, tbuf, sizeof(tbuf));
+
+    sprintf(ptr, "%s{\"frequency_mhz\": %.3f, \"device\": \"SX1278\","
+                 "\"status\": \"%s\", \"type\": \"%s\", \"serial\": \"%s\","
+                 "\"snr_db\": \"\", \"rssi_dbm\": \"%.1f\","
+                 "\"alt_m\": \"%s\", \"count\": %lu,"
+                 "\"first_seen\": \"\", \"last_seen\": \"%s\","
+                 "\"launchsite\": \"%s\", \"channel\": %d}",
+            first ? "" : ", ", si->freq,
+            si->d.validID ? "decoded" : "detected",
+            si->d.validID ? jsonstr(sondeTypeStr[sonde.realType(si)], j1, sizeof(j1)) : "",
+            si->d.validID ? jsonstr(si->d.ser, j2, sizeof(j2)) : "",
+            si->rssi / -2.0,
+            "", (unsigned long)si->rxCount,
+            tbuf,
+            jsonstr(si->launchsite, j3, sizeof(j3)), i + 1);
+    first = 0;
+  }
+  strcat(message, "]}");
+  return message;
+}
+
+/* ------------------------------------------------------------ last sondes
+ * Positions kept in SPIFFS across a reboot (see SondeStore.cpp).
+ */
+const char *createApiLastSondes() {
+  char *ptr = message;
+  strcpy(ptr, "{\"sondes\": [");
+  char j1[32], j2[32], tbuf[32];
+  int n = sondeStoreCount();
+  for (int i = 0; i < n; i++) {
+    const StoredSonde *e = sondeStoreEntry(i);
+    if (!e) continue;
+    ptr = message + strlen(message);
+    isoTime(e->time, tbuf, sizeof(tbuf));
+    sprintf(ptr, "%s{\"serial\": \"%s\", \"type\": \"%s\", \"lat\": %.6f, \"lon\": %.6f,"
+                 "\"alt\": %.0f, \"freq\": %.3f, \"time\": %lu, \"frames\": %lu,"
+                 "\"last_seen\": \"%s\"}",
+            i ? ", " : "",
+            jsonstr(e->ser, j1, sizeof(j1)), jsonstr(e->type, j2, sizeof(j2)),
+            e->lat, e->lon, e->alt, e->freq,
+            (unsigned long)e->time, (unsigned long)e->frames, tbuf);
+  }
+  sprintf(message + strlen(message), "], \"count\": %d, \"max_age_h\": %d}",
+          n, SONDESTORE_MAX_AGE / 3600);
   return message;
 }

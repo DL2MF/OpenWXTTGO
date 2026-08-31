@@ -51,6 +51,21 @@ html,body{height:100%;margin:0;overflow:hidden;}
 .sonde-card.active-decode{background:#d4edda;border-color:#c3e6cb;}
 .sonde-card:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,0.1);border-color:#3f84dd;}
 .sonde-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+/* three-dot menu on a sonde tile */
+.sonde-menu{position:relative;margin-left:8px;}
+.sonde-dots{color:#adb5bd;padding:2px 6px;cursor:pointer;border-radius:4px;font-size:15px;line-height:1;}
+.sonde-dots:hover{color:#495057;background:#f1f3f5;}
+.sonde-pop{position:absolute;right:0;top:22px;z-index:900;background:#fff;border:1px solid #dee2e6;
+  border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.18);min-width:150px;padding:4px 0;display:none;}
+.sonde-pop.open{display:block;}
+.sonde-pop a{display:block;padding:6px 14px;font-size:13px;color:#212529;text-decoration:none;white-space:nowrap;}
+.sonde-pop a:hover{background:#f1f3f5;}
+.sonde-pop a i{width:16px;color:#6c757d;}
+/* stored (last known) sondes, kept in SPIFFS across a reboot */
+.sonde-card.stored{background:#f8f9fa;border-style:dashed;}
+.sonde-card.stored .sonde-serial{color:#495057;}
+.hist-hdr{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#868e96;
+  margin:14px 0 8px;display:flex;align-items:center;gap:6px;}
 .sonde-serial{font-weight:600;font-size:16px;color:#212529;}
 .sonde-meta{font-size:0.72em;color:#999;white-space:nowrap;margin-left:4px;}
 .sonde-type{display:inline-block;padding:4px 12px;border-radius:12px;font-size:12px;font-weight:600;color:#fff;}
@@ -178,6 +193,7 @@ html,body{height:100%;margin:0;overflow:hidden;}
     <!-- Active Radiosondes -->
     <div class="section-header"><span><i class="fa fa-rss"></i> Active Radiosondes</span></div>
     <div class="sonde-list" id="sondesList"><div class="no-sondes"><i class="fa fa-search"></i><p>No active radiosondes received</p><small>Waiting for TTGO data&hellip;</small></div></div>
+    <div id="storedList"></div>
     <!-- System Health -->
     <div class="section-header"><span><i class="fa fa-heartbeat"></i> System Health</span></div>
     <div class="health-status">

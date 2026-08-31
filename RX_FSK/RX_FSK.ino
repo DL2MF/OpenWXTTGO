@@ -18,6 +18,7 @@
 #include "src/Sonde.h"
 #include "src/Display.h"
 #include "src/Scanner.h"
+#include "src/SondeStore.h"
 #include "src/geteph.h"
 #include "src/rs92gps.h"
 #include "src/import_api.h"
@@ -496,6 +497,7 @@ void setup()
   // == setup default channel list if qrg.txt read fails =========== //
   sonde.clearSonde();
   setupChannelList();
+  sondeStoreLoad();
   /// not here, done by sonde.setup(): rs41.setup();
   // == setup default channel list if qrg.txt read fails =========== //
 #ifndef DISABLE_SX1278
@@ -679,7 +681,17 @@ void loopDecoder() {
 
   // network active => forward the decoded frame
   SondeInfo *s = &sonde.sondeList[rxtask.receiveSonde];
-  if ((res & 0xff) == 0) totalFrames++;
+  if ((res & 0xff) == 0) {
+    totalFrames++;
+    s->rxCount++;
+    /* Keep the last known position of this sonde across a reboot. RAM only
+       here; sondeStoreFlush() writes at most once every few minutes. */
+    if (s->d.validID && VALIDPOS(s->d.validPos))
+      sondeStoreUpdate(s->d.ser, sondeTypeStr[sonde.realType(s)],
+                       s->d.lat, s->d.lon,
+                       VALIDALT(s->d.validPos) ? s->d.alt : 0,
+                       s->freq, s->d.time);
+  }
   if ((res & 0xff) == 0 && connected) {
 #if FEATURE_SONDEHUB
     if (sonde.config.sondehub.active) {
@@ -912,6 +924,16 @@ void loopTouchCalib() {
 void loop() {
   Serial.printf("\nMAIN: Running loop in state %d [currentDisp:%d, lastDisp:%d]. free heap: %d, unused stack: %d\n",
                 mainState, currentDisplay, lastDisplay, ESP.getFreeHeap(), uxTaskGetStackHighWaterMark(0));
+  /* One spectrum sweep asked for by /api/spectrum?scan=1. It needs the radio
+     for about a second, so it runs here rather than in the web callback, and
+     only when the decoder (not the OTA or wifi mode) owns the receiver. */
+  if (apiSpectrumRequest && mainState == ST_DECODER) {
+    Serial.println("API: running one spectrum sweep");
+    scanner.scan();
+    apiSpectrumRequest = 0;
+    enterMode(ST_DECODER);   /* re-tune for the current channel */
+  }
+
   /* reboot requested by the control page, once the reply has gone out */
   if (pendingReboot && (long)(millis() - pendingReboot) >= 0) {
     Serial.println("Reboot requested via web interface");
@@ -940,6 +962,7 @@ void loop() {
   Serial.print(" LNA Gain: "),
                Serial.println(gain);
 #endif
+  sondeStoreFlush();
   loopWifiBackground();
   if (currentDisplay != lastDisplay && (mainState == ST_DECODER)) {
     disp.setLayout(currentDisplay);

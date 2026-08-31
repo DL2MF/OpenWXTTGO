@@ -26,6 +26,7 @@
 #include "JsonUtil.h"
 #include "InputKeys.h"
 #include "FleetApi.h"
+#include "SondeStore.h"
 #include "GPSTask.h"   /* lastnmea[] */
 #include <axp20x.h>
 
@@ -552,7 +553,7 @@ const char *createLiveJson() {
 #elif FEATURE_SONDEHUB
     antenna = sonde.config.sondehub.antenna;
 #endif
-    sprintf(ptr + strlen(ptr), ", \"rx\": {\"name\": \"%s\", \"version\": \"%s\", \"fs\": \"%c%d\", \"call\": \"%s\", \"board\": \"%s\", \"antenna\": \"%s\", \"radio\": \"SX1276/78 FSK\", \"uptime\": %lu, \"heap\": %u, \"ip\": \"%s\", \"ap\": %d, \"wifirssi\": %d, \"nsonde\": %d, \"current\": %d, \"frames\": %lu, \"eph\": \"%s\", \"host\": \"%s\", \"map\": \"%s\", \"batt\": %.2f, \"nmea\": \"%s\"}",
+    sprintf(ptr + strlen(ptr), ", \"rx\": {\"name\": \"%s\", \"version\": \"%s\", \"fs\": \"%c%d\", \"call\": \"%s\", \"board\": \"%s\", \"antenna\": \"%s\", \"radio\": \"SX1276/78 FSK\", \"uptime\": %lu, \"heap\": %u, \"ip\": \"%s\", \"ap\": %d, \"wifirssi\": %d, \"nsonde\": %d, \"current\": %d, \"frames\": %lu, \"eph\": \"%s\", \"host\": \"%s\", \"map\": \"%s\", \"batt\": %.2f, \"nmea\": \"%s\", \"sw\": \"%s %d.%d\"}",
             version_name, version_id, SPIFFS_MAJOR + 'A' - 1, SPIFFS_MINOR,
             jsonstr(call, jbuf, sizeof(jbuf)),
             jsonstr(board, jbuf2, sizeof(jbuf2)),
@@ -561,7 +562,8 @@ const char *createLiveJson() {
             sonde.ipaddr.c_str(), sonde.isAP ? 1 : 0, (int)WiFi.RSSI(),
             sonde.config.maxsonde, sonde.currentSonde, totalFrames, ephtxt[ephstate],
             jsonstr(sonde.config.mdnsname, jbuf4, sizeof(jbuf4)), map_name,
-            batt, jsonstr(lastnmea, jbuf5, sizeof(jbuf5)));
+            batt, jsonstr(lastnmea, jbuf5, sizeof(jbuf5)),
+            version_name, SPIFFS_MAJOR, SPIFFS_MINOR);
   }
 
   /* Full scan list, so the map can show every channel and not just the tuned one */
@@ -1305,6 +1307,23 @@ void SetupAsyncServer() {
   });
   server.on("/api/sondes", HTTP_GET, [](AsyncWebServerRequest * request) {
     request->send(200, "application/json", createApiSondes());
+  });
+  server.on("/api/spectrum", HTTP_GET, [](AsyncWebServerRequest * request) {
+    /* ?scan=1 asks loop() for one fresh sweep; the reply is the cached one */
+    int rescan = request->hasParam("scan") && request->getParam("scan")->value() != "0";
+    request->send(200, "application/json", createApiSpectrum(rescan));
+  });
+  server.on("/api/frequency_repository", HTTP_GET, [](AsyncWebServerRequest * request) {
+    request->send(200, "application/json", createApiFreqRepo());
+  });
+  server.on("/api/lastsondes", HTTP_GET, [](AsyncWebServerRequest * request) {
+    request->send(200, "application/json", createApiLastSondes());
+  });
+  server.on("/api/lastsondes", HTTP_POST, [](AsyncWebServerRequest * request) {
+    /* remove one stored entry (the map's tile menu) */
+    AsyncWebParameter *p = request->getParam("del", true);
+    int ok = p ? sondeStoreRemove(p->value().c_str()) : 0;
+    request->send(200, "application/json", ok ? "{\"removed\": 1}" : "{\"removed\": 0}");
   });
 
   server.on("/live.json", HTTP_GET,  [](AsyncWebServerRequest * request) {

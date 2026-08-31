@@ -344,7 +344,7 @@
       '<div><span class="gw-key">Sondes:</span> <b>' + sondeCount + '</b> &nbsp;|&nbsp; ' +
         '<span class="gw-key">Frames:</span> <b>' + fmtNum(rx.frames) + '</b></div>' +
       '<div><span class="gw-key">HW:</span> <b>' + esc(rx.board || '-') + '</b></div>' +
-      '<div><span class="gw-key">Version:</span> <b>' + esc((rx.name || '') + ' ' + (rx.version || '')) + '</b></div>' +
+      '<div><span class="gw-key">Version:</span> <b>' + esc(rx.sw || ((rx.name || '') + ' ' + (rx.version || ''))) + '</b></div>' +
       '<hr>' +
       '<div class="gw-sub"><i class="fa fa-clock-o"></i>Received (last 8h)</div>' +
       lines +
@@ -410,7 +410,10 @@
       return '<div class="sonde-card' + activeClass + '" onclick="focusSonde(\'' + esc(s.id) + '\')">' +
         '<div class="sonde-header">' +
           '<div><span class="sonde-serial">' + esc(s.id) + '</span><span class="sonde-meta">' + fmtLocalTs(d.time) + '</span></div>' +
-          '<span class="sonde-type" style="background:' + color + '">' + esc(typeFull) + '</span>' +
+          '<div style="display:flex;align-items:center">' +
+            '<span class="sonde-type" style="background:' + color + '">' + esc(typeFull) + '</span>' +
+            sondeMenuHtml(s.id, false) +
+          '</div>' +
         '</div>' +
         '<div class="sonde-data">' +
           '<div class="data-item"><i class="fa fa-rss"></i><span class="data-value">' + freq + '</span></div>' +
@@ -424,6 +427,109 @@
       '</div>';
     }).join(''));
   }
+
+  /* Three-dot menu on a sonde tile. Removing is useful when the track
+     retention is 0 (keep forever) and old sondes pile up in the list. */
+  function sondeMenuHtml(id, stored) {
+    var j = esc(id).replace(/'/g, "\\'");
+    return '<span class="sonde-menu" onclick="event.stopPropagation()">' +
+      '<i class="fa fa-ellipsis-v sonde-dots" onclick="toggleSondeMenu(this)"></i>' +
+      '<span class="sonde-pop">' +
+        (stored ? '' : '<a href="#" onclick="return sondeAction(\'focus\',\'' + j + '\')"><i class="fa fa-crosshairs"></i> Centre on map</a>') +
+        '<a href="#" onclick="return sondeAction(\'' + (stored ? 'forget' : 'remove') + '\',\'' + j + '\')">' +
+          '<i class="fa fa-trash-o"></i> ' + (stored ? 'Forget' : 'Remove') + '</a>' +
+      '</span></span>';
+  }
+
+  window.toggleSondeMenu = function (el) {
+    var pop = el.nextSibling;
+    var wasOpen = pop.className.indexOf('open') >= 0;
+    closeSondeMenus();
+    if (!wasOpen) pop.className = 'sonde-pop open';
+    return false;
+  };
+  function closeSondeMenus() {
+    var l = document.querySelectorAll('.sonde-pop.open');
+    for (var i = 0; i < l.length; i++) l[i].className = 'sonde-pop';
+  }
+  document.addEventListener('click', function (e) {
+    if (!e.target || String(e.target.className).indexOf('sonde-dots') < 0) closeSondeMenus();
+  });
+
+  window.sondeAction = function (what, id) {
+    closeSondeMenus();
+    if (what === 'focus') { focusSonde(id); return false; }
+    if (what === 'remove') {
+      var e = sondes[id];
+      if (e) {
+        try { map.removeLayer(e.marker); map.removeLayer(e.track); } catch (x) {}
+        delete sondes[id];
+      }
+      delete rxHistory[id];
+      refreshSidebar();
+      return false;
+    }
+    if (what === 'forget') {
+      /* also drop it from the receiver's persistent list */
+      $.post('api/lastsondes', { del: id }).always(loadStored);
+      return false;
+    }
+    return false;
+  };
+
+  /* ------------------------------------------------- stored (last known) */
+
+  var storedSondes = [];
+
+  function loadStored() {
+    $.getJSON('api/lastsondes')
+      .done(function (j) { storedSondes = (j && j.sondes) || []; renderStored(); })
+      .fail(function () { /* endpoint missing on an older firmware: ignore */ });
+  }
+
+  function renderStored() {
+    var box = $('#storedList');
+    /* only show sondes that are not currently live in the list above */
+    var list = storedSondes.filter(function (s) { return s.serial && !sondes[s.serial]; });
+    if (!list.length) { box.empty(); return; }
+    list.sort(function (a, b) { return (b.time || 0) - (a.time || 0); });
+    box.html('<div class="hist-hdr"><i class="fa fa-history"></i>Last known positions</div>' +
+      list.map(function (s) {
+        var color = sondeTypeColor(s.type || '-');
+        var alt = s.alt != null ? Math.round(s.alt) + ' m' : 'N/A';
+        var freq = s.freq ? Number(s.freq).toFixed(3) + ' MHz' : 'N/A';
+        var pos = (s.lat != null && s.lon != null)
+          ? Number(s.lat).toFixed(4) + ', ' + Number(s.lon).toFixed(4) : 'N/A';
+        return '<div class="sonde-card stored" onclick="focusStored(\'' + esc(s.serial) + '\')">' +
+          '<div class="sonde-header">' +
+            '<div><span class="sonde-serial">' + esc(s.serial) + '</span>' +
+              '<span class="sonde-meta">' + fmtLocalTs(s.time) + '</span></div>' +
+            '<div style="display:flex;align-items:center">' +
+              '<span class="sonde-type" style="background:' + color + '">' + esc(s.type || '-') + '</span>' +
+              sondeMenuHtml(s.serial, true) +
+            '</div>' +
+          '</div>' +
+          '<div class="sonde-data">' +
+            '<div class="data-item"><i class="fa fa-rss"></i><span class="data-value">' + freq + '</span></div>' +
+            '<div class="data-item"><i class="fa fa-map-marker"></i><span class="data-value">' + alt + '</span></div>' +
+            '<div class="data-item"><i class="fa fa-crosshairs"></i><span class="data-value">' + pos + '</span></div>' +
+            '<div class="data-item"><i class="fa fa-hashtag"></i><span class="data-value">' + (s.frames || 0) + '</span></div>' +
+          '</div></div>';
+      }).join(''));
+  }
+
+  window.focusStored = function (ser) {
+    for (var i = 0; i < storedSondes.length; i++) {
+      var s = storedSondes[i];
+      if (s.serial === ser && s.lat != null && s.lon != null) {
+        map.setView([Number(s.lat), Number(s.lon)], Math.max(map.getZoom(), 11));
+        return;
+      }
+    }
+  };
+
+  loadStored();
+  setInterval(loadStored, 60000);
 
   function activeSondeIds() {
     var now = Date.now();
@@ -639,6 +745,7 @@
 
   function refreshSidebar() {
     renderSondeCards();
+    renderStored();
     renderSystemStats();
     renderHealth();
     renderGwDevices();
