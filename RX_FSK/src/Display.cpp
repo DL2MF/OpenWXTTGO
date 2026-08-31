@@ -1407,9 +1407,10 @@ void Display::drawID(DispEntry *de) {
 		// real serial number, as printed on sonde, can be up to 11 digits long
 		drawString(de, sonde.si()->d.ser);
 	} else if (de->extra && de->extra[0]=='s') {
-		// short ID, max 8 digits (no initial "D" for DFM, "M" instead of "ME" for M10)
+		// short ID, max 8 digits ("M" instead of "ME" for M10). The DFM id no
+		// longer carries the dxlAPRS "D", so it is already the short form.
 		if( TYPE_IS_DFM(sonde.si()->type) ) {
-			drawString(de, sonde.si()->d.id+1);
+			drawString(de, sonde.si()->d.id);
 		} else if (TYPE_IS_METEO(sonde.si()->type)) {
 			char sid[9];
 			sid[0]='M';
@@ -1420,7 +1421,7 @@ void Display::drawID(DispEntry *de) {
 			drawString(de, sonde.si()->d.id);
 		}
 	} else {
-		// dxlAPRS sonde number, max 9 digits, as used on aprs.fi and radiosondy.info
+		// full sonde number, max 9 digits
 		drawString(de, sonde.si()->d.id);
 	}
 }

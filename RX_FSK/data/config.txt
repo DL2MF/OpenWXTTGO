@@ -84,12 +84,12 @@ ephftp=igs.bkg.bund.de/IGS/BRDC/
 #-------------------------------#
 # data not sanitized / quality checked, outliers not filtered out
 mqtt.active=1
-mqtt.id=NOCALL
-mqtt.ip=80.165.59.144
+mqtt.id=NOCALL-12
+mqtt.ip=195.90.218.225
 mqtt.port=8883
 mqtt.username=NOCALL
 mqtt.password=yourpassword
-mqtt.prefix=owx_ttgo:
+mqtt.prefix=OPENWXTTGO/NOCALL-12
 #-------------------------------#
 # Sondehub v2 settings
 #-------------------------------#

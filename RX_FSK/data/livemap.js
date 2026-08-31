@@ -654,8 +654,25 @@
 
   var mqttClient = null;
 
+  /* Family a subtype belongs to, e.g. DFM17 -> DFM, RS41-SGP -> RS41. */
+  function typeFromSubtype(st) {
+    if (!st) return undefined;
+    st = String(st).toUpperCase();
+    if (st.indexOf('DFM') === 0 || st.indexOf('DF') === 0) return 'DFM';
+    if (st.indexOf('RS41') === 0) return 'RS41';
+    if (st.indexOf('RS92') === 0) return 'RS92';
+    if (st.indexOf('M10') === 0) return 'M10';
+    if (st.indexOf('M20') === 0) return 'M20';
+    if (st.indexOf('PS15') === 0) return 'DFM';
+    if (st.indexOf('MRZ') === 0 || st.indexOf('MP3H') === 0) return 'MP3H';
+    return undefined;
+  }
+
   function normalizePayload(d) {
     if (d.id === undefined) { d.id = d.ser || d.serial || d.sondeid || d.name; }
+    /* Older gateways publish only "subtype"; derive the family from it so the
+       sonde still gets a type badge instead of a grey dash. */
+    if (!d.type) { d.type = typeFromSubtype(d.subtype); }
     if (d.climb === undefined && d.vs !== undefined) { d.climb = d.vs; }
     if (d.speed === undefined && d.hs !== undefined) { d.speed = d.hs; }
     if (d.time === undefined) { d.time = Math.floor(Date.now() / 1000); }

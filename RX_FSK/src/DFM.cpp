@@ -280,8 +280,11 @@ void DFM::finddfname(uint8_t *b)
 							chkid >>= 4;
 						}
 						if(i==6) {
-							snprintf(sd->id, 10, "D%x ", id);
-							memcpy(sd->ser, sd->id+1, 9);
+							/* Plain serial, no dxlAPRS "D" prefix: OpenWXSDR
+							   reports it that way, and a differing id made the
+							   same sonde appear twice on the map. */
+							snprintf(sd->id, 10, "%x", id);
+							strcpy(sd->ser, sd->id);
 							sd->validID = true;
 							/* the CFG channel alone cannot tell 0xC apart
 							   (DFM09P vs DFM17), so resolve it in decodeCFG */
@@ -333,8 +336,8 @@ void DFM::finddfname(uint8_t *b)
 					dfmstate.idcnt1 = dfmstate.cnt[2*i+1];
 					dfmstate.nameregok = i;
 					// generate id.....
-					snprintf(sd->id, 10, "D%d", ((dfmstate.dat[2*i]<<16)|dfmstate.dat[2*i+1])%100000000);
-					memcpy(sd->ser, sd->id+1, 9);
+					snprintf(sd->id, 10, "%d", ((dfmstate.dat[2*i]<<16)|dfmstate.dat[2*i+1])%100000000);
+					strcpy(sd->ser, sd->id);
 					Serial.print("\nNEW AUTOID:");
 					Serial.println(sd->id);
 					sd->validID = true;

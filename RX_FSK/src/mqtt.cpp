@@ -12,6 +12,7 @@ extern unsigned long totalFrames;
 #include <AsyncMqttClient.h>
 #include <ESPmDNS.h>
 #include "RS41.h"
+#include "DFM.h"   /* enum DFMSubtype, dfmSubtypeLong[] */
 
 TimerHandle_t mqttReconnectTimer;
 
@@ -145,6 +146,7 @@ void MQTT::publishPacket(SondeInfo *si)
         "\"gw\": \"%s\","
         "\"active\": %d,"
         "\"freq\": %.2f,"
+        "\"type\": \"%s\","
         "\"id\": \"%s\","
         "\"ser\": \"%s\","
         "\"validId\": %d,"
@@ -176,6 +178,7 @@ void MQTT::publishPacket(SondeInfo *si)
 		gwid,
         (int)si->active,
         si->freq,
+        sondeTypeStr[sonde.realType(si)],
         s->id,
         s->ser,
         (int)s->validID,
@@ -221,6 +224,10 @@ void MQTT::publishPacket(SondeInfo *si)
         snprintf(payload, 1024, "%s%s%.1f", payload, ",\"batt\": ", s->batteryVoltage );		
     }
     char subtype[11];
+    if ( TYPE_IS_DFM(si->type) && si->d.subtype > 0 && (si->d.subtype & 0xF) != DFM_UNK ) {
+        snprintf(payload + strlen(payload), 1024 - strlen(payload),
+                 ",\"subtype\": \"%s\"", dfmSubtypeLong[si->d.subtype & 0xF]);
+    }
     if ( RS41::getSubtype( subtype, 11, si) == 0 ) {
         //snprintf(payload, 1024, "%s%s%s%s", payload, ",\"subtype\": \"", subtype, "\"" );
         snprintf(payload, 1024, "%s%s%s%s", payload, ",\"subtype\": \"", subtype, "\"" );		
