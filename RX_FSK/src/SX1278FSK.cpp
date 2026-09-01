@@ -249,7 +249,13 @@ uint8_t SX1278FSK::setFSK()
 #endif
 	} else { // LoRa mode
 		state = 1;
-		Serial.println( st0 );
+		/* This used to print just the raw byte, which is where the lone "0"
+		   in the boot log came from. st0 == 0 means REG_OP_MODE read back
+		   0x00, i.e. the chip is not answering on SPI at all - everything
+		   after this (freq 0.00, gain -999, an all-zero sweep) is that one
+		   fact repeating. */
+		Serial.printf("setFSK: REG_OP_MODE reads 0x%02x%s\n", st0,
+			st0 == 0 ? " - SX1278 NOT RESPONDING (check sx1278_* pins, LDO2 power, wiring)" : "");
 #if (SX1278FSK_debug_mode > 1)
 		Serial.println(F("** There has been an error while setting FSK **"));
 		Serial.println();
