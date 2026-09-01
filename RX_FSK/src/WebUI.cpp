@@ -569,10 +569,16 @@ const char *createLiveJson() {
 
   /* Full scan list, so the map can show every channel and not just the tuned one */
   strcat(ptr, ", \"sondes\": [");
-  int first = 1;
+  /* A fully populated channel is about 350 bytes, so at a large maxsonde this
+     list alone can outgrow the shared buffer. Stop while a complete entry plus
+     the closing brackets still fit, rather than truncating the JSON into
+     something the map cannot parse. */
+  const size_t LJ_RESERVE = 420;
+  int first = 1, ljskipped = 0;
   for (int i = 0; i < sonde.config.maxsonde; i++) {
     SondeInfo *si = &sonde.sondeList[i];
     if (!si->active) continue;
+    if (strlen(message) + LJ_RESERVE >= MESSAGE_BUFSZ) { ljskipped++; continue; }
     ptr = message + strlen(message);
     sprintf(ptr, "%s{\"ch\": %d, \"freq\": %3.3f, \"type\": \"%s\", \"launchsite\": \"%s\", \"rssi\": %d, \"res\": %d, \"tuned\": %d",
             first ? "" : ",", i, si->freq, sondeTypeName(sonde.realType(si)),
@@ -614,6 +620,8 @@ const char *createLiveJson() {
     strcat(ptr, "}");
   }
   strcat(message, "]");
+  if (ljskipped)
+    Serial.printf("live.json: %d channel(s) omitted, buffer limit reached\n", ljskipped);
 
   strcat(message, "}");
   return message;

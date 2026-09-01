@@ -36,8 +36,15 @@ void SetupAsyncServer();
 
 /* Shared form/JSON buffer. One request is rendered at a time (all handlers run
  * on the AsyncTCP task), and the response is copied before send() returns. */
+/* Shared buffer for every generated form and JSON body. It is static DRAM,
+ * and the ESP32 static segment is a hard linker limit: at the old 38912 the
+ * link overflows dram0_0_seg even before BLE is added. 16 kB is still about
+ * three times the largest body this firmware actually produces (config form
+ * ~5 kB; QRG form 1480 bytes at 20 channels), and the builders that scale
+ * with the channel list stop at MESSAGE_BUFSZ - RESERVE rather than running
+ * past the end. Override at build time if you need a bigger one. */
 #ifndef MESSAGE_BUFSZ
-#define MESSAGE_BUFSZ (10240 * 4 - 2048)
+#define MESSAGE_BUFSZ 16384
 #endif
 extern char message[MESSAGE_BUFSZ];
 
