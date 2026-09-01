@@ -477,6 +477,27 @@ void setup()
     uint8_t chipver = sx1278.readRegister(0x42);
     Serial.printf("SX1278 chip id (REG_VERSION) = 0x%02x %s\n", chipver,
                   chipver == 0x12 ? "(ok)" : "(NOT RESPONDING - check sx1278_* pins and power)");
+
+    /* SPI self-test. The boot log shows a correct first read (0x12) followed by
+       values that are wrong but plausible, identically on every boot. That is
+       not signal noise - it is deterministic - so measure the two things that
+       matter instead of guessing: are repeated reads stable, and do writes
+       stick? REG_VERSION is read-only, REG_OP_MODE (0x01) is read/write. */
+    if (i == 1) {
+      Serial.print("SPI self-test, REG_VERSION x8:");
+      for (int k = 0; k < 8; k++) Serial.printf(" %02x", sx1278.readRegister(0x42));
+      Serial.println(sx1278.readRegister(0x42) == 0x12 ? "   <- stable reads" : "   <- READS UNSTABLE");
+
+      Serial.println("SPI self-test, REG_OP_MODE write/read-back:");
+      const uint8_t probe[] = { 0x00, 0x01, 0x09, 0x0b, 0x01 };
+      for (unsigned k = 0; k < sizeof(probe); k++) {
+        sx1278.writeRegister(0x01, probe[k]);
+        delay(10);
+        uint8_t rb = sx1278.readRegister(0x01);
+        Serial.printf("   wrote 0x%02x -> read 0x%02x %s\n", probe[k], rb,
+                      rb == probe[k] ? "ok" : "MISMATCH");
+      }
+    }
     sx1278.ON();
     if (sx1278.setFrequency(402700000) == 0) {
       Serial.println(F("Setting freq: SUCCESS "));
