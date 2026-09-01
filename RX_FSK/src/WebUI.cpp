@@ -14,6 +14,7 @@
 #include <ESPAsyncWebServer.h>
 
 #include "WebUI.h"
+#include <memory>
 #include "../features.h"
 #include "VersionInfo.h"
 #include "MainState.h"
@@ -1252,6 +1253,49 @@ const char *sendGPX(AsyncWebServerRequest * request) {
 }
 
 
+/* Send a generated body without going through AsyncBasicResponse.
+ *
+ * AsyncBasicResponse::_ack() splits its String on every TCP ack:
+ *     String out = _content.substring(0, space);
+ *     _content   = _content.substring(space);
+ *     _writtenLength += request->client()->write(out.c_str(), space);
+ * Neither substring() is checked. When the heap is tight - and it is: about
+ * 72 kB free with WiFi, MQTT and the web server up - the allocation fails,
+ * out comes back empty, and it still writes `space` bytes starting at that
+ * empty String's one-byte buffer. Whatever follows it on the heap goes onto
+ * the wire, which is why /api/spectrum occasionally returned AsyncTCP's
+ * inbound request headers and fragments of earlier replies, and why simply
+ * reloading fixed it.
+ *
+ * AsyncAbstractResponse (the chunked path) mallocs its packet buffer, checks
+ * the result and retries on the next ack if it fails, so it degrades instead
+ * of corrupting. The body is copied into a shared_ptr owned by the filler
+ * lambda: the response holds the lambda, so the copy lives exactly as long as
+ * the transfer and is freed with it - message[] may be rebuilt by the next
+ * request while this one is still streaming.
+ */
+static void sendBody(AsyncWebServerRequest *request, const char *type, const char *body) {
+  size_t len = body ? strlen(body) : 0;
+  if (!len) { request->send(200, type, ""); return; }
+
+  std::shared_ptr<char> copy((char *)malloc(len), free);
+  if (!copy) {
+    Serial.printf("sendBody: no memory for %u bytes\n", (unsigned)len);
+    request->send(503, "text/plain", "receiver out of memory, try again");
+    return;
+  }
+  memcpy(copy.get(), body, len);
+
+  request->send(request->beginChunkedResponse(type,
+      [copy, len](uint8_t *buf, size_t maxLen, size_t index) -> size_t {
+        if (index >= len) return 0;          /* 0 terminates the body */
+        size_t n = len - index;
+        if (n > maxLen) n = maxLen;
+        memcpy(buf, copy.get() + index, n);
+        return n;
+      }));
+}
+
 const char* PARAM_MESSAGE = "message";
 void SetupAsyncServer() {
   Serial.println("SetupAsyncServer()\n");
@@ -1262,69 +1306,71 @@ void SetupAsyncServer() {
   });
 
   server.on("/index.html", HTTP_GET, [](AsyncWebServerRequest * request) {
-    request->send(request->beginResponse(SPIFFS, "/index.html", "text/html"));
+    AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/index.html", "text/html");
+    response->addHeader("Cache-Control", "no-cache");
+    request->send(response);
   });
 
   server.on("/qrg.html", HTTP_GET,  [](AsyncWebServerRequest * request) {
-    request->send(200, "text/html", createQRGForm());
+    sendBody(request, "text/html", createQRGForm());
   });
   server.on("/qrg.html", HTTP_POST, [](AsyncWebServerRequest * request) {
     handleQRGPost(request);
-    request->send(200, "text/html", createQRGForm());
+    sendBody(request, "text/html", createQRGForm());
   });
 
   server.on("/wifi.html", HTTP_GET,  [](AsyncWebServerRequest * request) {
-    request->send(200, "text/html", createWIFIForm());
+    sendBody(request, "text/html", createWIFIForm());
   });
   server.on("/wifi.html", HTTP_POST, [](AsyncWebServerRequest * request) {
     handleWIFIPost(request);
-    request->send(200, "text/html", createWIFIForm());
+    sendBody(request, "text/html", createWIFIForm());
   });
 
   server.on("/map.html", HTTP_GET,  [](AsyncWebServerRequest * request) {
-    request->send(200, "text/html", createSondeHubMap());
+    sendBody(request, "text/html", createSondeHubMap());
   });
   server.on("/map.html", HTTP_POST, [](AsyncWebServerRequest * request) {
     handleWIFIPost(request);
-    request->send(200, "text/html", createSondeHubMap());
+    sendBody(request, "text/html", createSondeHubMap());
   });
 
   server.on("/config.html", HTTP_GET,  [](AsyncWebServerRequest * request) {
-    request->send(200, "text/html", createConfigForm(0));
+    sendBody(request, "text/html", createConfigForm(0));
   });
   server.on("/config.html", HTTP_POST, [](AsyncWebServerRequest * request) {
     handleConfigPost(request);
     /* re-rendered from the values just re-read by setupConfigData(), and the
        page shows a save confirmation */
-    request->send(200, "text/html", createConfigForm(1));
+    sendBody(request, "text/html", createConfigForm(1));
   });
 
   server.on("/status.html", HTTP_GET,  [](AsyncWebServerRequest * request) {
-    request->send(200, "text/html", createStatusForm());
+    sendBody(request, "text/html", createStatusForm());
   });
   /* Receiver status API for the OpenWXSDR Fleet Monitor (read only) */
   server.on("/api/status", HTTP_GET, [](AsyncWebServerRequest * request) {
-    request->send(200, "application/json", createApiStatus());
+    sendBody(request, "application/json", createApiStatus());
   });
   server.on("/api/health", HTTP_GET, [](AsyncWebServerRequest * request) {
-    request->send(200, "application/json", createApiHealth());
+    sendBody(request, "application/json", createApiHealth());
   });
   server.on("/api/devices", HTTP_GET, [](AsyncWebServerRequest * request) {
-    request->send(200, "application/json", createApiDevices());
+    sendBody(request, "application/json", createApiDevices());
   });
   server.on("/api/sondes", HTTP_GET, [](AsyncWebServerRequest * request) {
-    request->send(200, "application/json", createApiSondes());
+    sendBody(request, "application/json", createApiSondes());
   });
   server.on("/api/spectrum", HTTP_GET, [](AsyncWebServerRequest * request) {
     /* ?scan=1 asks loop() for one fresh sweep; the reply is the cached one */
     int rescan = request->hasParam("scan") && request->getParam("scan")->value() != "0";
-    request->send(200, "application/json", createApiSpectrum(rescan));
+    sendBody(request, "application/json", createApiSpectrum(rescan));
   });
   server.on("/api/frequency_repository", HTTP_GET, [](AsyncWebServerRequest * request) {
-    request->send(200, "application/json", createApiFreqRepo());
+    sendBody(request, "application/json", createApiFreqRepo());
   });
   server.on("/api/lastsondes", HTTP_GET, [](AsyncWebServerRequest * request) {
-    request->send(200, "application/json", createApiLastSondes());
+    sendBody(request, "application/json", createApiLastSondes());
   });
   server.on("/api/lastsondes", HTTP_POST, [](AsyncWebServerRequest * request) {
     /* remove one stored entry (the map's tile menu) */
@@ -1334,13 +1380,16 @@ void SetupAsyncServer() {
   });
 
   server.on("/live.json", HTTP_GET,  [](AsyncWebServerRequest * request) {
-    request->send(200, "text/json", createLiveJson());
+    sendBody(request, "text/json", createLiveJson());
   });
   server.on("/livemap.html", HTTP_GET, [](AsyncWebServerRequest * request) {
     // Served WITHOUT the template processor: the page's CSS contains '%' (units)
     // and the %PLACEHOLDER% pass pairs '%' characters sequentially, which would
     // delete everything between them. The map centre comes from /live.json.
     AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/livemap.html", "text/html");
+    /* The page shell must revalidate: its assets are versioned and cached for
+       a day, but a stale shell would keep asking for the old ones. */
+    response->addHeader("Cache-Control", "no-cache");
     request->send(response);
   });
   // Marker icons for the live map (also needed when the TTGO is a standalone AP)
@@ -1358,7 +1407,9 @@ void SetupAsyncServer() {
   // Local dashboard. Both files are served statically: their CSS contains '%'
   // units which the %PLACEHOLDER% pass would eat.
   server.on("/dashboard.html", HTTP_GET, [](AsyncWebServerRequest * request) {
-    request->send(request->beginResponse(SPIFFS, "/dashboard.html", "text/html"));
+    AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/dashboard.html", "text/html");
+    response->addHeader("Cache-Control", "no-cache");
+    request->send(response);
   });
   server.on("/dashboard.js", HTTP_GET, [](AsyncWebServerRequest * request) {
     AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/dashboard.js", "application/javascript");
@@ -1373,19 +1424,19 @@ void SetupAsyncServer() {
     request->send(response);
   });
   server.on("/update.html", HTTP_GET,  [](AsyncWebServerRequest * request) {
-    request->send(200, "text/html", createUpdateForm(0));
+    sendBody(request, "text/html", createUpdateForm(0));
   });
   server.on("/update.html", HTTP_POST, [](AsyncWebServerRequest * request) {
     handleUpdatePost(request);
-    request->send(200, "text/html", createUpdateForm(1));
+    sendBody(request, "text/html", createUpdateForm(1));
   });
 
   server.on("/control.html", HTTP_GET,  [](AsyncWebServerRequest * request) {
-    request->send(200, "text/html", createControlForm());
+    sendBody(request, "text/html", createControlForm());
   });
   server.on("/control.html", HTTP_POST, [](AsyncWebServerRequest * request) {
     handleControlPost(request);
-    request->send(200, "text/html", createControlForm());
+    sendBody(request, "text/html", createControlForm());
   });
 
   server.on("/file", HTTP_GET,  [](AsyncWebServerRequest * request) {
@@ -1405,7 +1456,7 @@ void SetupAsyncServer() {
     // new version:
     // Open file
     // store file object in request->_tempObject
-    //request->send(200, "text/html", createEditForm(request->getParam(0)->value()));
+    //sendBody(request, "text/html", createEditForm(request->getParam(0)->value()));
     if (request->params() < 1) { request->send(400, "text/plain", "missing file name"); return; }
     const String filename = request->getParam(0)->value();
     File file = SPIFFS.open("/" + filename, "r");
@@ -1422,7 +1473,7 @@ void SetupAsyncServer() {
     else {
       String f = request->getParam(0)->value();
       request->redirect("/edit.html?file=" + f);
-      //request->send(200, "text/html", createEditForm(request->getParam(0)->value()));
+      //sendBody(request, "text/html", createEditForm(request->getParam(0)->value()));
     }
   },
   NULL,
@@ -1465,11 +1516,11 @@ void SetupAsyncServer() {
   });
 
   server.on("/live.kml", HTTP_GET, [](AsyncWebServerRequest * request) {
-    request->send(200, "application/vnd.google-earth.kml+xml", createKMLLive(sonde.ipaddr.c_str()));
+    sendBody(request, "application/vnd.google-earth.kml+xml", createKMLLive(sonde.ipaddr.c_str()));
   });
 
   server.on("/dynamic.kml", HTTP_GET, [](AsyncWebServerRequest * request) {
-    request->send(200, "application/vnd.google-earth.kml+xml", createKMLDynamic());
+    sendBody(request, "application/vnd.google-earth.kml+xml", createKMLDynamic());
   });
 
   server.on("/upd.html", HTTP_GET, [](AsyncWebServerRequest * request) {
@@ -1482,7 +1533,7 @@ void SetupAsyncServer() {
     } else {
       String url = request->url();
       if (url.endsWith(".gpx"))
-        request->send(200, "application/gpx+xml", sendGPX(request));
+        sendBody(request, "application/gpx+xml", sendGPX(request));
       else {
         // TODO: set correct type for .js
         request->send(SPIFFS, url, "text/html");
