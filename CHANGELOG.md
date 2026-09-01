@@ -1,10 +1,10 @@
 # Changelog
 
 ## 2026-09-01
-Fix crash on the direction-circle screen: its 24 kB bitmap was
-malloc'd per redraw and never checked, so a failed allocation wrote
-to address 0. One buffer is now kept and reused, and circle drawing
-is clipped to it.
+Direction-circle screen: the 24 kB bitmap it allocated per redraw no
+longer fits the fragmented heap, and an unchecked malloc made that a
+crash. Now rendered by scanline into a 1.7 kB band buffer, blitted a
+few rows at a time, with all writes clipped.
 
 ## 2026-08-31d
 Fix link error "dram0_0_seg overflowed": scan buffers now int16_t.
