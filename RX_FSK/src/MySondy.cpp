@@ -12,6 +12,7 @@
 
 #include <Arduino.h>
 #include <axp20x.h>
+#include <esp_bt.h>
 #include "MySondy.h"
 
 #if FEATURE_MYSONDY
@@ -277,6 +278,27 @@ const char *mysondyFeed(struct MySondyRx *ctx, char c) {
     return ctx->reply[0] ? ctx->reply : NULL;
   }
   return NULL;
+}
+
+/* The ESP32 reserves DRAM for the Bluetooth controller whenever BT is enabled
+   in the SDK, and it is only handed to the heap if the application explicitly
+   releases it. With NimBLE linked but never started - FEATURE_MYSONDY_BLE=1
+   and mysondy.ble=0 - that memory is simply lost: free heap after the web
+   server comes up dropped from about 73 kB to 23 kB.
+
+   Releasing is one-way until the next reboot, which costs nothing here because
+   turning BLE on already requires a reboot. Called before mysondyBleSetup(),
+   so the enabled path keeps its memory. */
+void mysondyBleReleaseUnusedMemory() {
+#if FEATURE_MYSONDY_BLE
+  if (sonde.config.mysondy.ble) return;      /* BLE will start; it needs this */
+#endif
+  size_t before = ESP.getFreeHeap();
+  esp_err_t r = esp_bt_controller_mem_release(ESP_BT_MODE_BTDM);
+  size_t after = ESP.getFreeHeap();
+  if (r == ESP_OK)
+    Serial.printf("BLE off: released the Bluetooth controller memory, heap %u -> %u\n",
+                  (unsigned)before, (unsigned)after);
 }
 
 /* ------------------------------------------------------ serial transport */

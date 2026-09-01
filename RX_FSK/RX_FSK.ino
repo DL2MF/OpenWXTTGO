@@ -504,6 +504,7 @@ void setup()
   Serial.println("Setup finished");
   /* last, because the serial transport takes the USB port away from the log */
   mysondySetup();
+  mysondyBleReleaseUnusedMemory();
   mysondyBleSetup();
   Serial.println();
   // int returnValue = pthread_create(&wifithread, NULL, wifiloop, (void *)0);

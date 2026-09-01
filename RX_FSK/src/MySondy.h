@@ -61,9 +61,14 @@ extern bool mysondyPinned;
 void mysondySetup();
 void mysondyLoop();
 
+/* Hand the Bluetooth controller's DRAM back when BLE will not be started.
+   Call once, before mysondyBleSetup(). */
+void mysondyBleReleaseUnusedMemory();
+
 #else
 #define mysondySetup() do {} while (0)
 #define mysondyLoop() do {} while (0)
+#define mysondyBleReleaseUnusedMemory() do {} while (0)
 #endif
 
 #if FEATURE_MYSONDY && FEATURE_MYSONDY_BLE

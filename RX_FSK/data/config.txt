@@ -118,3 +118,26 @@ shfimp.maxage=6
 mysondy.active=0
 mysondy.ble=0
 mysondy.call=
+
+# Hardware pins. Without these the firmware falls back to the generic ESP32
+# defaults (mosi=23, sck=18, ss=5), the SX1278 never answers, and every
+# channel times out instantly. Values below are the ones this board booted
+# with successfully on 2026-09-01 16:00.
+tft_spifreq=40000000
+oled_sda=4
+oled_scl=13
+oled_rst=14
+button_pin=38
+button2_pin=143
+button2_axp=1
+touch_thresh=70
+power_pout=-1
+led_pout=-1
+gps_rxd=34
+gps_txd=12
+batt_adc=-1
+sx1278_ss=18
+sx1278_miso=19
+sx1278_mosi=27
+sx1278_sck=5
+mdnsname=rdzsonde
