@@ -23,6 +23,18 @@
 
 #if FEATURE_MYSONDY && FEATURE_MYSONDY_BLE
 
+#if !defined(__has_include) || !__has_include(<NimBLEDevice.h>)
+
+/* Guard the whole implementation, so a missing library produces this one
+   sentence instead of a hundred follow-on errors about undeclared types. */
+#error "FEATURE_MYSONDY_BLE=1 needs the NimBLE-Arduino library, which is not installed. \
+Arduino IDE: Tools > Manage Libraries, search \"NimBLE-Arduino\" (h2zero) and install a \
+1.4.x version - the 2.x line targets ESP32 core 3.x and changes the callback API this \
+file uses. PlatformIO: add h2zero/NimBLE-Arduino@^1.4.2 to lib_deps. \
+Or set FEATURE_MYSONDY_BLE back to 0 in features.h to build without BLE."
+
+#else
+
 #include <NimBLEDevice.h>
 #include "Sonde.h"
 
@@ -114,4 +126,5 @@ void mysondyBleLoop() {
   txc->notify();
 }
 
+#endif /* __has_include(<NimBLEDevice.h>) */
 #endif /* FEATURE_MYSONDY && FEATURE_MYSONDY_BLE */
