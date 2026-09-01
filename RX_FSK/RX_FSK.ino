@@ -690,7 +690,9 @@ void loopDecoder() {
       sondeStoreUpdate(s->d.ser, sondeTypeStr[sonde.realType(s)],
                        s->d.lat, s->d.lon,
                        VALIDALT(s->d.validPos) ? s->d.alt : 0,
-                       s->freq, s->d.time);
+                       s->freq, s->d.time,
+                       VALIDVS(s->d.validPos) ? s->d.vs : 0,
+                       VALIDHS(s->d.validPos) ? s->d.hs : 0);
   }
   if ((res & 0xff) == 0 && connected) {
 #if FEATURE_SONDEHUB

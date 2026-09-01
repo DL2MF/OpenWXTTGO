@@ -24,6 +24,8 @@ struct StoredSonde {
 	double lat, lon;
 	float  alt;
 	float  freq;
+	float  vs;          /* vertical speed m/s at that position, 0 if unknown */
+	float  hs;          /* horizontal speed m/s at that position, 0 if unknown */
 	uint32_t time;      /* unix seconds of the last position */
 	uint32_t frames;    /* receptions counted while it was tracked */
 };
@@ -33,7 +35,7 @@ void sondeStoreLoad();
 
 /* Remember the current position of one sonde (RAM only, cheap to call). */
 void sondeStoreUpdate(const char *ser, const char *type, double lat, double lon,
-                      float alt, float freq, uint32_t time);
+                      float alt, float freq, uint32_t time, float vs, float hs);
 
 /* Write the table back if it changed and the flush interval has elapsed.
  * Safe to call from loop() on every pass. */

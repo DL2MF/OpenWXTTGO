@@ -371,11 +371,12 @@ const char *createApiLastSondes() {
     ptr = message + strlen(message);
     isoTime(e->time, tbuf, sizeof(tbuf));
     sprintf(ptr, "%s{\"serial\": \"%s\", \"type\": \"%s\", \"lat\": %.6f, \"lon\": %.6f,"
-                 "\"alt\": %.0f, \"freq\": %.3f, \"time\": %lu, \"frames\": %lu,"
+                 "\"alt\": %.0f, \"freq\": %.3f, \"climb\": %.1f, \"speed\": %.1f,"
+                 "\"time\": %lu, \"frames\": %lu,"
                  "\"last_seen\": \"%s\"}",
             i ? ", " : "",
             jsonstr(e->ser, j1, sizeof(j1)), jsonstr(e->type, j2, sizeof(j2)),
-            e->lat, e->lon, e->alt, e->freq,
+            e->lat, e->lon, e->alt, e->freq, e->vs, e->hs,
             (unsigned long)e->time, (unsigned long)e->frames, tbuf);
   }
   sprintf(message + strlen(message), "], \"count\": %d, \"max_age_h\": %d}",

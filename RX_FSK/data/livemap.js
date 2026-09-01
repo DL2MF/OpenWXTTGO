@@ -110,6 +110,14 @@
     '<path d="M14.3 16.3a3.8 3.8 0 0 1 5.4 0" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>' +
     '<path d="M17 21.4 L17 25.6" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/></svg>', 34, 34, 17);
 
+  /* Last known position of a sonde that is no longer being received: a muted
+     grey pin, so it reads as history next to the live balloon/chute markers. */
+  var storedIcon = svgIcon(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 32">' +
+    '<path d="M12 1C6.8 1 2.6 5.2 2.6 10.4c0 7 9.4 20.6 9.4 20.6s9.4-13.6 9.4-20.6C21.4 5.2 17.2 1 12 1z"' +
+    ' fill="#8d99ae" stroke="#ffffff" stroke-width="1.6"/>' +
+    '<circle cx="12" cy="10.4" r="3.6" fill="#ffffff"/></svg>', 20, 27, 27);
+
   function sondeIconFor(d) {
     var v = d.climb != null ? Number(d.climb) : 0;
     return v >= 0 ? balloonIcon : chuteIcon;
@@ -122,6 +130,11 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
   }
+  /* live.json and api/lastsondes both carry the horizontal speed in m/s
+     (SondeInfo.hs); the sidebar shows km/h. */
+  function fmtSpeed(v) { return v == null ? 'N/A' : (Number(v) * 3.6).toFixed(1) + ' km/h'; }
+  function fmtClimb(v) { return v == null ? 'N/A' : Number(v).toFixed(1) + ' m/s'; }
+  function climbIconFor(v) { return v == null ? 'fa-arrows-v' : (Number(v) >= 0 ? 'fa-arrow-up' : 'fa-arrow-down'); }
   function fmtLatLon(lat, lon) {
     if (lat == null || lon == null) return '-';
     var a = Number(lat), o = Number(lon);
@@ -232,7 +245,7 @@
     var freq = d.freq != null ? Number(d.freq).toFixed(3) : '-';
     var alt = d.alt != null ? Number(d.alt).toFixed(0) : '0';
     var climb = d.climb != null ? Number(d.climb).toFixed(1) : '0.0';
-    var speed = d.speed != null ? Number(d.speed).toFixed(1) : '0.0';
+    var speed = d.speed != null ? (Number(d.speed) * 3.6).toFixed(1) : '0.0';
     return '<div class="tooltip-container">' + esc(id) + ' - ' + freq + ' MHz - ' + esc(d.type || '-') +
       '<div style="color:#3f84dd;">' + alt + ' m ' + climb + ' m/s ' + speed + ' km/h</div></div>';
   }
@@ -262,13 +275,21 @@
         (d.alt != null ? '<br>Alt=' + Number(d.alt).toFixed(0) + ' m' : '') + '</div>', { closeButton: false });
     } else {
       e.data = d; e.source = source; e.lastSeen = Date.now();
-      e.marker.setLatLng([lat, lon]).setIcon(sondeIconFor(d));
-      e.marker.setPopupContent(popupHtml(id, d));
-      if (opts.labels) {
-        if (e.marker.getTooltip()) { e.marker.setTooltipContent(tooltipHtml(id, d)); }
-        else { e.marker.bindTooltip(tooltipHtml(id, d), { permanent: true, direction: 'right', offset: [10, 0], className: 'sonde-tooltip' }); }
-      } else if (e.marker.getTooltip()) {
-        e.marker.unbindTooltip();
+      /* live.json is polled once a second and repeats the last frame while
+         nothing is being received. Touching the marker, its popup and its
+         tooltip on every one of those repeats is pure churn, so only do it
+         when something actually changed. */
+      var sig = lat + ',' + lon + ',' + d.frame + ',' + d.alt + ',' + d.climb + ',' + d.speed + ',' + d.type + ',' + opts.labels;
+      if (e.sig !== sig) {
+        e.sig = sig;
+        e.marker.setLatLng([lat, lon]).setIcon(sondeIconFor(d));
+        e.marker.setPopupContent(popupHtml(id, d));
+        if (opts.labels) {
+          if (e.marker.getTooltip()) { e.marker.setTooltipContent(tooltipHtml(id, d)); }
+          else { e.marker.bindTooltip(tooltipHtml(id, d), { permanent: true, direction: 'right', offset: [10, 0], className: 'sonde-tooltip' }); }
+        } else if (e.marker.getTooltip()) {
+          e.marker.unbindTooltip();
+        }
       }
     }
 
@@ -379,6 +400,7 @@
   }
 
   function renderSondeCards() {
+    if (menuIsOpen()) { renderPending = true; return; }
     var now = Date.now();
     var list = [];
     Object.keys(sondes).forEach(function (id) {
@@ -401,9 +423,9 @@
       var typeFull = d.type || '-';
       var color = sondeTypeColor(typeFull);
       var freq = d.freq != null ? Number(d.freq).toFixed(3) + ' MHz' : 'N/A';
-      var climbIcon = d.climb == null ? 'fa-arrows-v' : (Number(d.climb) >= 0 ? 'fa-arrow-up' : 'fa-arrow-down');
-      var climb = d.climb != null ? Number(d.climb).toFixed(1) + ' m/s' : 'N/A';
-      var speed = d.speed != null ? Number(d.speed).toFixed(1) + ' km/h' : 'N/A';
+      var climbIcon = climbIconFor(d.climb);
+      var climb = fmtClimb(d.climb);
+      var speed = fmtSpeed(d.speed);
       var alt = d.alt != null ? Math.round(Number(d.alt)) + ' m' : 'N/A';
       var frame = d.frame != null ? '#' + d.frame : '&ndash;';
       var activeClass = s.age < 120 ? ' active-decode' : '';
@@ -435,22 +457,31 @@
     return '<span class="sonde-menu" onclick="event.stopPropagation()">' +
       '<i class="fa fa-ellipsis-v sonde-dots" onclick="toggleSondeMenu(this)"></i>' +
       '<span class="sonde-pop">' +
-        (stored ? '' : '<a href="#" onclick="return sondeAction(\'focus\',\'' + j + '\')"><i class="fa fa-crosshairs"></i> Centre on map</a>') +
+        '<a href="#" onclick="return sondeAction(\'' + (stored ? 'focusStored' : 'focus') + '\',\'' + j + '\')">' +
+          '<i class="fa fa-crosshairs"></i> Centre on map</a>' +
         '<a href="#" onclick="return sondeAction(\'' + (stored ? 'forget' : 'remove') + '\',\'' + j + '\')">' +
           '<i class="fa fa-trash-o"></i> ' + (stored ? 'Forget' : 'Remove') + '</a>' +
       '</span></span>';
   }
 
+  /* A menu lives inside the card HTML, so any re-render closes it. The lists
+     are rebuilt once a second, which made the menu almost impossible to click.
+     While one is open the list rebuilds are held back and run once on close. */
+  var menuOpen = false, renderPending = false;
+  function menuIsOpen() { return menuOpen; }
+
   window.toggleSondeMenu = function (el) {
     var pop = el.nextSibling;
     var wasOpen = pop.className.indexOf('open') >= 0;
     closeSondeMenus();
-    if (!wasOpen) pop.className = 'sonde-pop open';
+    if (!wasOpen) { pop.className = 'sonde-pop open'; menuOpen = true; }
     return false;
   };
   function closeSondeMenus() {
     var l = document.querySelectorAll('.sonde-pop.open');
     for (var i = 0; i < l.length; i++) l[i].className = 'sonde-pop';
+    menuOpen = false;
+    if (renderPending) { renderPending = false; renderSondeCards(); renderStored(); }
   }
   document.addEventListener('click', function (e) {
     if (!e.target || String(e.target.className).indexOf('sonde-dots') < 0) closeSondeMenus();
@@ -459,6 +490,7 @@
   window.sondeAction = function (what, id) {
     closeSondeMenus();
     if (what === 'focus') { focusSonde(id); return false; }
+    if (what === 'focusStored') { focusStored(id); return false; }
     if (what === 'remove') {
       var e = sondes[id];
       if (e) {
@@ -477,9 +509,11 @@
     return false;
   };
 
-  /* ------------------------------------------------- stored (last known) */
+  /* ------------------------------------------------ recently received list */
 
   var storedSondes = [];
+  var storedMarkers = {};     /* serial -> Leaflet marker for its last position */
+  var storedHtml = null;      /* last rendered list, to skip identical redraws */
 
   function loadStored() {
     $.getJSON('api/lastsondes')
@@ -487,19 +521,36 @@
       .fail(function () { /* endpoint missing on an older firmware: ignore */ });
   }
 
+  /* The entries that are not currently live above, newest first. */
+  function storedList() {
+    return storedSondes
+      .filter(function (s) { return s.serial && !sondes[s.serial]; })
+      .sort(function (a, b) { return (b.time || 0) - (a.time || 0); });
+  }
+
+  /* The six values an active tile shows, in the same order, with the last
+     position in place of the age. */
+  function storedItemsHtml(s) {
+    var freq = s.freq ? Number(s.freq).toFixed(3) + ' MHz' : 'N/A';
+    var alt = s.alt != null ? Math.round(s.alt) + ' m' : 'N/A';
+    var pos = (s.lat != null && s.lon != null)
+      ? Number(s.lat).toFixed(4) + ', ' + Number(s.lon).toFixed(4) : 'N/A';
+    return '<div class="data-item"><i class="fa fa-rss"></i><span class="data-value">' + freq + '</span></div>' +
+      '<div class="data-item"><i class="fa ' + climbIconFor(s.climb) + '"></i><span class="data-value">' + fmtClimb(s.climb) + '</span></div>' +
+      '<div class="data-item"><i class="fa fa-tachometer"></i><span class="data-value">' + fmtSpeed(s.speed) + '</span></div>' +
+      '<div class="data-item"><i class="fa fa-map-marker"></i><span class="data-value">' + alt + '</span></div>' +
+      '<div class="data-item"><i class="fa fa-hashtag"></i><span class="data-value">#' + (s.frames || 0) + '</span></div>' +
+      '<div class="data-item wide"><i class="fa fa-crosshairs"></i><span class="data-value">' + pos + '</span></div>';
+  }
+
   function renderStored() {
+    if (menuIsOpen()) { renderPending = true; return; }
     var box = $('#storedList');
-    /* only show sondes that are not currently live in the list above */
-    var list = storedSondes.filter(function (s) { return s.serial && !sondes[s.serial]; });
-    if (!list.length) { box.empty(); return; }
-    list.sort(function (a, b) { return (b.time || 0) - (a.time || 0); });
-    box.html('<div class="hist-hdr"><i class="fa fa-history"></i>Last known positions</div>' +
+    var list = storedList();
+    if (!list.length) { if (storedHtml !== '') { box.empty(); storedHtml = ''; } syncStoredMarkers(list); return; }
+    var html = '<div class="hist-hdr"><i class="fa fa-history"></i>Recently received</div>' +
       list.map(function (s) {
         var color = sondeTypeColor(s.type || '-');
-        var alt = s.alt != null ? Math.round(s.alt) + ' m' : 'N/A';
-        var freq = s.freq ? Number(s.freq).toFixed(3) + ' MHz' : 'N/A';
-        var pos = (s.lat != null && s.lon != null)
-          ? Number(s.lat).toFixed(4) + ', ' + Number(s.lon).toFixed(4) : 'N/A';
         return '<div class="sonde-card stored" onclick="focusStored(\'' + esc(s.serial) + '\')">' +
           '<div class="sonde-header">' +
             '<div><span class="sonde-serial">' + esc(s.serial) + '</span>' +
@@ -509,13 +560,61 @@
               sondeMenuHtml(s.serial, true) +
             '</div>' +
           '</div>' +
-          '<div class="sonde-data">' +
-            '<div class="data-item"><i class="fa fa-rss"></i><span class="data-value">' + freq + '</span></div>' +
-            '<div class="data-item"><i class="fa fa-map-marker"></i><span class="data-value">' + alt + '</span></div>' +
-            '<div class="data-item"><i class="fa fa-crosshairs"></i><span class="data-value">' + pos + '</span></div>' +
-            '<div class="data-item"><i class="fa fa-hashtag"></i><span class="data-value">' + (s.frames || 0) + '</span></div>' +
-          '</div></div>';
-      }).join(''));
+          '<div class="sonde-data">' + storedItemsHtml(s) + '</div>' +
+        '</div>';
+      }).join('');
+    /* Rewriting identical HTML would tear down an open three-dot menu for
+       nothing, and this list only changes once a minute. */
+    if (html !== storedHtml) { box.html(html); storedHtml = html; }
+    syncStoredMarkers(list);
+  }
+
+  /* Popup for the marker: the same values as the tile, plus range and bearing
+     from the receiver when its position is known. */
+  function storedPopupHtml(s) {
+    var lat = Number(s.lat), lon = Number(s.lon);
+    var dist = '';
+    if (lastRx && isFinite(lat)) {
+      var m = haversine(lastRx[0], lastRx[1], lat, lon);
+      dist = '<br>Distance: ' + fmtDist(m) + ' @ ' + Math.round(bearing(lastRx[0], lastRx[1], lat, lon)) + '&deg;';
+    }
+    return '<div class="std-popup">' +
+      '<div class="popup-hdr"><strong>' + esc(s.serial) + '</strong> - ' +
+        (s.freq ? Number(s.freq).toFixed(3) + ' MHz - ' : '') + esc(s.type || '-') + '</div>' +
+      '<em>Last known position</em><br>' +
+      fmtLocalTs(s.time) + '<br>' + fmtLatLon(lat, lon) + '<br>' +
+      'Alt=' + (s.alt != null ? Math.round(s.alt) : '-') + ' m | ' +
+      fmtClimb(s.climb) + ' | ' + fmtSpeed(s.speed) +
+      '<br>Frames: ' + (s.frames || 0) + dist +
+      '</div>';
+  }
+
+  /* One marker per entry in the list; anything no longer listed (gone live
+     again, forgotten, or aged out) loses its marker. */
+  function syncStoredMarkers(list) {
+    var keep = {};
+    list.forEach(function (s) {
+      var lat = Number(s.lat), lon = Number(s.lon);
+      if (!isFinite(lat) || !isFinite(lon) || (lat === 0 && lon === 0)) return;
+      keep[s.serial] = 1;
+      var m = storedMarkers[s.serial];
+      if (!m) {
+        m = storedMarkers[s.serial] = L.marker([lat, lon], { icon: storedIcon, zIndexOffset: -200 }).addTo(map);
+        m.bindPopup(storedPopupHtml(s), { closeButton: false });
+        m._sig = '';
+      }
+      var sig = lat + ',' + lon + ',' + s.time + ',' + s.frames;
+      if (m._sig !== sig) {
+        m.setLatLng([lat, lon]);
+        m.setPopupContent(storedPopupHtml(s));
+        m._sig = sig;
+      }
+    });
+    Object.keys(storedMarkers).forEach(function (ser) {
+      if (keep[ser]) return;
+      try { map.removeLayer(storedMarkers[ser]); } catch (x) {}
+      delete storedMarkers[ser];
+    });
   }
 
   window.focusStored = function (ser) {
@@ -523,6 +622,8 @@
       var s = storedSondes[i];
       if (s.serial === ser && s.lat != null && s.lon != null) {
         map.setView([Number(s.lat), Number(s.lon)], Math.max(map.getZoom(), 11));
+        var m = storedMarkers[ser];
+        if (m) m.openPopup();
         return;
       }
     }
@@ -754,7 +855,9 @@
   }
 
   setInterval(poll, 1000);
-  setInterval(refreshSidebar, 1000);
+  /* poll() refreshes the sidebar itself on every successful reply, so the
+     separate one second timer only duplicated the work. The ages still tick
+     because a poll arrives every second. */
   poll();
 
   /* ------------------------------------------------------------ MQTT (opt) */

@@ -37,7 +37,7 @@ static void prune(uint32_t now) {
 }
 
 void sondeStoreUpdate(const char *ser, const char *type, double lat, double lon,
-                      float alt, float freq, uint32_t time) {
+                      float alt, float freq, uint32_t time, float vs, float hs) {
   if (!ser || !*ser) return;
   int i = findSer(ser);
   if (i < 0) {
@@ -55,6 +55,8 @@ void sondeStoreUpdate(const char *ser, const char *type, double lat, double lon,
   store[i].lon = lon;
   store[i].alt = alt;
   store[i].freq = freq;
+  store[i].vs = vs;
+  store[i].hs = hs;
   if (time) store[i].time = time;
   store[i].frames++;
   dirty = true;
@@ -83,14 +85,17 @@ void sondeStoreLoad() {
     memset(&e, 0, sizeof(e));
     char ser[12] = "", type[8] = "";
     double lat = 0, lon = 0;
-    float alt = 0, freq = 0;
+    float alt = 0, freq = 0, vs = 0, hs = 0;
     unsigned long t = 0, fr = 0;
-    /* ser;type;lat;lon;alt;freq;time;frames */
-    if (sscanf(line, "%11[^;];%7[^;];%lf;%lf;%f;%f;%lu;%lu",
-               ser, type, &lat, &lon, &alt, &freq, &t, &fr) < 7) continue;
+    /* ser;type;lat;lon;alt;freq;time;frames[;vs;hs]
+       Files written before vs/hs existed stop after frames and read back with
+       both speeds zero, so an upgrade does not discard the stored landings. */
+    if (sscanf(line, "%11[^;];%7[^;];%lf;%lf;%f;%f;%lu;%lu;%f;%f",
+               ser, type, &lat, &lon, &alt, &freq, &t, &fr, &vs, &hs) < 7) continue;
     strncpy(e.ser, ser, sizeof(e.ser) - 1);
     strncpy(e.type, type, sizeof(e.type) - 1);
     e.lat = lat; e.lon = lon; e.alt = alt; e.freq = freq;
+    e.vs = vs; e.hs = hs;
     e.time = (uint32_t)t; e.frames = (uint32_t)fr;
     store[nStore++] = e;
   }
@@ -110,12 +115,13 @@ void sondeStoreFlush(bool force) {
 
   File f = SPIFFS.open(STORE_PATH, FILE_WRITE);
   if (!f) { Serial.println("sondeStore: cannot open " STORE_PATH); return; }
-  f.println("# ser;type;lat;lon;alt;freq;time;frames");
+  f.println("# ser;type;lat;lon;alt;freq;time;frames;vs;hs");
   for (int i = 0; i < nStore; i++) {
-    f.printf("%s;%s;%.6f;%.6f;%.0f;%.3f;%lu;%lu\n",
+    f.printf("%s;%s;%.6f;%.6f;%.0f;%.3f;%lu;%lu;%.1f;%.1f\n",
              store[i].ser, store[i].type, store[i].lat, store[i].lon,
              store[i].alt, store[i].freq,
-             (unsigned long)store[i].time, (unsigned long)store[i].frames);
+             (unsigned long)store[i].time, (unsigned long)store[i].frames,
+             store[i].vs, store[i].hs);
   }
   f.close();
   dirty = false;
