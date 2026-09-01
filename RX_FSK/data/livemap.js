@@ -473,15 +473,17 @@
   window.toggleSondeMenu = function (el) {
     var pop = el.nextSibling;
     var wasOpen = pop.className.indexOf('open') >= 0;
-    closeSondeMenus();
+    /* Do not flush a deferred rebuild here: it would replace the card HTML and
+       leave us setting a class on a node that is no longer in the document. */
+    closeSondeMenus(true);
     if (!wasOpen) { pop.className = 'sonde-pop open'; menuOpen = true; }
     return false;
   };
-  function closeSondeMenus() {
+  function closeSondeMenus(keepPending) {
     var l = document.querySelectorAll('.sonde-pop.open');
     for (var i = 0; i < l.length; i++) l[i].className = 'sonde-pop';
     menuOpen = false;
-    if (renderPending) { renderPending = false; renderSondeCards(); renderStored(); }
+    if (renderPending && !keepPending) { renderPending = false; renderSondeCards(); renderStored(); }
   }
   document.addEventListener('click', function (e) {
     if (!e.target || String(e.target.className).indexOf('sonde-dots') < 0) closeSondeMenus();
