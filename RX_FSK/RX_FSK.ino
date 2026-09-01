@@ -451,19 +451,11 @@ void setup()
 
 #if 1
 
-  if (sonde.config.type == TYPE_M5_CORE2) {
-    // Core2 uses Pin 38 for MISO
-    SPI.begin(18, 38, 23, -1);
-  } else {
-    SPI.begin();
-  }
-  //Set most significant bit first
-  SPI.setBitOrder(MSBFIRST);
-  //Divide the clock frequency
-  SPI.setClockDivider(SPI_CLOCK_DIV2);
-  //Set data mode
-  SPI.setDataMode(SPI_MODE0);
-
+  /* No SPI.begin() here. It used to run before sx1278.setup() with the default
+     VSPI pins, and on the TTGO pinout the default SCK (GPIO18) is the SX1278
+     NSS line - so the bus grabbed NSS, and tearing it down again left NSS as a
+     floating input. sx1278.setup() opens the bus on the configured sx1278_*
+     pins, which is correct for every board type including the M5 Core2. */
   sx1278.setup(globalLock);
 
   int i = 0;

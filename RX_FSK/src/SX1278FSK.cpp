@@ -28,18 +28,17 @@ void SX1278FSK::setup(xSemaphoreHandle lock)
 	_lock = lock;
 	Serial.println("Setup sx1278");
 	if(_lock) SPI_MUTEX_LOCK();
-	digitalWrite(sonde.config.sx1278_ss, HIGH);
-	pinMode(sonde.config.sx1278_ss, OUTPUT);
 	Serial.printf("Configuing SX1278FSK SPI with miso=%d, mosi=%d, sck=%d, ss=%d\n", sonde.config.sx1278_miso,
 		sonde.config.sx1278_mosi, sonde.config.sx1278_sck, sonde.config.sx1278_ss);
-	/* setup() in RX_FSK.ino calls a bare SPI.begin() before us, and
-	   SPIClass::begin() in the ESP32 core starts with "if(_spi) return;" - so
-	   this call was a silent no-op and the bus stayed on the default VSPI pins
-	   (sck 18, miso 19, mosi 23) no matter what sx1278_* said in config.txt.
-	   End the bus first so the configured pins actually take effect. */
+	/* Order matters here. On the TTGO LoRa32 pinout NSS is GPIO18, which is also
+	   the default VSPI SCK. SPI.end() detaches the previous SCK pin and leaves it
+	   as an INPUT, so configuring NSS before ending the bus silently undid the
+	   pinMode() and left NSS floating - the chip stayed selected, reads came back
+	   unstable and writes never stuck. Set up the bus first, NSS afterwards.
+	   SPI.end() itself is needed because SPIClass::begin() starts with
+	   "if(_spi) return;", so a bus already claimed elsewhere ignores our pins. */
 	SPI.end();
 	SPI.begin(sonde.config.sx1278_sck, sonde.config.sx1278_miso, sonde.config.sx1278_mosi, -1); // no hardware CS
-	// was:  SPI.begin();
 
 	//Set most significant bit first
 	SPI.setBitOrder(MSBFIRST);
@@ -47,6 +46,9 @@ void SX1278FSK::setup(xSemaphoreHandle lock)
 	SPI.setClockDivider(SPI_CLOCK_DIV2);
 	//Set data mode
 	SPI.setDataMode(SPI_MODE0);
+
+	pinMode(sonde.config.sx1278_ss, OUTPUT);
+	digitalWrite(sonde.config.sx1278_ss, HIGH);
 	if(_lock) SPI_MUTEX_UNLOCK();
 };
 
