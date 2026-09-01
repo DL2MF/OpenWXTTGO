@@ -18,44 +18,44 @@
 # No specification in config file: try autodetection (gpio4 pin level at startup)
 #
 # disptype: 0=OLED, 1=ILI9225
-disptype=0
-oled_sda=4
-oled_scl=21
-oled_rst=22
+disptype=1
+#oled_sda=4
+#oled_scl=21
+#oled_rst=22
 tft_rs=2
 tft_cs=0
 rxlat=52.00
 rxlon=10.00
 rxalt=59
-tft_orient=1
+tft_orient=3
 #tft_spifreq=40000000
 #gps_rxd=-1
 #gps_txd=-1
 # Frequency correction, in Hz
-# freqofs=0
+freqofs=0
 #-------------------------------#
 # General config settings
 #-------------------------------#
-maxsonde=25
-debug=1
+maxsonde=20
+debug=0
 # wifi mode: 1=client in background; 2=AP in background; 3=client on startup, ap if failure
 wifi=3
 # which screens file to use (0: automated selection based on display type and orientation, i>0: screens${i}.txt
 # predefined: 1: for OLED, 2: for ILI9225; 3: for ILI9225 (portrait mode); 4: for ILI9431; 5: for ILI9431 (portrait mode)
-screenfile=0
+screenfile=2
 # display configuration. List of "displays"
 # first entry: "Scanner" display
 # second entry: default "Receiver" display
 # additional entries: alternative receiver display, activated by button
-display=1,2,5
+display=0,1,2,3,4
 # set to -1 to disable (used for "N" values in timers in screens.txt). Value in seconds
 norx_timeout=20
 #-------------------------------#
 # Spectrum display settings
 #-------------------------------#
-startfreq=400
+startfreq=402
 channelbw=10
-spectrum=10
+spectrum=4
 noisefloor=-125
 marker=1
 #-------------------------------#
@@ -85,7 +85,7 @@ ephftp=igs.bkg.bund.de/IGS/BRDC/
 # data not sanitized / quality checked, outliers not filtered out
 mqtt.active=1
 mqtt.id=NOCALL-12
-mqtt.ip=195.90.218.225
+mqtt.host=gate.openwx.de
 mqtt.port=8883
 mqtt.username=NOCALL
 mqtt.password=yourpassword

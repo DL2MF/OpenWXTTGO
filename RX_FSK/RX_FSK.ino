@@ -391,6 +391,22 @@ void setup()
   disp.initFromFile(sonde.config.screenfile);
   Serial.printf("disp.initFromFile... layouts is %p", disp.layouts);
 
+  /* Which layout each entry of config.display actually selects. Entry 0 is the
+     "scanner" screen the double keypress and the No-RX timeout return to, and
+     it needs to be a layout whose timer= line has short RX/NORX timeouts;
+     entry 1 is the receiver screen shown while a sonde is decoding. Getting
+     these wrong looks like "it never goes back to scanning", so name them. */
+  Serial.println();
+  for (int i = 0; i < 30 && sonde.config.display[i] != -1; i++) {
+    int l = sonde.config.display[i];
+    const char *what = (i == 0) ? "scanner" : (i == 1) ? "receiver" : "alternate";
+    if (l < 0 || l >= disp.nLayouts)
+      Serial.printf("display[%d] (%s) = %d -- OUT OF RANGE, only %d layouts\n", i, what, l, disp.nLayouts);
+    else
+      Serial.printf("display[%d] (%s) = %d %s (timers rx=%d norx=%d ms)\n", i, what, l,
+                    disp.layouts[l].label, disp.layouts[l].timeouts[1], disp.layouts[l].timeouts[2]);
+  }
+
 
   // == show initial values from config.txt ========================= //
   if (sonde.config.debug == 1) {
