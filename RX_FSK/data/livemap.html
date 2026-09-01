@@ -47,6 +47,10 @@ html,body{height:100%;margin:0;overflow:hidden;}
 .stat-label{font-size:12px;color:#6c757d;text-transform:uppercase;letter-spacing:0.5px;margin-top:8px;}
 /* sonde cards */
 .sonde-list{padding:10px 20px 20px;}
+/* same horizontal padding as the active list, so both card columns line
+   up; collapsed to nothing while the list is empty */
+.stored-list{padding-top:0;}
+.stored-list:empty{padding:0;}
 .sonde-card{background:#fff;border:1px solid #dee2e6;border-radius:8px;padding:15px;margin-bottom:10px;cursor:pointer;transition:all 0.2s ease;}
 .sonde-card.active-decode{background:#d4edda;border-color:#c3e6cb;}
 .sonde-card:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,0.1);border-color:#3f84dd;}
@@ -194,7 +198,7 @@ html,body{height:100%;margin:0;overflow:hidden;}
     <!-- Active Radiosondes -->
     <div class="section-header"><span><i class="fa fa-rss"></i> Active Radiosondes</span></div>
     <div class="sonde-list" id="sondesList"><div class="no-sondes"><i class="fa fa-search"></i><p>No active radiosondes received</p><small>Waiting for TTGO data&hellip;</small></div></div>
-    <div id="storedList"></div>
+    <div class="sonde-list stored-list" id="storedList"></div>
     <!-- System Health -->
     <div class="section-header"><span><i class="fa fa-heartbeat"></i> System Health</span></div>
     <div class="health-status">
@@ -407,6 +411,6 @@ html,body{height:100%;margin:0;overflow:hidden;}
 <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/js/bootstrap.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet-easybutton@2/src/easy-button.js"></script>
-<script src="livemap.js?v=20260901"></script>
+<script src="livemap.js?v=20260901b"></script>
 </body>
 </html>
