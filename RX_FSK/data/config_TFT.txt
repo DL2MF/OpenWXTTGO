@@ -110,3 +110,11 @@ shfimp.maxage=6
 #-------------------------------#
 # EOF
 #-------------------------------#
+
+# MySondy Go v4.1 protocol.
+# mysondy.active=1 puts it on the USB port at 9600 8N1 and STOPS the
+# firmware's serial debug output (the port cannot carry both).
+# mysondy.ble needs a build with FEATURE_MYSONDY_BLE=1 and NimBLE-Arduino.
+mysondy.active=0
+mysondy.ble=0
+mysondy.call=

@@ -223,6 +223,15 @@ struct st_openwx {
 	char email[64];
 };
 
+/* MySondy Go v4.1 protocol (see docs). The serial transport takes over the
+   USB console: UART0 is stopped and UART1 is remapped onto GPIO1/GPIO3, which
+   silences the firmware's own Serial output at the driver level. */
+struct st_mysondy {
+	int active;		// 0=off, 1=protocol on the USB port at 9600 8N1
+	int ble;		// 0=off, 1=also serve it over BLE (NimBLE, Nordic UART)
+	char call[10];		// MYCALL reported to the app, max 8 characters
+};
+
 struct st_sondeapi {
 	int active;
 	char host[64];	
@@ -299,6 +308,7 @@ typedef struct st_rdzconfig {
 	struct st_iot iot;				// Internet of things / AWTRIX support
 	struct st_openwx openwx;		// OpenWX settings
 	struct st_sondeapi sondeapi;	// Freq import API (independent)
+	struct st_mysondy mysondy;	// MySondy Go protocol (serial / BLE)
 	struct st_sondehub sondehub;
 } RDZConfig;
 

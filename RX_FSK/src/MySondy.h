@@ -1,0 +1,77 @@
+/*
+ * MySondy.h
+ * MySondy Go v4.1 protocol (Mirko Dalmonte IZ4PNN et al.), as spoken by the
+ * MySondy mobile app and by desktop tools such as mysondyalert.py.
+ *
+ * The protocol core here is transport independent: MySondy.cpp drives it over
+ * the USB serial port, MySondyBLE.cpp over a Nordic UART BLE service.
+ *
+ * SPDX-License-Identifier: GPL-2.0+
+ */
+
+#ifndef MySondy_h
+#define MySondy_h
+
+#include <stddef.h>
+#include "../features.h"
+
+#if FEATURE_MYSONDY
+
+/* Longest line is the serial "3/..." settings string. */
+#define MYSONDY_LINEBUF 320
+
+/* --- protocol core, shared by every transport ------------------------- */
+
+/* Build the periodic status line: "0/..." when nothing is being received,
+   "2/..." when a sonde is decoding but has no position yet, "1/..." with a
+   position. Returns the length written. */
+int mysondyStatusLine(char *buf, size_t n);
+
+/* Build the "3/..." reply to the "?" command. The serial variant carries four
+   extra fields (LCDON/BLUON/COM/BAUD) that the BLE variant does not. */
+int mysondySettingsLine(char *buf, size_t n, bool serial);
+
+/* Receive state. The API document says serial and BLE "can work
+   simultaneously or singly", so each transport keeps its own framing buffer
+   rather than sharing one across two tasks. Zero-initialise before first use. */
+struct MySondyRx {
+  char buf[192];
+  int  len;
+  char reply[MYSONDY_LINEBUF];
+};
+
+/* Handle the text between "o{" and "}o". reply/replyLen receive a response
+   when the command produces one ("?"); reply[0] is 0 otherwise. */
+void mysondyCommand(char *body, char *reply, size_t replyLen);
+
+/* Feed one received byte; a complete o{...}o frame is dispatched. Returns a
+   reply to send back, or NULL. */
+const char *mysondyFeed(struct MySondyRx *ctx, char c);
+
+/* True while an app command has pinned the receiver to one frequency. The
+   scan loop honours this: Sonde::receive() suppresses the channel advance. */
+extern bool mysondyPinned;
+
+/* --- serial transport -------------------------------------------------- */
+
+/* Takes over the USB port when config.mysondy.active is set: UART0 is stopped
+   (which silences every Serial.print in the firmware at the driver level,
+   because HardwareSerial::end() nulls the port handle) and UART1 is remapped
+   onto GPIO1/GPIO3, the pins the USB bridge is wired to. */
+void mysondySetup();
+void mysondyLoop();
+
+#else
+#define mysondySetup() do {} while (0)
+#define mysondyLoop() do {} while (0)
+#endif
+
+#if FEATURE_MYSONDY && FEATURE_MYSONDY_BLE
+void mysondyBleSetup();
+void mysondyBleLoop();
+#else
+#define mysondyBleSetup() do {} while (0)
+#define mysondyBleLoop() do {} while (0)
+#endif
+
+#endif

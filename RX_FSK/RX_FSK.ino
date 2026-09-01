@@ -19,6 +19,7 @@
 #include "src/Display.h"
 #include "src/Scanner.h"
 #include "src/SondeStore.h"
+#include "src/MySondy.h"
 #include "src/geteph.h"
 #include "src/rs92gps.h"
 #include "src/import_api.h"
@@ -501,6 +502,9 @@ void setup()
   Serial.println(F("SX1278 configuration finished"));
 
   Serial.println("Setup finished");
+  /* last, because the serial transport takes the USB port away from the log */
+  mysondySetup();
+  mysondyBleSetup();
   Serial.println();
   // int returnValue = pthread_create(&wifithread, NULL, wifiloop, (void *)0);
 
@@ -958,6 +962,9 @@ void loop() {
     Serial.flush();
     ESP.restart();
   }
+  mysondyLoop();
+  mysondyBleLoop();
+
   switch (mainState) {
     case ST_DECODER:
 #ifndef DISABLE_MAINRX

@@ -740,6 +740,13 @@ struct st_configitems config_list[] = {
 #endif
   {"mdnsname", 14, &sonde.config.mdnsname},
 
+#if FEATURE_MYSONDY
+  /* MySondy Go protocol */
+  {"mysondy.active", -3, &sonde.config.mysondy.active},
+  {"mysondy.ble", -3, &sonde.config.mysondy.ble},
+  {"mysondy.call", 9, &sonde.config.mysondy.call},
+#endif
+
 #if FEATURE_SONDEHUB
   /* SondeHub settings */
   {"sondehub.active", -3, &sonde.config.sondehub.active},

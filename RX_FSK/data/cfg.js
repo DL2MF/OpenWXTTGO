@@ -74,6 +74,15 @@ var CFG = [
   ["!", "Bandwidths are in Hz and are rounded to the nearest value the SX1278 supports.", 0, 0, 0, 12]
 ]],
 
+["MySondy", "bi-bluetooth", [
+  ["mysondy.active", "Serial protocol on the USB port", "sw", 0,
+   "Speaks MySondy Go v4.1 at 9600 8N1 over the USB cable, for the phone app's serial mode and for desktop tools. <b>This takes the USB port away from the debug log</b> - the firmware's serial output stops when it is on. Needs a reboot.", 12],
+  ["mysondy.ble", "Also serve it over BLE", "sw", 0,
+   "Nordic UART service, for the MySondy app over Bluetooth Low Energy. Only has an effect on a build with FEATURE_MYSONDY_BLE=1 and the NimBLE-Arduino library. Refuses to start below 60 kB of free heap. Needs a reboot.", 12],
+  ["mysondy.call", "MYCALL", "txt", 0, "Shown by the app, max 8 characters. Also the BLE device name.", 6],
+  ["!", "An app command that sets a frequency pins the receiver to it and stops the channel scan; a keypress on the device takes it back.", 0, 0, 0, 12]
+]],
+
 ["MQTT", "bi-cloud-upload", [
   ["mqtt.active", "Enable MQTT", "sw", 0, "Publish decoded frames and receiver status. Needs a reboot.", 12],
   ["mqtt.host", "Broker host", "txt", 0, 0, 8],
