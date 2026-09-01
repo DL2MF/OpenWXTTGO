@@ -1440,7 +1440,7 @@ void Display::drawQS(DispEntry *de) {
 void Display::drawType(DispEntry *de) {
 	rdis->setFont(de->fmt);
 	const char *typestr = sonde.si()->d.typestr;
-	if(*typestr==0) typestr = sondeTypeStr[sonde.si()->type];
+	if(*typestr==0) typestr = sondeTypeName(sonde.si()->type);
         drawString(de, typestr);
 }
 void Display::drawFreq(DispEntry *de) {

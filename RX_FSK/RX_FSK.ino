@@ -707,7 +707,7 @@ void loopDecoder() {
     /* Keep the last known position of this sonde across a reboot. RAM only
        here; sondeStoreFlush() writes at most once every few minutes. */
     if (s->d.validID && VALIDPOS(s->d.validPos))
-      sondeStoreUpdate(s->d.ser, sondeTypeStr[sonde.realType(s)],
+      sondeStoreUpdate(s->d.ser, sondeTypeName(sonde.realType(s)),
                        s->d.lat, s->d.lon,
                        VALIDALT(s->d.validPos) ? s->d.alt : 0,
                        s->freq, s->d.time,
@@ -759,7 +759,7 @@ void loopDecoder() {
     char raw[1024];
     char gps[128];
     const char *typestr = s->d.typestr;
-    if (*typestr == 0) typestr = sondeTypeStr[sonde.realType(s)];
+    if (*typestr == 0) typestr = sondeTypeName(sonde.realType(s));
     // TODO: only if GPS is valid...
     if (gpsPos.valid) {
       snprintf(gps, 128, ", \"gpslat\": %f,"

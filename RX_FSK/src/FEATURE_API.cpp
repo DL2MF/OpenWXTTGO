@@ -83,7 +83,10 @@ void sondeapi_reply_handler(WiFiClient * client) {
       }
     }
     if (cnt > 0) {
-      rs_msg[cnt + 1] = 0;
+      /* was rs_msg[cnt + 1] = 0, which left rs_msg[cnt] holding whatever the
+         previous line put there, so println() ran past the data looking for a
+         terminator. */
+      rs_msg[cnt] = 0;
       Serial.println(rs_msg);
     }
   }

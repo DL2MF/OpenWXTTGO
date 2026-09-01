@@ -65,6 +65,8 @@ extern const char *RXstr[];
 #define NSondeTypes 8
 enum SondeType { STYPE_API, STYPE_DFM, STYPE_RS41, STYPE_RS92, STYPE_M10M20, STYPE_M10, STYPE_M20, STYPE_MP3H };
 extern const char *sondeTypeStr[NSondeTypes];
+/* Use this instead of indexing sondeTypeStr[] directly with untrusted values. */
+const char *sondeTypeName(int t);
 extern const char *sondeTypeLongStr[NSondeTypes];
 extern const char sondeTypeChar[NSondeTypes];
 extern const char *manufacturer_string[NSondeTypes];

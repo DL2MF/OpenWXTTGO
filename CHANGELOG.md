@@ -1,9 +1,7 @@
 # Changelog
 
-## 2026-09-01f
-Fix the intermittent garbage from /api/spectrum and friends.
-AsyncBasicResponse::_ack splits its String per TCP ack and never
-checks the allocation; on a tight heap it wrote packet-sized reads
-from an empty String, putting foreign heap on the wire. All 26
-generated bodies now use the malloc-checked chunked path.
-Page shells send Cache-Control: no-cache.
+## 2026-09-01g
+FEATURE_API: rs_msg[cnt+1]=0 left the line unterminated, so println
+read past the data. Type-name lookups and Sonde::si() are now
+bounds-checked instead of handing back a wild pointer that only
+faults later inside printf. (OLED boot-loop still unexplained.)

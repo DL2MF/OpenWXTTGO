@@ -47,7 +47,7 @@ static const char *mysondyTypeStr(SondeInfo *si) {
     case STYPE_M10:  return "M10";
     case STYPE_M10M20: return "M10";
     case STYPE_DFM:  return "DFM";
-    default: return sondeTypeStr[sonde.realType(si)];
+    default: return sondeTypeName(sonde.realType(si));
   }
 }
 

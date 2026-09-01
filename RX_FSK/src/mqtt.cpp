@@ -178,7 +178,7 @@ void MQTT::publishPacket(SondeInfo *si)
 		gwid,
         (int)si->active,
         si->freq,
-        sondeTypeStr[sonde.realType(si)],
+        sondeTypeName(sonde.realType(si)),
         s->id,
         s->ser,
         (int)s->validID,

@@ -22,6 +22,13 @@ const char *evstring[]={"NONE", "KEY1S", "KEY1D", "KEY1M", "KEY1L", "KEY2S", "KE
 const char *RXstr[]={"RX_OK", "RX_TIMEOUT", "RX_ERROR", "RX_UNKNOWN"};
 
 // Dependency to enum SondeType
+/* Bounds-checked name lookup. sondeTypeStr[] and friends are indexed by a
+   SondeType that comes from qrg.txt, the import API or a decoder, and a bad
+   index yields a garbage char* that only faults later inside printf. */
+const char *sondeTypeName(int t) {
+	if(t < 0 || t >= NSondeTypes) return "????";
+	return sondeTypeStr[t];
+}
 const char *sondeTypeStr[NSondeTypes] = { "*API", "DFM ", "RS41", "RS92", "Mxx ", "M10 ", "M20 ", "MP3H" };
 const char *sondeTypeLongStr[NSondeTypes] = { "API-Import", "DFM (all)", "RS41", "RS92", "M10/M20", "M10 ", "M20 ", "MP3-H1" };
 const char sondeTypeChar[NSondeTypes] = { 'A', 'D', '4', 'R', 'M', 'M', '2', '3' };
@@ -433,6 +440,13 @@ void Sonde::nextRxFreq(int addkhz) {
         Serial.printf("nextRxFreq: %d\n", rxtask.currentSonde);
 }
 SondeInfo *Sonde::si() {
+	/* Every caller dereferences this. An out-of-range currentSonde used to
+	   hand back a pointer into whatever followed the array, which shows up
+	   later as a wild-pointer panic far from the real cause. */
+	if(currentSonde < 0 || currentSonde >= MAXSONDE) {
+		Serial.printf("si(): currentSonde %d out of range, using 0\n", currentSonde);
+		currentSonde = 0;
+	}
 	return &sondeList[currentSonde];
 }
 
@@ -478,7 +492,7 @@ void Sonde::setup() {
 	int freq = (int)sx1278.getFrequency();
 	int afcbw = (int)sx1278.getAFCBandwidth();
 	int rxbw = (int)sx1278.getRxBandwidth();
-	Serial.printf("Sonde::setup() done: Type %s Freq %f, AFC BW: %d, RX BW: %d\n", sondeTypeStr[sondeList[rxtask.currentSonde].type], 0.000001*freq, afcbw, rxbw);
+	Serial.printf("Sonde::setup() done: Type %s Freq %f, AFC BW: %d, RX BW: %d\n", sondeTypeName(sondeList[rxtask.currentSonde].type), 0.000001*freq, afcbw, rxbw);
 
 	// reset rxtimer / norxtimer state
 	sonde.sondeList[sonde.currentSonde].lastState = -1;

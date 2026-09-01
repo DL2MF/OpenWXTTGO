@@ -167,7 +167,7 @@ const char *createApiDevices() {
     "\"channel\": %d}]}",
     state, cur->freq,
     jsonstr(cur->launchsite, j1, sizeof(j1)),
-    jsonstr(sondeTypeStr[sonde.realType(cur)], j2, sizeof(j2)),
+    jsonstr(sondeTypeName(sonde.realType(cur)), j2, sizeof(j2)),
     cur->d.validID ? jsonstr(cur->d.ser, j3, sizeof(j3)) : "",
     cur->rssi / -2.0, active,
     jsonstr(board, j4, sizeof(j4)),
@@ -198,7 +198,7 @@ const char *createApiSondes() {
                  "\"frame\": %lu, \"rssi\": %.1f, \"channel\": %d",
             first ? "" : ", ",
             jsonstr(si->d.ser, j1, sizeof(j1)),
-            jsonstr(sondeTypeStr[sonde.realType(si)], j2, sizeof(j2)),
+            jsonstr(sondeTypeName(sonde.realType(si)), j2, sizeof(j2)),
             si->freq, (unsigned long)si->d.vframe, si->rssi / -2.0, i + 1);
     first = 0;
 
@@ -345,7 +345,7 @@ const char *createApiFreqRepo() {
                  "\"launchsite\": \"%s\", \"channel\": %d}",
             first ? "" : ", ", si->freq,
             si->d.validID ? "decoded" : "detected",
-            si->d.validID ? jsonstr(sondeTypeStr[sonde.realType(si)], j1, sizeof(j1)) : "",
+            si->d.validID ? jsonstr(sondeTypeName(sonde.realType(si)), j1, sizeof(j1)) : "",
             si->d.validID ? jsonstr(si->d.ser, j2, sizeof(j2)) : "",
             si->rssi / -2.0,
             "", (unsigned long)si->rxCount,

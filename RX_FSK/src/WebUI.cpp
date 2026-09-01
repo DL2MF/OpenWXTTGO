@@ -508,7 +508,7 @@ const char *createLiveJson() {
   char jbuf[192];
   SondeInfo *s = &sonde.sondeList[sonde.currentSonde];
   sprintf(ptr + strlen(ptr), "\"sonde\": {\"rssi\": %d, \"vframe\": %d, \"time\": %d,\"id\": \"%s\", \"freq\": %3.3f, \"type\": \"%s\"",
-          s->rssi, s->d.vframe, s->d.time, jsonstr(s->d.id, jbuf, sizeof(jbuf)), s->freq, sondeTypeStr[sonde.realType(s)]);
+          s->rssi, s->d.vframe, s->d.time, jsonstr(s->d.id, jbuf, sizeof(jbuf)), s->freq, sondeTypeName(sonde.realType(s)));
 
   if ( !isnan(s->d.lat) && !isnan(s->d.lon) )
     sprintf(ptr + strlen(ptr), ", \"lat\": %.6f, \"lon\": %.6f", s->d.lat, s->d.lon);
@@ -575,7 +575,7 @@ const char *createLiveJson() {
     if (!si->active) continue;
     ptr = message + strlen(message);
     sprintf(ptr, "%s{\"ch\": %d, \"freq\": %3.3f, \"type\": \"%s\", \"launchsite\": \"%s\", \"rssi\": %d, \"res\": %d, \"tuned\": %d",
-            first ? "" : ",", i, si->freq, sondeTypeStr[sonde.realType(si)],
+            first ? "" : ",", i, si->freq, sondeTypeName(sonde.realType(si)),
             jsonstr(si->launchsite, jbuf, sizeof(jbuf)), si->rssi, si->rxStat[0],
             i == sonde.currentSonde ? 1 : 0);
     first = 0;
@@ -1206,7 +1206,7 @@ void addSondeStatusKML(char *ptr, int i)
   sprintf(ptr + strlen(ptr), "<Placemark id=\"%s\"><name>%s</name><Point><altitudeMode>absolute</altitudeMode><coordinates>%.6f,%.6f,%.0f</coordinates></Point><description>%3.3f MHz, Type: %s, h=%.0fm</description></Placemark>",
           s->d.id, s->d.id,
           s->d.lon, s->d.lat, s->d.alt,
-          s->freq, sondeTypeStr[sonde.realType(s)], s->d.alt);
+          s->freq, sondeTypeName(sonde.realType(s)), s->d.alt);
 }
 
 const char *createKMLDynamic() {
