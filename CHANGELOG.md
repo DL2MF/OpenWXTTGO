@@ -1,8 +1,8 @@
 # Changelog
 
-## 2026-09-01j
-data/config.txt never carried the sx1278/oled/button/gps pins, so a
-SPIFFS upload wiped them from the device and the radio fell back to
-the generic ESP32 SPI pins and never answered. Restored.
-With NimBLE linked but mysondy.ble=0 the BT controller DRAM was never
-released; it is now handed back at boot.
+## 2026-09-01k
+The sx1278_* pins in config.txt never reached the SPI bus: setup()
+calls a bare SPI.begin() first and SPIClass::begin() returns early if
+the bus is already up, so the driver's begin() was a no-op and the
+radio ran on the default VSPI pins. SPI.end() first. Boot now prints
+the SX1278 chip id (0x12 = answering).

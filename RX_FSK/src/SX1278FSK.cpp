@@ -32,6 +32,12 @@ void SX1278FSK::setup(xSemaphoreHandle lock)
 	pinMode(sonde.config.sx1278_ss, OUTPUT);
 	Serial.printf("Configuing SX1278FSK SPI with miso=%d, mosi=%d, sck=%d, ss=%d\n", sonde.config.sx1278_miso,
 		sonde.config.sx1278_mosi, sonde.config.sx1278_sck, sonde.config.sx1278_ss);
+	/* setup() in RX_FSK.ino calls a bare SPI.begin() before us, and
+	   SPIClass::begin() in the ESP32 core starts with "if(_spi) return;" - so
+	   this call was a silent no-op and the bus stayed on the default VSPI pins
+	   (sck 18, miso 19, mosi 23) no matter what sx1278_* said in config.txt.
+	   End the bus first so the configured pins actually take effect. */
+	SPI.end();
 	SPI.begin(sonde.config.sx1278_sck, sonde.config.sx1278_miso, sonde.config.sx1278_mosi, -1); // no hardware CS
 	// was:  SPI.begin();
 

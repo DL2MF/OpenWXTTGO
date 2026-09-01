@@ -470,6 +470,13 @@ void setup()
   while (++i < 3) {
     delay(500);
     // == check the radio chip by setting default frequency =========== //
+    /* REG_VERSION reads 0x12 on a healthy SX1276/78. 0x00 or 0xff means the
+       chip is not answering at all - wrong SPI pins, or no power - and every
+       symptom after this point (freq 0.00, gain -999, an all-zero spectrum)
+       is just that one fact repeating. */
+    uint8_t chipver = sx1278.readRegister(0x42);
+    Serial.printf("SX1278 chip id (REG_VERSION) = 0x%02x %s\n", chipver,
+                  chipver == 0x12 ? "(ok)" : "(NOT RESPONDING - check sx1278_* pins and power)");
     sx1278.ON();
     if (sx1278.setFrequency(402700000) == 0) {
       Serial.println(F("Setting freq: SUCCESS "));
