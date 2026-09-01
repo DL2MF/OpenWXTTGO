@@ -118,15 +118,19 @@ byte SX1278FSK::readRegister(byte address)
 	byte value = 0x00;
 
 	if(_lock) SPI_MUTEX_LOCK();
-	digitalWrite(sonde.config.sx1278_ss,LOW);
+	/* beginTransaction() reconfigures the SPI peripheral (clock divider, mode).
+	   Doing that while NSS is already low can glitch SCK, and the SX1278 then
+	   counts that edge: every following byte is shifted and reads come back
+	   plausible but wrong. Select the chip inside the transaction. */
 	SPI.beginTransaction(spiset);
+	digitalWrite(sonde.config.sx1278_ss,LOW);
 
 	//delay(1);
 	bitClear(address, 7);		// Bit 7 cleared to write in registers
 	SPI.transfer(address);
 	value = SPI.transfer(0x00);
-	SPI.endTransaction();
 	digitalWrite(sonde.config.sx1278_ss,HIGH);
+	SPI.endTransaction();
 
 #if (SX1278FSK_debug_mode > 1)
 	if(address!=0x3F) {
@@ -152,15 +156,17 @@ Parameters:
 void SX1278FSK::writeRegister(byte address, byte data)
 {
 	if(_lock) SPI_MUTEX_LOCK();
-	digitalWrite(sonde.config.sx1278_ss,LOW);
+	/* Same ordering as readRegister(): NSS goes low only once the peripheral
+	   has been configured, and back high before the transaction ends. */
 	SPI.beginTransaction(spiset);
+	digitalWrite(sonde.config.sx1278_ss,LOW);
 
 	//delay(1);
 	bitSet(address, 7);			// Bit 7 set to read from registers
 	SPI.transfer(address);
 	SPI.transfer(data);
-	SPI.endTransaction();
 	digitalWrite(sonde.config.sx1278_ss,HIGH);
+	SPI.endTransaction();
 
 #if (SX1278FSK_debug_mode > 1)
 	Serial.print(F("## Writing:  ##\t"));
