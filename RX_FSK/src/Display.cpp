@@ -1294,6 +1294,21 @@ void Display::initFromFile(int index) {
 	replaceLayouts(newlayouts, idx+1);
 }
 
+/* Set one pixel, ignoring anything outside the bitmap. The bullet circle is
+   centred on the rim of the main one and its position comes from a float sin/cos
+   that truncates, so a pixel can land a row short of the buffer; without this
+   the write lands in whatever the allocator put next to the bitmap. */
+static inline void bmset(uint16_t *bm, int16_t size, int x, int y, uint16_t c) {
+	if(x < 0 || x >= size || y < 0 || y >= size) return;
+	bm[x + y*size] = c;
+}
+static inline void bmrow(uint16_t *bm, int16_t size, int xa, int xb, int y, uint16_t c) {
+	if(y < 0 || y >= size) return;
+	if(xa < 0) xa = 0;
+	if(xb > size-1) xb = size-1;
+	for(int x=xa; x<=xb; x++) bm[x + y*size] = c;
+}
+
 void Display::circ(uint16_t *bm, int16_t size, int16_t x0, int16_t y0, int16_t r, uint16_t fg, boolean fill, uint16_t bg) {
 	// draw circle
         int x = 0;
@@ -1301,30 +1316,30 @@ void Display::circ(uint16_t *bm, int16_t size, int16_t x0, int16_t y0, int16_t r
         int ddF_x = 1;
         int ddF_y = -2 * r;
         int f = 1-r;
-        bm[x0 + (y0+r)*size] = fg;
-        bm[x0 + (y0-r)*size] = fg;
-        bm[x0+r + y0*size] = fg;
-        bm[x0-r + y0*size] = fg;
-	if(fill) { for(int yy=-y+1; yy<y-1; yy++) { bm[ (x0+yy) + y0*size ] = bg; } }
+        bmset(bm, size, x0,   y0+r, fg);
+        bmset(bm, size, x0,   y0-r, fg);
+        bmset(bm, size, x0+r, y0,   fg);
+        bmset(bm, size, x0-r, y0,   fg);
+	if(fill) bmrow(bm, size, x0-y+1, x0+y-2, y0, bg);
         while(x<y) {
 		boolean newy = false;
                 if(f>=0) { y--; ddF_y += 2; f += ddF_y; newy = true; }
                 x++; ddF_x += 2; f += ddF_x;
-                bm[ (x0+x) + (y0+y)*size ] = fg;
-                bm[ (x0-x) + (y0+y)*size ] = fg;
-                bm[ (x0+x) + (y0-y)*size ] = fg;
-                bm[ (x0-x) + (y0-y)*size ] = fg;
-                bm[ (x0+y) + (y0+x)*size ] = fg;
-                bm[ (x0-y) + (y0+x)*size ] = fg;
-                bm[ (x0+y) + (y0-x)*size ] = fg;
-                bm[ (x0-y) + (y0-x)*size ] = fg;
+                bmset(bm, size, x0+x, y0+y, fg);
+                bmset(bm, size, x0-x, y0+y, fg);
+                bmset(bm, size, x0+x, y0-y, fg);
+                bmset(bm, size, x0-x, y0-y, fg);
+                bmset(bm, size, x0+y, y0+x, fg);
+                bmset(bm, size, x0-y, y0+x, fg);
+                bmset(bm, size, x0+y, y0-x, fg);
+                bmset(bm, size, x0-y, y0-x, fg);
 		if(fill) {
 			if(newy) {
-				for(int xx = -x+1; xx<x-1; xx++) bm[ (x0+xx) + (y0+y)*size ] = bg;
-				for(int xx = -x+1; xx<x-1; xx++) bm[ (x0+xx) + (y0-y)*size ] = bg;
+				bmrow(bm, size, x0-x+1, x0+x-2, y0+y, bg);
+				bmrow(bm, size, x0-x+1, x0+x-2, y0-y, bg);
 			}
-			for(int yy = -y+1; yy<y-1; yy++) bm[ (x0+yy) + (y0+x)*size ] = bg;
-			for(int yy = -y+1; yy<y-1; yy++) bm[ (x0+yy) + (y0-x)*size ] = bg;
+			bmrow(bm, size, x0-y+1, x0+y-2, y0+x, bg);
+			bmrow(bm, size, x0-y+1, x0+y-2, y0-x, bg);
 		}
         }
 }
@@ -1724,9 +1739,28 @@ void Display::drawGPS(DispEntry *de) {
 		int border = circinfo->brad;
 		if(border<7) border=7; // space for "N" label
 		int size = 1 + 2*circinfo->radius + 2*border;
-		uint16_t *bitmap = (uint16_t *)malloc(sizeof(uint16_t) * size * size);
-		Serial.printf("Drawing circle with size %d at %d,%d\n",size,de->x, de->y);
-		for(int i=0; i<size*size; i++) { bitmap[i] = 0; }
+		/* The bitmap is size^2 pixels (about 24 kB for the default 111 px
+		   circle). Allocating and freeing that on every redraw fragments the
+		   heap until one allocation fails, and the result was never checked:
+		   a failed malloc turned the clear loop below into a write to address
+		   0 and panicked the board. Keep one buffer and reuse it. */
+		static uint16_t *bitmap = NULL;
+		static int bitmapSize = 0;
+		if(size < 1 || size > 320) {
+			Serial.printf("Circle size %d out of range, not drawing\n", size);
+			break;
+		}
+		if(bitmap && bitmapSize != size) { free(bitmap); bitmap = NULL; bitmapSize = 0; }
+		if(!bitmap) {
+			bitmap = (uint16_t *)calloc((size_t)size * size, sizeof(uint16_t));
+			if(!bitmap) {
+				Serial.printf("Circle: out of memory for %d x %d bitmap, not drawing\n", size, size);
+				break;
+			}
+			bitmapSize = size;
+			Serial.printf("Drawing circle with size %d at %d,%d\n",size,de->x, de->y);
+		}
+		memset(bitmap, 0, (size_t)size * size * sizeof(uint16_t));
 		// draw circle
 		int x0=size/2;
 		int y0=x0;
@@ -1776,7 +1810,7 @@ void Display::drawGPS(DispEntry *de) {
 			rdis->drawTriangle(xa,ya,xb,yb,xc,yc,circinfo->acol, false);
 		else if(validA==1)
 			rdis->drawTriangle(xa,ya,xb,yb,xc,yc,circinfo->acol, true);
-		free(bitmap);
+		/* bitmap is kept for the next redraw, see above */
 		}
 		break;
 	case 'E':
