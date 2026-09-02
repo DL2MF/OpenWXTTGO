@@ -758,6 +758,7 @@ struct st_configitems config_list[] = {
   {"mysondy.bledelay", -3, &sonde.config.mysondy.bledelay},
   {"mysondy.call", 9, &sonde.config.mysondy.call},
   {"mysondy.ver", 7, &sonde.config.mysondy.ver},
+  {"mysondy.blefull", -3, &sonde.config.mysondy.blefull},
 #endif
 
 #if FEATURE_SONDEHUB

@@ -283,6 +283,13 @@ void mysondyBleSetup() {
   adv->setScanResponse(true);
   adv->start();
 
+  /* Which "3/..." variant the "?" command answers with over BLE. The API
+     document says BLE gets 21 fields and serial 25, and that is the default -
+     but the same document calls SIGN "dBm" when the hardware sends a positive
+     half-integer, so it is not above being wrong. mysondy.blefull=1 sends the
+     25-field variant here too, for an app that expects it. */
+  bleRx.serial = sonde.config.mysondy.blefull ? 1 : 0;
+
   started = true;
   publish(line, buildStatus());   /* never advertise with an empty value */
   Serial.printf("MySondy BLE: advertising as \"%s\", service %s%s, "

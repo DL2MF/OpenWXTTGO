@@ -1,9 +1,9 @@
 # Changelog
 
-## 2026-09-02r
-A serial capture from a MySondyGO 3.10 board gives the reference:
-"0/RS41/405.700/127.5/100/0/-1/3.10/o". SIGN is the raw RSSI register
-halved - positive, one decimal - not the negative dBm integer the API
-document's wording suggests, and BAT% is 100 when no cell is fitted.
-Both matched now; our idle line is byte-identical to the reference.
-3.10 does stream 1 Hz while idle, as we do.
+## 2026-09-02s
+New option mysondy.blefull (default 0). Our serial "3/..." reply is
+byte-identical to the MySondyGO 3.10 reference; the shorter reply seen
+is the BLE variant, which the API document says carries 21 fields to
+serial's 25. That document already proved wrong about SIGN, so
+blefull=1 sends the 25-field variant over BLE too, for an app that
+expects it.

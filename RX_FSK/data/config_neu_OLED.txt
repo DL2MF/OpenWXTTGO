@@ -142,3 +142,8 @@ mysondy.call=
 # receiver running MySondyGO 3.10 reports 3.10 and some app versions expect
 # that. Empty falls back to the compiled-in default.
 mysondy.ver=4.1
+# mysondy.blefull=1 answers the "?" command over BLE with the 25-field serial
+# variant instead of the 21-field one the API document specifies for BLE. Try
+# it if an app's settings screen never finishes loading; the document has
+# already proved wrong about one field.
+mysondy.blefull=0

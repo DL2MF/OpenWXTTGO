@@ -239,6 +239,9 @@ struct st_mysondy {
 	char call[10];		// MYCALL reported to the app, max 8 characters
 	char ver[8];		// VER field; the apps read it as the firmware version
 				// they are talking to and may switch dialect on it
+	int blefull;		// 1 = answer "?" over BLE with the 25-field serial
+				// variant instead of the 21-field one the API doc
+				// specifies for BLE
 };
 
 struct st_sondeapi {
