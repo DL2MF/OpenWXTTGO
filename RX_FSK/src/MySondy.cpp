@@ -91,7 +91,10 @@ static int battMv() {
   return mv;
 }
 static int battPercent(int mv) {
-  if (mv <= 0) return 0;
+  /* No cell: the reference receiver reports 100 with BATV 0, and the apps are
+     built against that. Captured from MySondyGO 3.10:
+     "0/RS41/405.700/127.5/100/0/-1/3.10/o" */
+  if (mv <= 0) return 100;
   if (mv <= 2950) return 0;
   if (mv >= 4180) return 100;
   return (int)((mv - 2950) * 100.0 / (4180 - 2950) + 0.5);
@@ -103,7 +106,11 @@ int mysondyStatusLine(char *buf, size_t n) {
   SondeInfo *si = sonde.si();
   int mv = battMv();
   int pct = battPercent(mv);
-  int sign = si->rssi / -2;          /* register value is -2 x dBm */
+  /* SIGN as the reference receiver sends it: the raw RSSI register halved,
+     positive, one decimal - MySondyGO 3.10 idles at "127.5" (255/2). The API
+     document calls the field "Reception signal dBm", which invites a negative
+     integer; the hardware does not send one, and the apps follow the hardware. */
+  float sign = si->rssi / 2.0f;
   const char *ty = mysondyTypeStr(si);
   /* Configurable, because the apps read VER as the firmware version they are
      talking to and at least one of them appears to switch behaviour on it. */
@@ -111,12 +118,12 @@ int mysondyStatusLine(char *buf, size_t n) {
 
   if (!si->d.validID) {
     /* Appendix 1 state 0: nothing being received */
-    return snprintf(buf, n, "0/%s/%.3f/%d/%d/%d/%d/%s/o\r\n",
+    return snprintf(buf, n, "0/%s/%.3f/%.1f/%d/%d/%d/%s/o\r\n",
                     ty, si->freq, sign, pct, mv, -1, ver);
   }
   if (!VALIDPOS(si->d.validPos)) {
     /* state 2: decoding, name known, no coordinates */
-    return snprintf(buf, n, "2/%s/%.3f/%s/%d/%d/%d/%d/%d/%s/o\r\n",
+    return snprintf(buf, n, "2/%s/%.3f/%s/%.1f/%d/%d/%d/%d/%s/o\r\n",
                     ty, si->freq, si->d.ser, sign, pct, (int)si->afc, mv, -1, ver);
   }
   /* state 1: decoding with a position. HVEL is km/h, VVEL m/s (our hs is m/s).
@@ -124,7 +131,7 @@ int mysondyStatusLine(char *buf, size_t n) {
   int bk = (si->d.burstKT != 0xffff && si->d.burstKT != 0) ? 1 : 0;
   int bkt = (si->d.burstKT == 0xffff) ? 0 : (int)si->d.burstKT;
   return snprintf(buf, n,
-                  "1/%s/%.3f/%s/%.5f/%.5f/%.1f/%.1f/%.1f/%d/%d/%d/%d/%d/%d/%d/%.0f/0/0/%s/o\r\n",
+                  "1/%s/%.3f/%s/%.5f/%.5f/%.1f/%.1f/%.1f/%.1f/%d/%d/%d/%d/%d/%d/%.0f/0/0/%s/o\r\n",
                   ty, si->freq, si->d.ser,
                   si->d.lat, si->d.lon,
                   VALIDALT(si->d.validPos) ? si->d.alt : 0.0,
