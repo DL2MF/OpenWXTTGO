@@ -39,20 +39,24 @@ Or set FEATURE_MYSONDY_BLE back to 0 in features.h to build without BLE."
 #include "Sonde.h"
 #include "WifiMgr.h"
 
-/* The UUIDs and the advertised name below are not a guess: they were read out
-   of the official MySondyGO v4.1 firmware image (MySondyGO-v4.1-build45,
-   MySondyGO.bin), where the three UUID strings sit next to the "@BleSerial"
-   task name and the "MySondyGO-%04X%08X" name template. They are vanity
-   UUIDs - the hex spells "SyrgaMirkoDalmo" - so nothing but this firmware
-   uses them, which is exactly why an app that wants them found nothing on a
-   Nordic UART server and dropped the link.
+/* The UUIDs and the advertised name come from the official MySondyGO v4.1
+   firmware image, and the role of each was then read off a real receiver:
+   a third TTGO flashed with MySondyGO 3.10, inspected with nRF Connect.
 
-   Declaration order in the image is service, RX, TX, matching the usual
-   BLE_uart template. Both characteristics are given WRITE and NOTIFY anyway,
-   so a swapped pair still works. */
-#define MYS_SVC "53797267-614d-6972-6b6f-44616c6d6f8e"
+     service  53797269-614d-6972-6b6f-44616c6d6f6e
+       RX     53797268-614d-6972-6b6f-44616c6d6f7e  WRITE, WRITE_NR
+       TX     53797267-614d-6972-6b6f-44616c6d6f8e  NOTIFY, READ, WRITE_NR
+
+   Note which is which. The three strings sit in the image in the order 69,
+   68, 67, and that IS the declaration order - service, RX, TX - not the
+   reverse. Guessing the other way round made ...6f8e the service and ...6f6e
+   the TX characteristic, so the apps connected, failed to find a service with
+   the UUID they wanted, and dropped the link without issuing a single ATT
+   request. nRF Connect never noticed, because it does not look for a
+   particular UUID. Do not "tidy" these into ascending order. */
+#define MYS_SVC "53797269-614d-6972-6b6f-44616c6d6f6e"
 #define MYS_RX  "53797268-614d-6972-6b6f-44616c6d6f7e"   /* app -> receiver */
-#define MYS_TX  "53797269-614d-6972-6b6f-44616c6d6f6e"   /* receiver -> app */
+#define MYS_TX  "53797267-614d-6972-6b6f-44616c6d6f8e"   /* receiver -> app */
 
 /* Nordic UART, available as a second unadvertised service so a generic BLE
    terminal (nRF Connect's UART tab) can watch the same stream without an app.
@@ -251,15 +255,12 @@ void mysondyBleSetup() {
   srv = NimBLEDevice::createServer();
   srv->setCallbacks(new SrvCB());
 
-  /* RX before TX: that is the order the UUIDs are declared in the original
-     image, so the attribute handles land in the same order too. A client that
-     looks characteristics up by UUID does not care, but one that walks the
-     table by position does. */
+  /* RX first, then TX, with exactly the properties the real receiver
+     publishes - read off nRF Connect against a TTGO running MySondyGO 3.10. */
   NimBLEService *svc = srv->createService(MYS_SVC);
-  mysRx = svc->createCharacteristic(MYS_RX, NIMBLE_PROPERTY::NOTIFY | NIMBLE_PROPERTY::READ |
-                                            NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_NR);
+  mysRx = svc->createCharacteristic(MYS_RX, NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_NR);
   mysTx = svc->createCharacteristic(MYS_TX, NIMBLE_PROPERTY::NOTIFY | NIMBLE_PROPERTY::READ |
-                                            NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_NR);
+                                            NIMBLE_PROPERTY::WRITE_NR);
   mysTx->setCallbacks(&chrcb);
   mysRx->setCallbacks(&chrcb);
   svc->start();
