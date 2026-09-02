@@ -1,12 +1,12 @@
 # Changelog
 
-## 2026-09-02d
-MySondy BLE notified every characteristic. A peer subscribed to two of
-them got chunk1(A) chunk1(B) chunk2(A)... and reassembled nonsense.
-Notify only where the peer subscribed; the full line stays readable
-for a peer that polls.
+## 2026-09-02e
+BLE log showed the app connecting, negotiating MTU 247, then never
+writing a CCCD and never disconnecting - it fails at service
+discovery, not at our data. Create RX before TX so the handles match
+the original's order, and warn on the console when a peer stays
+connected for 5 s without subscribing.
 
-## 2026-09-02c
-BLE: every notification was cut at 20 bytes - one carries MTU-3 and no
-client ran an MTU exchange. Lines are split to the MTU in force, the
-receiver starts the exchange, callbacks queue replies for loopTask.
+## 2026-09-02d
+BLE notified every characteristic; a peer subscribed to two got
+interleaved chunks. Notify only where the peer subscribed.

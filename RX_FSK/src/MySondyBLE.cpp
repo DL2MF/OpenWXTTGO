@@ -73,6 +73,8 @@ static volatile bool connected = false;
    and reassembles nonsense. Send only where somebody is listening. */
 static volatile bool subTx = false, subRx = false, subNus = false;
 static volatile uint16_t connMtu = 23;      /* until the peer negotiates up */
+static unsigned long connectedAt = 0;
+static bool quietWarned = false;
 static volatile uint16_t connHandle = 0;
 static bool started = false;
 static unsigned long lastTx = 0;
@@ -126,8 +128,11 @@ class SrvCB : public NimBLEServerCallbacks {
     connected = true;
     connHandle = desc->conn_handle;
     connMtu = s->getPeerMTU(desc->conn_handle);
-    BLELOG("connected, handle %d, interval %d, mtu %d\n", desc->conn_handle,
-           desc->conn_itvl, connMtu);
+    connectedAt = millis();
+    quietWarned = false;
+    BLELOG("connected to %s, handle %d, interval %d, mtu %d\n",
+           NimBLEAddress(desc->peer_ota_addr).toString().c_str(),
+           desc->conn_handle, desc->conn_itvl, connMtu);
     /* Start the MTU exchange ourselves rather than waiting for a client that
        may never ask. Harmless if it declines - the chunking covers that. */
     ble_gattc_exchange_mtu(desc->conn_handle, NULL, NULL);
@@ -201,10 +206,14 @@ void mysondyBleSetup() {
   srv = NimBLEDevice::createServer();
   srv->setCallbacks(new SrvCB());
 
+  /* RX before TX: that is the order the UUIDs are declared in the original
+     image, so the attribute handles land in the same order too. A client that
+     looks characteristics up by UUID does not care, but one that walks the
+     table by position does. */
   NimBLEService *svc = srv->createService(MYS_SVC);
-  mysTx = svc->createCharacteristic(MYS_TX, NIMBLE_PROPERTY::NOTIFY | NIMBLE_PROPERTY::READ |
-                                            NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_NR);
   mysRx = svc->createCharacteristic(MYS_RX, NIMBLE_PROPERTY::NOTIFY | NIMBLE_PROPERTY::READ |
+                                            NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_NR);
+  mysTx = svc->createCharacteristic(MYS_TX, NIMBLE_PROPERTY::NOTIFY | NIMBLE_PROPERTY::READ |
                                             NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_NR);
   mysTx->setCallbacks(&chrcb);
   mysRx->setCallbacks(&chrcb);
@@ -236,7 +245,19 @@ void mysondyBleLoop() {
   if (pendingSet) { pendingSet = false; sendLine(pending, strlen(pending)); }
   if (millis() - lastTx < 1000) return;
   lastTx = millis();
-  sendStatus();   /* notify() is a no-op where nobody subscribed */
+  /* A peer that connects and then never writes a CCCD has failed at service
+     discovery, not at reading our data. Say so, rather than leaving a silent
+     link that looks identical to a working one. */
+  if (!subTx && !subRx && !subNus) {
+    if (millis() - connectedAt > 5000 && !quietWarned) {
+      quietWarned = true;
+      BLELOG("connected for 5 s and the peer has subscribed to nothing - it is "
+             "not finding our services. On Android this is usually a stale GATT "
+             "cache: turn Bluetooth off and on, or reboot the phone.\n");
+    }
+    return;
+  }
+  sendStatus();
 }
 
 #endif /* __has_include(<NimBLEDevice.h>) */
