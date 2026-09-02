@@ -68,10 +68,14 @@ static NimBLEServer *srv = NULL;
 static NimBLECharacteristic *mysTx = NULL, *mysRx = NULL, *nusTx = NULL;
 static volatile bool connected = false;
 static volatile bool subscribed = false;
+static volatile uint16_t connMtu = 23;      /* until the peer negotiates up */
+static volatile uint16_t connHandle = 0;
 static bool started = false;
 static unsigned long lastTx = 0;
 static unsigned long txCount = 0;
 static char line[MYSONDY_LINEBUF];
+static char pending[MYSONDY_LINEBUF];       /* reply queued by a BLE callback */
+static volatile bool pendingSet = false;
 static char bleName[24];
 static MySondyRx bleRx;      /* own framing buffer: see MySondyRx in MySondy.h */
 
@@ -80,13 +84,29 @@ static MySondyRx bleRx;      /* own framing buffer: see MySondyRx in MySondy.h *
    nothing; set mysondy.active=0 to watch a connection attempt. */
 #define BLELOG(...) Serial.printf("MySondy BLE: " __VA_ARGS__)
 
+/* A notification carries MTU-3 bytes, and a peer that never runs an MTU
+   exchange leaves that at 20 - a quarter of one telemetry line, which is what
+   an app sees as a dead link. Asking for a bigger MTU is not enough on its
+   own: the exchange is the client's to start, and not every client does. So
+   split the line and send it as consecutive notifications; the "/o\r\n"
+   terminator is what lets the app put the pieces back together, which is
+   presumably why the protocol has one. Works at MTU 23 and at 247 alike.
+   Called only from mysondyBleLoop(), i.e. from loopTask - never from a NimBLE
+   callback, where a delay() would stall the host task. */
 static void sendLine(const char *buf, int n) {
   if (n <= 0) return;
-  if (mysTx) { mysTx->setValue((uint8_t *)buf, n); mysTx->notify(); }
-  if (mysRx) { mysRx->setValue((uint8_t *)buf, n); mysRx->notify(); }
-  if (nusTx) { nusTx->setValue((uint8_t *)buf, n); nusTx->notify(); }
+  size_t chunk = (connMtu > 23) ? (size_t)connMtu - 3 : 20;
+  for (int off = 0; off < n; off += chunk) {
+    size_t len = (size_t)(n - off) < chunk ? (size_t)(n - off) : chunk;
+    if (mysTx) { mysTx->setValue((uint8_t *)buf + off, len); mysTx->notify(); }
+    if (mysRx) { mysRx->setValue((uint8_t *)buf + off, len); mysRx->notify(); }
+    if (nusTx) { nusTx->setValue((uint8_t *)buf + off, len); nusTx->notify(); }
+    if ((size_t)(off + (int)chunk) < (size_t)n) delay(8);   /* let the stack drain */
+  }
   txCount++;
-  if (txCount <= 3) BLELOG("sent (%d bytes) %.*s", n, n, buf);
+  if (txCount <= 3)
+    BLELOG("sent %d bytes in %d chunk(s) of %u: %.*s", n,
+           (n + (int)chunk - 1) / (int)chunk, (unsigned)chunk, n, buf);
 }
 
 static void sendStatus() {
@@ -98,19 +118,26 @@ static void sendStatus() {
 class SrvCB : public NimBLEServerCallbacks {
   void onConnect(NimBLEServer *s, ble_gap_conn_desc *desc) {
     connected = true;
+    connHandle = desc->conn_handle;
+    connMtu = s->getPeerMTU(desc->conn_handle);
     BLELOG("connected, handle %d, interval %d, mtu %d\n", desc->conn_handle,
-           desc->conn_itvl, NimBLEDevice::getMTU());
+           desc->conn_itvl, connMtu);
+    /* Start the MTU exchange ourselves rather than waiting for a client that
+       may never ask. Harmless if it declines - the chunking covers that. */
+    ble_gattc_exchange_mtu(desc->conn_handle, NULL, NULL);
     /* Keep advertising: some apps open a second link. */
     NimBLEDevice::startAdvertising();
   }
   void onDisconnect(NimBLEServer *s) {
     connected = false;
     subscribed = false;
+    connMtu = 23;
     BLELOG("disconnected after %lu notifications; advertising again\n", txCount);
     txCount = 0;
     NimBLEDevice::startAdvertising();
   }
   void onMTUChange(uint16_t mtu, ble_gap_conn_desc *desc) {
+    connMtu = mtu;
     BLELOG("MTU negotiated to %d\n", mtu);
   }
 };
@@ -120,20 +147,23 @@ class ChrCB : public NimBLECharacteristicCallbacks {
     std::string v = c->getValue();
     BLELOG("app wrote %u bytes: %.*s\n", (unsigned)v.size(), (int)v.size(), v.c_str());
     /* Feed byte by byte through the same framing the serial port uses, so
-       both transports accept exactly the same commands. */
+       both transports accept exactly the same commands. The reply is handed
+       to the loop rather than sent here: this runs in the NimBLE host task. */
     for (size_t i = 0; i < v.size(); i++) {
       const char *reply = mysondyFeed(&bleRx, v[i]);
-      if (reply && *reply) sendLine(reply, strlen(reply));
+      if (reply && *reply) {
+        strncpy(pending, reply, sizeof(pending) - 1);
+        pending[sizeof(pending) - 1] = 0;
+        pendingSet = true;
+      }
     }
   }
   void onSubscribe(NimBLECharacteristic *c, ble_gap_conn_desc *desc, uint16_t subValue) {
-    BLELOG("app subscribed to %s (value %d)\n", c->getUUID().toString().c_str(), subValue);
+    BLELOG("app subscribed to %s (value %d, mtu %d)\n",
+           c->getUUID().toString().c_str(), subValue, connMtu);
     if (subValue) {
       subscribed = true;
-      /* Answer straight away. An app that shows "disconnected" is usually
-         waiting for a first line, and up to a second of silence is enough. */
-      sendStatus();
-      lastTx = millis();
+      lastTx = millis() - 1000;   /* answer on the next loop pass, not in 1 s */
     }
   }
 };
@@ -159,10 +189,7 @@ void mysondyBleSetup() {
 
   NimBLEDevice::init(bleName);
   NimBLEDevice::setPower(ESP_PWR_LVL_P3);   /* modest TX power, less coex noise */
-  /* NimBLE's default ATT MTU is 23, which leaves 20 payload bytes - a
-     telemetry line is ~120 and would be silently truncated on every notify.
-     Ask for a big one; the app's request is granted up to this value. */
-  NimBLEDevice::setMTU(247);
+  NimBLEDevice::setMTU(247);                /* the most we will agree to */
 
   srv = NimBLEDevice::createServer();
   srv->setCallbacks(new SrvCB());
@@ -199,6 +226,7 @@ void mysondyBleSetup() {
 
 void mysondyBleLoop() {
   if (!started || !connected) return;
+  if (pendingSet) { pendingSet = false; sendLine(pending, strlen(pending)); }
   if (millis() - lastTx < 1000) return;
   lastTx = millis();
   if (!subscribed) return;      /* nothing is listening yet */
