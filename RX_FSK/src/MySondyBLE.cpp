@@ -38,32 +38,41 @@ Or set FEATURE_MYSONDY_BLE back to 0 in features.h to build without BLE."
 #include <NimBLEDevice.h>
 #include "Sonde.h"
 
-/* Nordic UART service: the de-facto "serial over BLE". The MySondy API
-   document says only "Serial over BLE" and names no UUIDs, so we serve two
-   profiles at once and let the app pick whichever it looks for:
-     - Nordic UART (6E400001...), what the arduino-esp32 BLE_uart example uses
-     - the HM-10 / JDY "BLE serial" profile (FFE0/FFE1), the other common one
-   Both carry exactly the same bytes. An app that wants one simply ignores the
-   other, so this costs a few hundred bytes and removes a guess. */
+/* The UUIDs and the advertised name below are not a guess: they were read out
+   of the official MySondyGO v4.1 firmware image (MySondyGO-v4.1-build45,
+   MySondyGO.bin), where the three UUID strings sit next to the "@BleSerial"
+   task name and the "MySondyGO-%04X%08X" name template. They are vanity
+   UUIDs - the hex spells "SyrgaMirkoDalmo" - so nothing but this firmware
+   uses them, which is exactly why an app that wants them found nothing on a
+   Nordic UART server and dropped the link.
+
+   Declaration order in the image is service, RX, TX, matching the usual
+   BLE_uart template. Both characteristics are given WRITE and NOTIFY anyway,
+   so a swapped pair still works. */
+#define MYS_SVC "53797267-614d-6972-6b6f-44616c6d6f8e"
+#define MYS_RX  "53797268-614d-6972-6b6f-44616c6d6f7e"   /* app -> receiver */
+#define MYS_TX  "53797269-614d-6972-6b6f-44616c6d6f6e"   /* receiver -> app */
+
+/* Nordic UART, kept as a second unadvertised service so a generic BLE
+   terminal (nRF Connect's UART tab) can watch the same stream. It costs a
+   few hundred bytes and makes the link debuggable without an app. */
 #define NUS_SVC "6E400001-B5A3-F393-E0A9-E50E24DCCA9E"
-#define NUS_RX  "6E400002-B5A3-F393-E0A9-E50E24DCCA9E"   /* app -> receiver */
-#define NUS_TX  "6E400003-B5A3-F393-E0A9-E50E24DCCA9E"   /* receiver -> app */
-#define HM10_SVC  "FFE0"
-#define HM10_CHAR "FFE1"    /* one characteristic, both directions */
+#define NUS_RX  "6E400002-B5A3-F393-E0A9-E50E24DCCA9E"
+#define NUS_TX  "6E400003-B5A3-F393-E0A9-E50E24DCCA9E"
 
 /* Refuse to start below this much free heap. NimBLE needs roughly 25-30 kB;
    the margin leaves room for the web server and an MQTT TLS session. */
 #define MYSONDY_BLE_MINHEAP 60000
 
 static NimBLEServer *srv = NULL;
-static NimBLECharacteristic *txc = NULL;   /* NUS TX, notify */
-static NimBLECharacteristic *hmc = NULL;   /* FFE1, notify + write */
+static NimBLECharacteristic *mysTx = NULL, *mysRx = NULL, *nusTx = NULL;
 static volatile bool connected = false;
 static volatile bool subscribed = false;
 static bool started = false;
 static unsigned long lastTx = 0;
 static unsigned long txCount = 0;
 static char line[MYSONDY_LINEBUF];
+static char bleName[24];
 static MySondyRx bleRx;      /* own framing buffer: see MySondyRx in MySondy.h */
 
 /* Every diagnostic goes through this. With mysondy.active=1 the serial
@@ -73,8 +82,9 @@ static MySondyRx bleRx;      /* own framing buffer: see MySondyRx in MySondy.h *
 
 static void sendLine(const char *buf, int n) {
   if (n <= 0) return;
-  if (txc) { txc->setValue((uint8_t *)buf, n); txc->notify(); }
-  if (hmc) { hmc->setValue((uint8_t *)buf, n); hmc->notify(); }
+  if (mysTx) { mysTx->setValue((uint8_t *)buf, n); mysTx->notify(); }
+  if (mysRx) { mysRx->setValue((uint8_t *)buf, n); mysRx->notify(); }
+  if (nusTx) { nusTx->setValue((uint8_t *)buf, n); nusTx->notify(); }
   txCount++;
   if (txCount <= 3) BLELOG("sent (%d bytes) %.*s", n, n, buf);
 }
@@ -90,7 +100,7 @@ class SrvCB : public NimBLEServerCallbacks {
     connected = true;
     BLELOG("connected, handle %d, interval %d, mtu %d\n", desc->conn_handle,
            desc->conn_itvl, NimBLEDevice::getMTU());
-    /* Do not stop advertising: some apps open a second link. */
+    /* Keep advertising: some apps open a second link. */
     NimBLEDevice::startAdvertising();
   }
   void onDisconnect(NimBLEServer *s) {
@@ -105,7 +115,7 @@ class SrvCB : public NimBLEServerCallbacks {
   }
 };
 
-class RxCB : public NimBLECharacteristicCallbacks {
+class ChrCB : public NimBLECharacteristicCallbacks {
   void onWrite(NimBLECharacteristic *c) {
     std::string v = c->getValue();
     BLELOG("app wrote %u bytes: %.*s\n", (unsigned)v.size(), (int)v.size(), v.c_str());
@@ -128,7 +138,7 @@ class RxCB : public NimBLECharacteristicCallbacks {
   }
 };
 
-static RxCB rxcb;
+static ChrCB chrcb;
 
 void mysondyBleSetup() {
   if (!sonde.config.mysondy.ble) return;
@@ -139,9 +149,15 @@ void mysondyBleSetup() {
     return;
   }
 
-  const char *name = sonde.config.mysondy.call[0] ? sonde.config.mysondy.call
-                                                  : sonde.config.mdnsname;
-  NimBLEDevice::init(name);
+  /* The apps look for this exact shape - it is the template in the original
+     firmware - so the name is derived from the chip id, not from
+     mysondy.call. The call sign is a protocol field (MYCALL), not the BLE
+     name. */
+  uint64_t mac = ESP.getEfuseMac();
+  snprintf(bleName, sizeof(bleName), "MySondyGO-%04X%08X",
+           (uint16_t)(mac >> 32), (uint32_t)mac);
+
+  NimBLEDevice::init(bleName);
   NimBLEDevice::setPower(ESP_PWR_LVL_P3);   /* modest TX power, less coex noise */
   /* NimBLE's default ATT MTU is 23, which leaves 20 payload bytes - a
      telemetry line is ~120 and would be silently truncated on every notify.
@@ -151,29 +167,34 @@ void mysondyBleSetup() {
   srv = NimBLEDevice::createServer();
   srv->setCallbacks(new SrvCB());
 
-  NimBLEService *svc = srv->createService(NUS_SVC);
-  txc = svc->createCharacteristic(NUS_TX, NIMBLE_PROPERTY::NOTIFY);
-  txc->setCallbacks(&rxcb);                 /* for onSubscribe */
-  NimBLECharacteristic *rxc =
-      svc->createCharacteristic(NUS_RX, NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_NR);
-  rxc->setCallbacks(&rxcb);
+  NimBLEService *svc = srv->createService(MYS_SVC);
+  mysTx = svc->createCharacteristic(MYS_TX, NIMBLE_PROPERTY::NOTIFY | NIMBLE_PROPERTY::READ |
+                                            NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_NR);
+  mysRx = svc->createCharacteristic(MYS_RX, NIMBLE_PROPERTY::NOTIFY | NIMBLE_PROPERTY::READ |
+                                            NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_NR);
+  mysTx->setCallbacks(&chrcb);
+  mysRx->setCallbacks(&chrcb);
   svc->start();
 
-  NimBLEService *hsvc = srv->createService(HM10_SVC);
-  hmc = hsvc->createCharacteristic(HM10_CHAR, NIMBLE_PROPERTY::NOTIFY | NIMBLE_PROPERTY::READ |
-                                              NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_NR);
-  hmc->setCallbacks(&rxcb);
-  hsvc->start();
+  NimBLEService *nsvc = srv->createService(NUS_SVC);
+  nusTx = nsvc->createCharacteristic(NUS_TX, NIMBLE_PROPERTY::NOTIFY);
+  nusTx->setCallbacks(&chrcb);
+  NimBLECharacteristic *nusRx =
+      nsvc->createCharacteristic(NUS_RX, NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_NR);
+  nusRx->setCallbacks(&chrcb);
+  nsvc->start();
 
+  /* Only the MySondy service goes in the advertisement: a 128-bit UUID costs
+     18 of the 31 bytes, so two would not fit. The name rides in the scan
+     response, and the Nordic service is still there after connecting. */
   NimBLEAdvertising *adv = NimBLEDevice::getAdvertising();
-  adv->addServiceUUID(NUS_SVC);
-  adv->addServiceUUID(HM10_SVC);
-  adv->setScanResponse(true);               /* name goes in the scan response */
+  adv->addServiceUUID(MYS_SVC);
+  adv->setScanResponse(true);
   adv->start();
 
   started = true;
-  Serial.printf("MySondy BLE: advertising as \"%s\" with %s and %s, %u bytes of heap left\n",
-                name, NUS_SVC, HM10_SVC, (unsigned)ESP.getFreeHeap());
+  Serial.printf("MySondy BLE: advertising as \"%s\", service %s, %u bytes of heap left\n",
+                bleName, MYS_SVC, (unsigned)ESP.getFreeHeap());
 }
 
 void mysondyBleLoop() {

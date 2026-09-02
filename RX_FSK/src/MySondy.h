@@ -17,6 +17,12 @@
 
 #if FEATURE_MYSONDY
 
+/* The VER field of every protocol line. The apps read it as the MySondy
+   firmware version they are talking to, not as a product name, so it reports
+   the protocol level this implementation follows. The receiver identifies
+   itself in MYCALL and in the WebUI. */
+#define MYSONDY_VER "4.1"
+
 /* Longest line is the serial "3/..." settings string. */
 #define MYSONDY_LINEBUF 320
 

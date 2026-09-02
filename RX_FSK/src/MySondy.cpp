@@ -96,7 +96,7 @@ int mysondyStatusLine(char *buf, size_t n) {
   int pct = battPercent(mv);
   int sign = si->rssi / -2;          /* register value is -2 x dBm */
   const char *ty = mysondyTypeStr(si);
-  const char *ver = version_name;
+  const char *ver = MYSONDY_VER;
 
   if (!si->d.validID) {
     /* Appendix 1 state 0: nothing being received */
@@ -145,7 +145,7 @@ int mysondySettingsLine(char *buf, size_t n, bool serial) {
                      ISOLED(sonde.config) ? 0 : 1,         /* LCD-TYPE */
                      0,                                    /* NAME-TYPE: serial */
                      0,                                    /* BUZ-PIN: none */
-                     version_name);
+                     MYSONDY_VER);
   if (serial && len > 0 && (size_t)len < n)
     len += snprintf(buf + len, n - len, "/%d/%d/%d/%d",
                     1,                                    /* LCDON */
