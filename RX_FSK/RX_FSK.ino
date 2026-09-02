@@ -523,9 +523,11 @@ void setup()
 
   Serial.println("Setup finished");
   /* last, because the serial transport takes the USB port away from the log */
-  mysondySetup();
+  /* BLE first: mysondySetup() ends UART0 when mysondy.active is set, and from
+     that point no Serial output reaches the console at all. */
   mysondyBleReleaseUnusedMemory();
   mysondyBleSetup();
+  mysondySetup();
   Serial.println();
   // int returnValue = pthread_create(&wifithread, NULL, wifiloop, (void *)0);
 
