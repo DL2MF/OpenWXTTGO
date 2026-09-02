@@ -135,11 +135,15 @@ class SrvCB : public NimBLEServerCallbacks {
     BLELOG("connected to %s, handle %d, interval %d, mtu %d\n",
            NimBLEAddress(desc->peer_ota_addr).toString().c_str(),
            desc->conn_handle, desc->conn_itvl, connMtu);
-    /* Start the MTU exchange ourselves rather than waiting for a client that
-       may never ask. Harmless if it declines - the chunking covers that. */
-    ble_gattc_exchange_mtu(desc->conn_handle, NULL, NULL);
-    /* Keep advertising: some apps open a second link. */
-    NimBLEDevice::startAdvertising();
+    /* Deliberately quiet from here until the peer has finished discovery.
+       We used to start an MTU exchange of our own and restart advertising
+       right here. Both are things the original receiver does not do, and the
+       log showed the cost: a client that runs its own MTU exchange (the apps
+       do; nRF Connect does not) ended up with two ATT transactions in flight
+       on the same bearer, and Android's discoverServices() then gave up
+       silently - connect, MTU, eleven seconds of nothing, disconnect. The
+       chunking in sendLine() already copes with an MTU of 23, so there is
+       nothing to gain by asking. Advertising resumes on disconnect. */
   }
   void onDisconnect(NimBLEServer *s) {
     connected = false;
