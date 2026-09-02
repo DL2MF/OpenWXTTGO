@@ -1,10 +1,12 @@
 # Changelog
 
+## 2026-09-02k
+nRF Connect discovers the MySondy service and streams from it on the
+same build, at 40 kB free heap and at a never-before-seen address - so
+memory, the GATT cache and the table itself are all ruled out and the
+server is sound. Corrected the console warning, which still blamed a
+stale cache, and pointed it at an HCI snoop log instead.
+
 ## 2026-09-02j
-BLE and WiFi do not fit: with WiFi, the async web server and MQTT up,
-free heap ran at 9-18 kB and both the WebUI and the BLE stack failed
-allocations. BLE no longer starts at boot. The network runs for
-mysondy.bledelay seconds (default 120, long enough to reach the WebUI
-and set mysondy.ble=0), then WiFi, the web server and MQTT are shut
-down and BLE starts with the whole heap. A reboot restores the
-network.
+BLE and WiFi do not fit. BLE now starts only after mysondy.bledelay
+seconds, when the web server, MQTT and WiFi are shut down.

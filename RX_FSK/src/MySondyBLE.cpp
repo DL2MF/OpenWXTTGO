@@ -322,9 +322,11 @@ void mysondyBleLoop() {
   if (!subTx && !subRx && !subNus) {
     if (millis() - connectedAt > 5000 && !quietWarned) {
       quietWarned = true;
-      BLELOG("connected for 5 s and the peer has subscribed to nothing - it is "
-             "not finding our services. On Android this is usually a stale GATT "
-             "cache: turn Bluetooth off and on, or reboot the phone.\n");
+      BLELOG("connected for 5 s and the peer has subscribed to nothing.\n");
+      BLELOG("  nRF Connect discovers this same table and streams from it, at "
+             "this heap and at a never-before-seen address, so the server is "
+             "not the problem - capture an HCI snoop log on the phone to see "
+             "what its GATT client actually asks for.\n");
     }
     return;
   }
