@@ -237,6 +237,8 @@ struct st_mysondy {
 	int bledelay;		// seconds the WebUI stays up before BLE takes the
 				// radio and the RAM (BLE and WiFi do not fit together)
 	char call[10];		// MYCALL reported to the app, max 8 characters
+	char ver[8];		// VER field; the apps read it as the firmware version
+				// they are talking to and may switch dialect on it
 };
 
 struct st_sondeapi {

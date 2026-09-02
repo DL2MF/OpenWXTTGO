@@ -136,3 +136,9 @@ mysondy.blegen=0
 # the network back. Only used when mysondy.ble=1.
 mysondy.bledelay=120
 mysondy.call=
+# mysondy.ver is the VER field of every protocol line. The apps read it as the
+# firmware version they are talking to and may change behaviour on it, so it is
+# configurable: 4.1 is the protocol level this implementation follows, but a
+# receiver running MySondyGO 3.10 reports 3.10 and some app versions expect
+# that. Empty falls back to the compiled-in default.
+mysondy.ver=4.1

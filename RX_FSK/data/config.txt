@@ -121,21 +121,27 @@ shfimp.maxage=6
 # does not have it, and an app that walks the whole GATT table may not expect
 # a service that is not there on the real hardware.
 mysondy.active=0
-mysondy.ble=1
+mysondy.ble=0
 mysondy.nus=0
 # mysondy.blegen changes the BLE address, so phones see a device they have
 # never met. Android caches a device's GATT table per address and never
 # refreshes it for an unbonded peer, so a phone that connected while this
 # receiver served different services keeps being handed the old table and
 # finds nothing. Bump this number by one whenever that happens.
-mysondy.blegen=1
+mysondy.blegen=0
 # mysondy.bledelay: seconds the WebUI, MQTT and WiFi keep running after boot
 # before BLE takes over. BLE needs about 47 kB of heap that the WiFi stack is
 # using, so the two cannot run together on this board; the delay leaves a
 # window to open the WebUI and set mysondy.ble=0 again. A reboot always brings
 # the network back. Only used when mysondy.ble=1.
-mysondy.bledelay=120
+mysondy.bledelay=180
 mysondy.call=OpnWXTTGO
+# mysondy.ver is the VER field of every protocol line. The apps read it as the
+# firmware version they are talking to and may change behaviour on it, so it is
+# configurable: 4.1 is the protocol level this implementation follows, but a
+# receiver running MySondyGO 3.10 reports 3.10 and some app versions expect
+# that. Empty falls back to the compiled-in default.
+mysondy.ver=4.1
 
 # Hardware pins. Without these the firmware falls back to the generic ESP32
 # defaults (mosi=23, sck=18, ss=5), the SX1278 never answers, and every

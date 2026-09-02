@@ -23,6 +23,10 @@
    itself in MYCALL and in the WebUI. */
 #define MYSONDY_VER "4.1"
 
+/* The VER field actually sent: mysondy.ver from config.txt, MYSONDY_VER if
+   that is empty. */
+const char *mysondyVer();
+
 /* Longest line is the serial "3/..." settings string. */
 #define MYSONDY_LINEBUF 320
 

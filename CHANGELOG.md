@@ -1,8 +1,8 @@
 # Changelog
 
-## 2026-09-02n
-MySondy Go v4.1 interop is complete: both Android apps connect, decode
-and read settings over BLE. architecture-overview.md gains section 12
-covering the GATT table and which UUID is the service, the device name
-format, why notifications must be chunked, the two settings variants,
-the config keys and the BLE/WiFi memory handover.
+## 2026-09-02o
+New config key mysondy.ver (default 4.1) sets the VER field of every
+protocol line. The apps read it as the firmware version they are
+talking to; Trova la Sonda 2.0.0.68 works against a receiver running
+MySondyGO 3.10 but hangs reading settings from ours, so the claim is
+now changeable without a rebuild.

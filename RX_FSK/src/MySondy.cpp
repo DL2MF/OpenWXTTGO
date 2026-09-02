@@ -96,7 +96,9 @@ int mysondyStatusLine(char *buf, size_t n) {
   int pct = battPercent(mv);
   int sign = si->rssi / -2;          /* register value is -2 x dBm */
   const char *ty = mysondyTypeStr(si);
-  const char *ver = MYSONDY_VER;
+  /* Configurable, because the apps read VER as the firmware version they are
+     talking to and at least one of them appears to switch behaviour on it. */
+  const char *ver = mysondyVer();
 
   if (!si->d.validID) {
     /* Appendix 1 state 0: nothing being received */
@@ -130,6 +132,10 @@ int mysondyStatusLine(char *buf, size_t n) {
    parse. */
 static int pinOrNone(int pin) { return pin > 0 ? pin : 0; }
 
+const char *mysondyVer() {
+  return sonde.config.mysondy.ver[0] ? sonde.config.mysondy.ver : MYSONDY_VER;
+}
+
 int mysondySettingsLine(char *buf, size_t n, bool serial) {
   /* Pin fields describe MySondy's own hardware model (OLED on I2C, an LED and
      a buzzer pin). We report what this receiver actually has, and 0 for the
@@ -154,7 +160,7 @@ int mysondySettingsLine(char *buf, size_t n, bool serial) {
                      ISOLED(sonde.config) ? 0 : 1,         /* LCD-TYPE */
                      0,                                    /* NAME-TYPE: serial */
                      0,                                    /* BUZ-PIN: none */
-                     MYSONDY_VER);
+                     mysondyVer());
   if (serial && len > 0 && (size_t)len < n)
     len += snprintf(buf + len, n - len, "/%d/%d/%d/%d",
                     1,                                    /* LCDON */
