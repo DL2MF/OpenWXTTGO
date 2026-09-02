@@ -74,6 +74,30 @@ String translateEncryptionType(wifi_auth_mode_t encryptionType) {
 
 t_wifi_state wifi_state = WIFI_DISABLED;
 
+extern AsyncWebServer server;      /* WebUI.cpp */
+extern WiFiServer rdzserver;       /* RX_FSK.ino */
+extern boolean mqttEnabled;        /* RX_FSK.ino */
+
+void shutdownNetworkForBle() {
+	unsigned before = ESP.getFreeHeap();
+	Serial.println("BLE takeover: stopping the web server, MQTT and WiFi");
+	enableNetwork(false);
+	server.end();
+	rdzserver.end();
+#if FEATURE_MQTT
+	mqttEnabled = false;
+#endif
+	/* loopWifiBackground() returns immediately when config.wifi is 0, so this
+	   is what keeps the scan/reconnect machine from bringing it all back. */
+	sonde.config.wifi = 0;
+	wifi_state = WIFI_DISABLED;
+	WiFi.disconnect(true, false);
+	WiFi.mode(WIFI_OFF);
+	delay(200);
+	sonde.setIP("", false);
+	Serial.printf("BLE takeover: heap %u -> %u\n", before, (unsigned)ESP.getFreeHeap());
+}
+
 void enableNetwork(bool enable) {
   if (enable) {
     MDNS.begin(sonde.config.mdnsname);

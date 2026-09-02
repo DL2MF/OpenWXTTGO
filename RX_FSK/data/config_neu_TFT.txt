@@ -129,4 +129,10 @@ mysondy.nus=0
 # receiver served different services keeps being handed the old table and
 # finds nothing. Bump this number by one whenever that happens.
 mysondy.blegen=0
+# mysondy.bledelay: seconds the WebUI, MQTT and WiFi keep running after boot
+# before BLE takes over. BLE needs about 47 kB of heap that the WiFi stack is
+# using, so the two cannot run together on this board; the delay leaves a
+# window to open the WebUI and set mysondy.ble=0 again. A reboot always brings
+# the network back. Only used when mysondy.ble=1.
+mysondy.bledelay=120
 mysondy.call=

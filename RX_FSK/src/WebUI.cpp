@@ -755,6 +755,7 @@ struct st_configitems config_list[] = {
   {"mysondy.ble", -3, &sonde.config.mysondy.ble},
   {"mysondy.nus", -3, &sonde.config.mysondy.nus},
   {"mysondy.blegen", -3, &sonde.config.mysondy.blegen},
+  {"mysondy.bledelay", -3, &sonde.config.mysondy.bledelay},
   {"mysondy.call", 9, &sonde.config.mysondy.call},
 #endif
 

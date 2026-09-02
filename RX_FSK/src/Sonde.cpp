@@ -119,6 +119,9 @@ void Sonde::defaultConfig() {
 	config.tft_orient = 1;
 	config.button2_axp = 0;
 	config.norx_timeout = 20;
+	/* Long enough to reach the WebUI and turn BLE off again if it was a
+	   mistake. Zero would hand the radio over before the browser loads. */
+	config.mysondy.bledelay = 120;
 	config.screenfile = 1;
 	config.tft_spifreq = SPI_DEFAULT_FREQ;
 	// TFT RS and CS are unused on OLED boards; the autodetect below sets them

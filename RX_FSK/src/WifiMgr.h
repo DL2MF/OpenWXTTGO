@@ -20,6 +20,14 @@ extern boolean connected;
 /* Start or stop the network services (web server, mDNS, UDP, TNC, MQTT, uplinks). */
 void enableNetwork(bool enable);
 
+/* Shut WiFi and every network service down for good, and hand the memory back.
+   BLE needs about 47 kB of heap that this receiver does not have while WiFi,
+   the async web server and MQTT are running - with all of them up, free heap
+   sits between 9 and 18 kB and both the WebUI and the BLE stack start failing
+   allocations. There is no reconnect after this: config.wifi is cleared so the
+   background state machine stays out, and a reboot brings the network back. */
+void shutdownNetworkForBle();
+
 /* Arduino WiFi event callback, registered in setup(). */
 void WiFiEvent(WiFiEvent_t event);
 

@@ -1,17 +1,19 @@
 # Frequency in Mhz (format nnn.nnn)
 # Type (4=RS41, 6=DFM normal, DFM-06, 9=DFM inverted, DFM-09)
 #
-405.700 4 + Bergen
-402.010 6 - Pinneberg
 402.300 4 + Greifswald
 402.500 4 + Schleswig
-403.130 6 - TrUebPl_1
-403.330 6 - TrUebPl_2
-403.450 6 - TrUebPl_3
+402.700 4 + Idar-Oberstein
 404.100 4 + Norderney
 404.500 4 + Meppen
 405.100 4 + Lindenberg
 405.300 4 + Essen
+405.700 4 + Bergen
+405.900 4 + Bergen
+403.130 6 - TrUebPl_1
+403.330 6 - TrUebPl_2
+403.450 6 - TrUebPl_3
+403.630 6 - TrUebPl_4
 0.000 A - * 
 0.000 A - * 
 0.000 A - * 

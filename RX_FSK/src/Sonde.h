@@ -234,6 +234,8 @@ struct st_mysondy {
 	int nus;		// 0=off, 1=also expose a Nordic UART service (debug)
 	int blegen;		// BLE address generation; bump to defeat a stale
 				// GATT cache on the phone (0 = use the chip address)
+	int bledelay;		// seconds the WebUI stays up before BLE takes the
+				// radio and the RAM (BLE and WiFi do not fit together)
 	char call[10];		// MYCALL reported to the app, max 8 characters
 };
 

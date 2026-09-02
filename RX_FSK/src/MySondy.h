@@ -80,9 +80,17 @@ void mysondyBleReleaseUnusedMemory();
 #if FEATURE_MYSONDY && FEATURE_MYSONDY_BLE
 void mysondyBleSetup();
 void mysondyBleLoop();
+
+/* Called from loop(). BLE and the WiFi stack do not fit in this ESP32's RAM
+   at the same time, so BLE does not start at boot: the WebUI and MQTT run for
+   mysondy.bledelay seconds first - long enough to change your mind and set
+   mysondy.ble=0 - and then the network is shut down and BLE starts with the
+   whole heap to itself. A reboot puts the network back. */
+void mysondyBleTakeover();
 #else
 #define mysondyBleSetup() do {} while (0)
 #define mysondyBleLoop() do {} while (0)
+#define mysondyBleTakeover() do {} while (0)
 #endif
 
 #endif

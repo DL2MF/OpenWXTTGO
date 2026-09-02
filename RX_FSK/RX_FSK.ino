@@ -523,10 +523,11 @@ void setup()
 
   Serial.println("Setup finished");
   /* last, because the serial transport takes the USB port away from the log */
-  /* BLE first: mysondySetup() ends UART0 when mysondy.active is set, and from
-     that point no Serial output reaches the console at all. */
+  /* BLE is not started here. It needs about 47 kB of heap that WiFi, the async
+     web server and MQTT are using, so mysondyBleTakeover() in loop() shuts them
+     down first - after mysondy.bledelay seconds, which leaves a window to reach
+     the WebUI and change the setting back. */
   mysondyBleReleaseUnusedMemory();
-  mysondyBleSetup();
   mysondySetup();
   Serial.println();
   // int returnValue = pthread_create(&wifithread, NULL, wifiloop, (void *)0);
@@ -986,6 +987,7 @@ void loop() {
     ESP.restart();
   }
   mysondyLoop();
+  mysondyBleTakeover();
   mysondyBleLoop();
 
   switch (mainState) {

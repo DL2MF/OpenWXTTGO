@@ -37,6 +37,7 @@ Or set FEATURE_MYSONDY_BLE back to 0 in features.h to build without BLE."
 
 #include <NimBLEDevice.h>
 #include "Sonde.h"
+#include "WifiMgr.h"
 
 /* The UUIDs and the advertised name below are not a guess: they were read out
    of the official MySondyGO v4.1 firmware image (MySondyGO-v4.1-build45,
@@ -68,7 +69,7 @@ Or set FEATURE_MYSONDY_BLE back to 0 in features.h to build without BLE."
 
 static NimBLEServer *srv = NULL;
 static NimBLECharacteristic *mysTx = NULL, *mysRx = NULL, *nusTx = NULL;
-static volatile bool connected = false;
+static volatile bool bleConnected = false;
 /* Which characteristics the peer actually subscribed to. Notifying one it did
    not ask for is not merely wasteful: with the line split into chunks, a peer
    listening on two characteristics receives chunk1(A) chunk1(B) chunk2(A)...
@@ -138,7 +139,7 @@ static int buildStatus() {
 
 class SrvCB : public NimBLEServerCallbacks {
   void onConnect(NimBLEServer *s, ble_gap_conn_desc *desc) {
-    connected = true;
+    bleConnected = true;
     connHandle = desc->conn_handle;
     connMtu = s->getPeerMTU(desc->conn_handle);
     connectedAt = millis();
@@ -157,7 +158,7 @@ class SrvCB : public NimBLEServerCallbacks {
        nothing to gain by asking. Advertising resumes on disconnect. */
   }
   void onDisconnect(NimBLEServer *s) {
-    connected = false;
+    bleConnected = false;
     subTx = subRx = subNus = false;
     connMtu = 23;
     BLELOG("disconnected after %lu notifications; advertising again\n", txCount);
@@ -289,15 +290,32 @@ void mysondyBleSetup() {
                 (unsigned)ESP.getFreeHeap());
 }
 
+void mysondyBleTakeover() {
+  static bool announced = false;
+  if (started || !sonde.config.mysondy.ble) return;
+  unsigned long due = (unsigned long)sonde.config.mysondy.bledelay * 1000UL;
+  if (!announced) {
+    announced = true;
+    Serial.printf("MySondy BLE: holding off for %d s so the WebUI stays usable; "
+                  "set mysondy.ble=0 there if you want to keep WiFi\n",
+                  sonde.config.mysondy.bledelay);
+  }
+  if (millis() < due) return;
+  shutdownNetworkForBle();
+  mysondyBleSetup();
+  if (!started)
+    Serial.println("MySondy BLE: did not start even with WiFi down - see the heap figure above");
+}
+
 void mysondyBleLoop() {
   if (!started) return;
-  if (connected && pendingSet) { pendingSet = false; sendLine(pending, strlen(pending)); }
+  if (bleConnected && pendingSet) { pendingSet = false; sendLine(pending, strlen(pending)); }
   if (millis() - lastTx < 1000) return;
   lastTx = millis();
 
   int n = buildStatus();
   publish(line, n);        /* always readable, connection or not */
-  if (!connected) return;
+  if (!bleConnected) return;
   /* A peer that connects and then never writes a CCCD has failed at service
      discovery, not at reading our data. Say so, rather than leaving a silent
      link that looks identical to a working one. */
