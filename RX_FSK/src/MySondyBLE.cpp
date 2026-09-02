@@ -310,7 +310,15 @@ void mysondyBleTakeover() {
 
 void mysondyBleLoop() {
   if (!started) return;
-  if (bleConnected && pendingSet) { pendingSet = false; sendLine(pending, strlen(pending)); }
+  if (bleConnected && pendingSet) {
+    pendingSet = false;
+    sendLine(pending, strlen(pending));
+    /* Give the answer a clean window. A client that treats the notifications
+       following its request as the reply must not find a periodic status line
+       mixed in, so the next one is a full interval away rather than possibly
+       the very next thing on the wire. */
+    lastTx = millis();
+  }
   if (millis() - lastTx < 1000) return;
   lastTx = millis();
 
