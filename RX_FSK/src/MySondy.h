@@ -43,12 +43,14 @@ int mysondySettingsLine(char *buf, size_t n, bool serial);
 struct MySondyRx {
   char buf[192];
   int  len;
+  int  serial;      /* 1 on the USB port, 0 over BLE - see mysondySettingsLine */
   char reply[MYSONDY_LINEBUF];
 };
 
 /* Handle the text between "o{" and "}o". reply/replyLen receive a response
-   when the command produces one ("?"); reply[0] is 0 otherwise. */
-void mysondyCommand(char *body, char *reply, size_t replyLen);
+   when the command produces one ("?"); reply[0] is 0 otherwise. `serial` picks
+   which "3/..." variant the "?" command answers with - they differ. */
+void mysondyCommand(char *body, char *reply, size_t replyLen, bool serial);
 
 /* Feed one received byte; a complete o{...}o frame is dispatched. Returns a
    reply to send back, or NULL. */

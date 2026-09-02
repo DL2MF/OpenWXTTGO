@@ -1,9 +1,9 @@
 # Changelog
 
-## 2026-09-02l
-The BLE service and TX characteristic UUIDs were swapped. A TTGO
-flashed with MySondyGO 3.10 shows the truth: service ...6f6e, RX
-...6f7e (WRITE, WRITE_NR), TX ...6f8e (NOTIFY, READ, WRITE_NR). We
-published ...6f8e as the service, so the apps found no service with
-the UUID they wanted and left without one ATT request. Properties now
-match the real receiver exactly.
+## 2026-09-02m
+The "?" settings request always answered with the serial variant of
+the "3/..." line, which carries four fields (LCDON/BLUON/COM/BAUD)
+that the BLE variant does not - so the app parsed 21 fields, met four
+more, and never finished. The reply now follows the transport the
+frame arrived on. Also: no pin field is negative any more (0 means
+"not installed"), and MYCALL is capped at the spec's 8 characters.

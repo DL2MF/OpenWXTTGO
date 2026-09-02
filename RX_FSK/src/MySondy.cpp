@@ -34,7 +34,7 @@ bool mysondyPinned = false;
 static bool serialActive = false;
 static unsigned long lastTx = 0;
 static char line[MYSONDY_LINEBUF];
-static MySondyRx serialRx;
+static MySondyRx serialRx = { {0}, 0, 1, {0} };   /* serial = 1 */
 
 /* --------------------------------------------------------------- helpers */
 
@@ -124,23 +124,32 @@ int mysondyStatusLine(char *buf, size_t n) {
                   ver);
 }
 
+/* The spec gives no pin a negative value: 0 is how "not installed" is spelled,
+   and it is what hides the matching icon in the app. This receiver stores -1
+   for an absent LED or battery divider, which is not something the app can
+   parse. */
+static int pinOrNone(int pin) { return pin > 0 ? pin : 0; }
+
 int mysondySettingsLine(char *buf, size_t n, bool serial) {
   /* Pin fields describe MySondy's own hardware model (OLED on I2C, an LED and
      a buzzer pin). We report what this receiver actually has, and 0 for the
      things it does not, so the app shows the icons that make sense. */
+  char call[9];                       /* MYCALL is max 8 characters per spec */
+  strncpy(call, sonde.config.mysondy.call, sizeof(call) - 1);
+  call[sizeof(call) - 1] = 0;
   int len = snprintf(buf, n,
                      "3/%s/%.3f/%d/%d/%d/%d/%d/%d/%d/%d/%d/%s/%d/%d/%d/%d/%d/%d/%d/%d/%s",
                      mysondyTypeStr(sonde.si()), sonde.si()->freq,
-                     sonde.config.oled_sda, sonde.config.oled_scl, sonde.config.oled_rst,
-                     sonde.config.led_pout,
+                     pinOrNone(sonde.config.oled_sda), pinOrNone(sonde.config.oled_scl),
+                     pinOrNone(sonde.config.oled_rst), pinOrNone(sonde.config.led_pout),
                      mysondyBwIndex(sonde.config.rs41.rxbw),
                      mysondyBwIndex(sonde.config.m10m20.rxbw),
                      mysondyBwIndex(sonde.config.m10m20.rxbw),
                      7,                                   /* PILOT: not decoded */
                      mysondyBwIndex(sonde.config.dfm.rxbw),
-                     sonde.config.mysondy.call,
+                     call,
                      sonde.config.freqofs,
-                     sonde.config.batt_adc,
+                     pinOrNone(sonde.config.batt_adc),
                      2950, 4180, 1,                        /* MySondy defaults */
                      ISOLED(sonde.config) ? 0 : 1,         /* LCD-TYPE */
                      0,                                    /* NAME-TYPE: serial */
@@ -163,6 +172,9 @@ int mysondySettingsLine(char *buf, size_t n, bool serial) {
    BLE writes arrive on the NimBLE host task, and the receiver state belongs to
    the main loop. Record it and let mysondyLoop() apply it - the same deferral
    the spectrum API and the reboot button already use. */
+/* Which transport the frame being handled arrived on; see the "?" command. */
+static bool cmdSerial = true;
+
 static volatile bool pendingPin = false;
 static double        pendingPinFreq = 0;
 static SondeType     pendingPinType = STYPE_RS41;
@@ -221,7 +233,9 @@ static void oneCommand(const char *k, const char *v, int haveV,
     SondeType t;
     if (mysondyTypeFromNum(atoi(v), &t)) { frameType = t; frameHasType = 1; }
   } else if (!strcmp(k, "?")) {
-    mysondySettingsLine(reply, replyLen, true);
+    /* The serial variant carries four fields the BLE one does not, and an app
+       that expects 21 and is handed 25 never finishes parsing. */
+    mysondySettingsLine(reply, replyLen, cmdSerial);
   } else if (!strcmp(k, "re")) {
     ESP.restart();
   } else if (!strcmp(k, "freqofs")) {
@@ -249,7 +263,8 @@ static void oneCommand(const char *k, const char *v, int haveV,
      the WiFi and MQTT settings this receiver needs to stay reachable. */
 }
 
-void mysondyCommand(char *body, char *reply, size_t replyLen) {
+void mysondyCommand(char *body, char *reply, size_t replyLen, bool serial) {
+  cmdSerial = serial;
   if (reply && replyLen) reply[0] = 0;
   frameHasFreq = frameHasType = 0;
   char *save = NULL;
@@ -274,7 +289,7 @@ const char *mysondyFeed(struct MySondyRx *ctx, char c) {
   if (c == 'o' && ctx->len >= 4 && ctx->buf[ctx->len - 2] == '}') {
     ctx->buf[ctx->len - 2] = 0;
     ctx->len = 0;
-    mysondyCommand(ctx->buf + 2, ctx->reply, sizeof(ctx->reply));
+    mysondyCommand(ctx->buf + 2, ctx->reply, sizeof(ctx->reply), ctx->serial != 0);
     return ctx->reply[0] ? ctx->reply : NULL;
   }
   return NULL;
