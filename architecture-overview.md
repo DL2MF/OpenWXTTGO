@@ -57,6 +57,8 @@ RX_FSK/
   src/
     -- radio + decoders --
     SX1278FSK.cpp/.h   886   SX127x register-level driver (FSK packet mode)
+    MySondy.cpp/.h           MySondy Go v4.1 protocol core + serial transport
+    MySondyBLE.cpp           the same protocol over BLE (NimBLE)
     Scanner.cpp/.h     207   RSSI sweep for the spectrum display
     RS41.cpp/.h        918   Vaisala RS41 decoder
     RS92.cpp/.h        576   Vaisala RS92 frame layer
@@ -125,6 +127,8 @@ Helper scripts in `scripts/`: `esptool.py`, `makeimage.py`, `makefsupdate.py`, `
 | `FEATURE_API` | 1 | OpenWX upload API + frequency import |
 | `FEATURE_AWTRIX` | 1 | AWTRIX pixel-clock notifications via MQTT |
 | `FEATURE_RS92` | 1 | RS92 decoder |
+| `FEATURE_MYSONDY` | 1 | MySondy Go v4.1 protocol + serial transport (section 12) |
+| `FEATURE_MYSONDY_BLE` | 1 | plus the BLE transport; needs NimBLE-Arduino 1.4.x |
 | `LEGACY_FONTS_IN_CODEBIN` | 1 | fonts inside the code image |
 
 Because `FEATURE_SONDEHUB` is 0, `RX_FSK.ino` declares `shclient`, `shImport` and `shImportInterval`
@@ -383,6 +387,9 @@ forced ≥5 min, `fimaxdist` capped at 199 km, with several magic sentinel value
   incoming JSON is fed to `parseGpsJson()` so the phone can supply the receiver's GPS position.
   Both servers are announced via mDNS unconditionally but only `begin()`-ed when
   `config.kisstnc.active` is set — one flag gates two unrelated services.
+* **BLE takeover**: when `mysondy.ble` is set, everything above is shut down again after
+  `mysondy.bledelay` seconds by `shutdownNetworkForBle()` and BLE starts in its place —
+  the two do not fit in RAM together. See section 12.
 * **OTA**: `execOTA()` (state `ST_UPDATE`) pulls a `.bin` over plain HTTP from
   `ttgo.dl2mf.de` with prefix `/master/` or `/devel/` and streams it into `Update`.
 
@@ -411,7 +418,123 @@ version is a documented fork of the SondeHub one, and the two files are largely 
 
 ---
 
-## 12. Observations relevant to the rework
+## 12. MySondy Go v4.1 interop
+
+The receiver speaks the protocol of Mirko Dalmonte's **MySondy GO** firmware, so the Android
+apps **MySondy GO** and **Trova la Sonda** can drive it. Two transports carry the same protocol:
+the USB serial port and BLE.
+
+### Files
+
+| File | Contents |
+|---|---|
+| `src/MySondy.h` | protocol API, `struct MySondyRx`, `MYSONDY_VER`, transport prototypes |
+| `src/MySondy.cpp` | protocol core (`mysondyStatusLine`, `mysondySettingsLine`, `mysondyCommand`, `mysondyFeed`) plus the serial transport |
+| `src/MySondyBLE.cpp` | the BLE transport, behind `FEATURE_MYSONDY_BLE`, on NimBLE-Arduino 1.4.x |
+
+The core is transport-independent; each transport owns a `MySondyRx` framing buffer, because the
+API document says serial and BLE "can work simultaneously or singly" and the two run on
+different tasks.
+
+### The GATT table — do not reorder these
+
+The three UUIDs were read out of the official `MySondyGO.bin` (v4.1-build45), where they sit
+beside the `@BleSerial` task name. **Which of them is the service was then established on real
+hardware** — a TTGO flashed with MySondyGO 3.10 and inspected with nRF Connect:
+
+| Role | UUID | Properties |
+|---|---|---|
+| **Service** | `53797269-614d-6972-6b6f-44616c6d6f6e` | primary |
+| RX (app → receiver) | `53797268-614d-6972-6b6f-44616c6d6f7e` | WRITE, WRITE_NR |
+| TX (receiver → app) | `53797267-614d-6972-6b6f-44616c6d6f8e` | NOTIFY, READ, WRITE_NR |
+
+They are vanity UUIDs — the hex spells `SyrgaMirkoDalmo` — so nothing but this firmware family
+uses them. In the image the three strings appear in the order `69, 68, 67`, and **that is the
+declaration order: service, RX, TX.** Reading it as reversed order makes `…6f8e` the service and
+`…6f6e` the TX characteristic, which is wrong and costs a long afternoon: the apps connect,
+find no service with the UUID they want, and close the link without issuing a single ATT
+request. nRF Connect does not notice, because it enumerates whatever is present instead of
+looking for one UUID — so it is useless as a control for this particular mistake.
+
+`mysondy.nus=1` adds a Nordic UART service carrying the same bytes, for watching the stream from
+a generic BLE terminal. Off by default: the real receiver has no such service.
+
+### Device name
+
+`MySondyGO-%04X%08X` over `ESP.getEfuseMac()` — the template is in the original image, and the
+apps expect that shape. The call sign is a protocol field (`MYCALL`), not the BLE name.
+`mysondy.blegen` XORs the chip id to produce a different static random address, for the case
+where a phone is serving a stale cached GATT table (Android caches per address and cannot
+invalidate it for an unbonded peer; Bluetooth off/on does not clear it).
+
+### Notifications must be chunked
+
+One notification carries `MTU − 3` bytes, and the MTU exchange is the *client's* to start —
+neither app nor nRF Connect reliably does it, so the link often stays at the default MTU of 23
+and a notification holds 20 bytes. A telemetry line is about 100. `sendLine()` therefore splits
+each line across consecutive notifications sized to the MTU actually in force, with a short delay
+between them; the `/o\r\n` terminator is what lets the app reassemble them, which is presumably
+why the protocol has one. The real MySondyGO receiver behaves the same way.
+
+The receiver does **not** start an MTU exchange of its own and does not restart advertising
+inside `onConnect()` — a client running its own exchange then has two ATT transactions on one
+bearer.
+
+### The two settings replies differ
+
+`mysondySettingsLine(buf, n, serial)`. The `3/…` answer to the `?` command carries **21 fields
+over BLE and 25 over serial** (the serial one adds `LCDON/BLUON/COM/BAUD`). Handing a BLE client
+the serial variant makes its settings read hang. `MySondyRx::serial` records which transport a
+frame arrived on and the flag follows it through `mysondyCommand()`.
+
+Field hygiene the spec requires and this receiver's config does not naturally provide: **no pin
+field may be negative** — `0` means "not installed" and hides the icon, while this firmware
+stores `-1` for an absent LED or battery divider (`pinOrNone()`) — and **`MYCALL` is at most 8
+characters**, while `config.mysondy.call` holds 9.
+
+### Configuration
+
+| Key | Default | Meaning |
+|---|---|---|
+| `mysondy.active` | 0 | protocol on the USB port at 9600 8N1; **stops all serial debug output** (UART0 is ended and UART1 remapped to GPIO1/3) |
+| `mysondy.ble` | 0 | serve the protocol over BLE |
+| `mysondy.nus` | 0 | additionally expose a Nordic UART service (debugging) |
+| `mysondy.blegen` | 0 | bump to advertise a fresh static random address |
+| `mysondy.bledelay` | 120 | seconds the network keeps running before BLE takes over |
+| `mysondy.call` | — | `MYCALL`, max 8 characters |
+
+### BLE and WiFi do not fit together
+
+Measured on this build: static DRAM is 102,536 B without BLE and 112,560 B with it, and the
+Bluetooth controller DRAM that `mysondyBleReleaseUnusedMemory()` hands back when BLE is off is a
+further 36,992 B — so **BLE costs about 47 kB of heap**. With WiFi, the async web server and MQTT
+all up, free heap during decoding ran at 9–18 kB, and both the WebUI and the BLE stack began
+failing allocations.
+
+So BLE does not start at boot. `mysondyBleTakeover()` runs from `loop()`: the WebUI, MQTT and
+WiFi stay up for `mysondy.bledelay` seconds — long enough to open the WebUI and set
+`mysondy.ble=0` again if this was a mistake — then `shutdownNetworkForBle()` (`WifiMgr.cpp`)
+stops the web server, `rdzserver` and MQTT, clears `config.wifi` in RAM so the reconnect state
+machine stays out, powers WiFi down, and BLE starts with the heap to itself. Measured on
+hardware: **heap 5,176 → 60,272 B**, with 40,156 B still free after NimBLE is up. A reboot
+restores the network, because `config.wifi` is only cleared in memory.
+
+The original firmware uses full Bluedroid (its image references `bluedroid/…`, including
+`btc_spp.c` and `rfcomm/port_api.c` — it offers Bluetooth Classic as well as BLE). Porting to
+Bluedroid is not an option here: it needs several times the heap this receiver has.
+
+### Command handling
+
+`mysondyFeed()` frames bytes between `o{` and `}o` and dispatches to `mysondyCommand()`, which
+splits on `/` so `o{f=404.35/tipo=1}o` works. A frequency command does not touch the receiver
+from the calling task — BLE writes arrive on the NimBLE host task — but sets `pendingPin`, which
+`mysondyLoop()` applies from the main loop; `mysondyPinned` then suppresses the scan advance in
+`Sonde::receive()`. BLE replies are queued for `loopTask` rather than sent from the callback, so
+the chunk loop's delays never stall the NimBLE host task.
+
+---
+
+## 13. Observations relevant to the rework
 
 Structural, not stylistic — these are the places where the current shape will resist change:
 
@@ -450,7 +573,7 @@ Structural, not stylistic — these are the places where the current shape will 
 
 ---
 
-## 13. Rework log
+## 14. Rework log
 
 | Date | Change | Verified |
 |---|---|---|
@@ -528,6 +651,12 @@ Structural, not stylistic — these are the places where the current shape will 
 | 2026-08-31 | `/api/frequency_repository`: the scan list in the gateway's record shape (all 11 keys), status decoded/detected, with a new per-channel `SondeInfo::rxCount` for the `#` column. Unmeasured fields (`snr_db`, `alt_m`, `first_seen`) are empty strings, as the gateways also send | JSON key parity check |
 | 2026-08-31 | `src/SondeStore.cpp`: last known position of up to 16 sondes in `/lastsondes.txt`, pruned at 72 h, RAM-updated per good frame and flushed at most every 5 min to spare the flash. `/api/lastsondes` serves it, POST `del=<serial>` forgets one. The map sidebar lists them under "Last known positions" and hides any that is currently live | build (both feature sets), headless render |
 | 2026-08-31 | three-dot menu on the sidebar tiles (Centre on map / Remove for live, Forget for stored) - needed because a track retention of 0 keeps sondes forever; version string shortened to `version_name MAJOR.MINOR` (`rx.sw` in live.json, `software_version` in /api/status), with the build id kept in About and /api/health | headless render of both card variants |
+| 2026-09-01 | `SX1278FSK::setup()` set `pinMode(NSS, OUTPUT)` and then called `SPI.end()`. On the TTGO pinout NSS is GPIO18, which is also the default VSPI SCK, so `end()` detached that pin and left it an INPUT - NSS floated for the whole run and `digitalWrite()` on it did nothing. A boot self-test made it visible: eight reads of the read-only `REG_VERSION` returned eight different values and every write to `REG_OP_MODE` read back wrong. The bus is now opened before NSS is configured, and the redundant bare `SPI.begin()` in the sketch - which claimed GPIO18 as SCK in the first place - is gone | on hardware: reads stable, decoder and WebUI both back |
+| 2026-09-02 | MySondy BLE: the service and TX characteristic UUIDs were swapped. The three UUIDs in the official image appear in rodata order `69, 68, 67`, which IS the declaration order service/RX/TX; reading it as reversed made `...6f8e` the service. The apps connected, found no service with the UUID they wanted and closed the link without one ATT request. Settled by flashing a third TTGO with MySondyGO 3.10 and reading its table with nRF Connect | on hardware: both apps connect, decode and scan |
+| 2026-09-02 | MySondy BLE notifications are chunked to `MTU - 3`. The MTU exchange is the client's to start and neither app nor nRF Connect reliably does it, so the link sits at MTU 23 and a notification carries 20 bytes against a ~100-byte line - nRF Connect showed exactly `1/RS41/405.100/W1140` and nothing more. The receiver no longer starts an MTU exchange of its own, and notifies only characteristics the peer subscribed to (notifying two while chunking interleaves the pieces) | on hardware: nRF Connect shows whole lines cycling |
+| 2026-09-02 | The `?` settings command always answered with the serial variant of the `3/...` line, which carries four fields (`LCDON/BLUON/COM/BAUD`) the BLE variant does not - the app parsed 21 fields, met four more and never finished. `MySondyRx` now records its transport and the flag follows the frame. Same line: pin fields are clamped to 0 (`-1` is not a value the spec has) and `MYCALL` is capped at 8 characters | on hardware: the app's settings page populates |
+| 2026-09-02 | BLE no longer starts at boot. With WiFi, the async web server and MQTT up, free heap ran at 9-18 kB and both the WebUI and NimBLE failed allocations; BLE costs about 47 kB. `mysondyBleTakeover()` waits `mysondy.bledelay` seconds - a window to reach the WebUI and set `mysondy.ble=0` - then `shutdownNetworkForBle()` stops the servers, MQTT and WiFi and BLE starts with the heap to itself | on hardware: heap 5176 -> 60272 B at handover, 40156 B free with NimBLE up |
+| 2026-09-02 | `mysondy.nus` (Nordic UART service, default off) and `mysondy.blegen` (fresh static random address, to defeat a stale GATT cache on a phone) added. Both were diagnostic measures that turned out not to be the cause; kept because each is occasionally the right tool | build |
 
 Every move was checked line-by-line against the pre-refactor sketch: apart from eight intentional
 linkage changes (`wifi_state` losing `static`, the `networks[]` struct gaining the name
@@ -536,4 +665,4 @@ lost or altered.
 
 ---
 
-*Generated from the working tree on 2026-08-31. Source of every claim: the files named above.*
+*Generated from the working tree on 2026-09-02. Source of every claim: the files named above.*

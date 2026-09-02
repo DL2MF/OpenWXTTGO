@@ -1,9 +1,8 @@
 # Changelog
 
-## 2026-09-02m
-The "?" settings request always answered with the serial variant of
-the "3/..." line, which carries four fields (LCDON/BLUON/COM/BAUD)
-that the BLE variant does not - so the app parsed 21 fields, met four
-more, and never finished. The reply now follows the transport the
-frame arrived on. Also: no pin field is negative any more (0 means
-"not installed"), and MYCALL is capped at the spec's 8 characters.
+## 2026-09-02n
+MySondy Go v4.1 interop is complete: both Android apps connect, decode
+and read settings over BLE. architecture-overview.md gains section 12
+covering the GATT table and which UUID is the service, the device name
+format, why notifications must be chunked, the two settings variants,
+the config keys and the BLE/WiFi memory handover.
