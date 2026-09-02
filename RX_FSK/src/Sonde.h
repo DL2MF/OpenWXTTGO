@@ -230,7 +230,8 @@ struct st_openwx {
    silences the firmware's own Serial output at the driver level. */
 struct st_mysondy {
 	int active;		// 0=off, 1=protocol on the USB port at 9600 8N1
-	int ble;		// 0=off, 1=also serve it over BLE (NimBLE, Nordic UART)
+	int ble;		// 0=off, 1=also serve it over BLE (NimBLE)
+	int nus;		// 0=off, 1=also expose a Nordic UART service (debug)
 	char call[10];		// MYCALL reported to the app, max 8 characters
 };
 

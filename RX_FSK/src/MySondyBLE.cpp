@@ -53,9 +53,11 @@ Or set FEATURE_MYSONDY_BLE back to 0 in features.h to build without BLE."
 #define MYS_RX  "53797268-614d-6972-6b6f-44616c6d6f7e"   /* app -> receiver */
 #define MYS_TX  "53797269-614d-6972-6b6f-44616c6d6f6e"   /* receiver -> app */
 
-/* Nordic UART, kept as a second unadvertised service so a generic BLE
-   terminal (nRF Connect's UART tab) can watch the same stream. It costs a
-   few hundred bytes and makes the link debuggable without an app. */
+/* Nordic UART, available as a second unadvertised service so a generic BLE
+   terminal (nRF Connect's UART tab) can watch the same stream without an app.
+   Off unless mysondy.nus=1: the original receiver does not have it, and a
+   client that walks the whole GATT table rather than looking services up by
+   UUID may not cope with one that is not on the real hardware. */
 #define NUS_SVC "6E400001-B5A3-F393-E0A9-E50E24DCCA9E"
 #define NUS_RX  "6E400002-B5A3-F393-E0A9-E50E24DCCA9E"
 #define NUS_TX  "6E400003-B5A3-F393-E0A9-E50E24DCCA9E"
@@ -219,13 +221,15 @@ void mysondyBleSetup() {
   mysRx->setCallbacks(&chrcb);
   svc->start();
 
-  NimBLEService *nsvc = srv->createService(NUS_SVC);
-  nusTx = nsvc->createCharacteristic(NUS_TX, NIMBLE_PROPERTY::NOTIFY);
-  nusTx->setCallbacks(&chrcb);
-  NimBLECharacteristic *nusRx =
-      nsvc->createCharacteristic(NUS_RX, NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_NR);
-  nusRx->setCallbacks(&chrcb);
-  nsvc->start();
+  if (sonde.config.mysondy.nus) {
+    NimBLEService *nsvc = srv->createService(NUS_SVC);
+    nusTx = nsvc->createCharacteristic(NUS_TX, NIMBLE_PROPERTY::NOTIFY);
+    nusTx->setCallbacks(&chrcb);
+    NimBLECharacteristic *nusRx =
+        nsvc->createCharacteristic(NUS_RX, NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_NR);
+    nusRx->setCallbacks(&chrcb);
+    nsvc->start();
+  }
 
   /* Only the MySondy service goes in the advertisement: a 128-bit UUID costs
      18 of the 31 bytes, so two would not fit. The name rides in the scan
@@ -236,8 +240,10 @@ void mysondyBleSetup() {
   adv->start();
 
   started = true;
-  Serial.printf("MySondy BLE: advertising as \"%s\", service %s, %u bytes of heap left\n",
-                bleName, MYS_SVC, (unsigned)ESP.getFreeHeap());
+  Serial.printf("MySondy BLE: advertising as \"%s\", service %s%s, "
+                "%u bytes of heap left\n", bleName, MYS_SVC,
+                sonde.config.mysondy.nus ? " (+ Nordic UART for debugging)" : "",
+                (unsigned)ESP.getFreeHeap());
 }
 
 void mysondyBleLoop() {

@@ -753,6 +753,7 @@ struct st_configitems config_list[] = {
   /* MySondy Go protocol */
   {"mysondy.active", -3, &sonde.config.mysondy.active},
   {"mysondy.ble", -3, &sonde.config.mysondy.ble},
+  {"mysondy.nus", -3, &sonde.config.mysondy.nus},
   {"mysondy.call", 9, &sonde.config.mysondy.call},
 #endif
 

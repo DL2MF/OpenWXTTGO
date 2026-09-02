@@ -1,12 +1,13 @@
 # Changelog
 
-## 2026-09-02e
-BLE log showed the app connecting, negotiating MTU 247, then never
-writing a CCCD and never disconnecting - it fails at service
-discovery, not at our data. Create RX before TX so the handles match
-the original's order, and warn on the console when a peer stays
-connected for 5 s without subscribing.
+## 2026-09-02f
+New config option mysondy.nus (default 0): the Nordic UART service is
+now opt-in. It only ever existed so a generic BLE terminal could watch
+the stream; the original receiver has no such service, and a client
+that walks the whole GATT table may not expect one. The MySondy
+service is unaffected.
 
-## 2026-09-02d
-BLE notified every characteristic; a peer subscribed to two got
-interleaved chunks. Notify only where the peer subscribed.
+## 2026-09-02e
+BLE: the app connects, negotiates MTU 247, then never writes a CCCD -
+it fails at service discovery. RX is created before TX to match the
+original's handle order.

@@ -28,7 +28,7 @@ rxlat=52.00
 rxlon=10.00
 rxalt=59
 tft_orient=3
-#tft_spifreq=40000000
+tft_spifreq=40000000
 #gps_rxd=-1
 #gps_txd=-1
 # Frequency correction, in Hz
@@ -47,7 +47,7 @@ screenfile=2
 # first entry: "Scanner" display
 # second entry: default "Receiver" display
 # additional entries: alternative receiver display, activated by button
-display=0,1,2,3,4
+display=0,1,2,3,4,6,7
 # set to -1 to disable (used for "N" values in timers in screens.txt). Value in seconds
 norx_timeout=20
 #-------------------------------#
@@ -115,22 +115,28 @@ shfimp.maxage=6
 # mysondy.active=1 puts it on the USB port at 9600 8N1 and STOPS the
 # firmware serial debug output (the port cannot carry both).
 # mysondy.ble needs a build with FEATURE_MYSONDY_BLE=1 and NimBLE-Arduino.
+# mysondy.nus adds a second, unadvertised Nordic UART service carrying the
+# same lines, so a generic BLE terminal (nRF Connect's UART tab) can watch the
+# stream without the app. Leave it off in normal use: the original receiver
+# does not have it, and an app that walks the whole GATT table may not expect
+# a service that is not there on the real hardware.
 mysondy.active=0
-mysondy.ble=0
-mysondy.call=
+mysondy.ble=1
+mysondy.nus=0
+mysondy.call=OpnWXTTGO
 
 # Hardware pins. Without these the firmware falls back to the generic ESP32
 # defaults (mosi=23, sck=18, ss=5), the SX1278 never answers, and every
 # channel times out instantly. Values below are the ones this board booted
 # with successfully on 2026-09-01 16:00.
 tft_spifreq=40000000
-oled_sda=4
-oled_scl=13
-oled_rst=14
+#oled_sda=4
+#oled_scl=13
+#oled_rst=14
 button_pin=38
 button2_pin=143
 button2_axp=1
-touch_thresh=70
+#touch_thresh=70
 power_pout=-1
 led_pout=-1
 gps_rxd=34
@@ -140,4 +146,4 @@ sx1278_ss=18
 sx1278_miso=19
 sx1278_mosi=27
 sx1278_sck=5
-mdnsname=rdzsonde
+mdnsname=NOCALL-12
