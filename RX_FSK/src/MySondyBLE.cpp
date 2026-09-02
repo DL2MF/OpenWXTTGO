@@ -67,7 +67,11 @@ Or set FEATURE_MYSONDY_BLE back to 0 in features.h to build without BLE."
 static NimBLEServer *srv = NULL;
 static NimBLECharacteristic *mysTx = NULL, *mysRx = NULL, *nusTx = NULL;
 static volatile bool connected = false;
-static volatile bool subscribed = false;
+/* Which characteristics the peer actually subscribed to. Notifying one it did
+   not ask for is not merely wasteful: with the line split into chunks, a peer
+   listening on two characteristics receives chunk1(A) chunk1(B) chunk2(A)...
+   and reassembles nonsense. Send only where somebody is listening. */
+static volatile bool subTx = false, subRx = false, subNus = false;
 static volatile uint16_t connMtu = 23;      /* until the peer negotiates up */
 static volatile uint16_t connHandle = 0;
 static bool started = false;
@@ -98,11 +102,13 @@ static void sendLine(const char *buf, int n) {
   size_t chunk = (connMtu > 23) ? (size_t)connMtu - 3 : 20;
   for (int off = 0; off < n; off += chunk) {
     size_t len = (size_t)(n - off) < chunk ? (size_t)(n - off) : chunk;
-    if (mysTx) { mysTx->setValue((uint8_t *)buf + off, len); mysTx->notify(); }
-    if (mysRx) { mysRx->setValue((uint8_t *)buf + off, len); mysRx->notify(); }
-    if (nusTx) { nusTx->setValue((uint8_t *)buf + off, len); nusTx->notify(); }
+    if (subTx  && mysTx) { mysTx->setValue((uint8_t *)buf + off, len); mysTx->notify(); }
+    if (subRx  && mysRx) { mysRx->setValue((uint8_t *)buf + off, len); mysRx->notify(); }
+    if (subNus && nusTx) { nusTx->setValue((uint8_t *)buf + off, len); nusTx->notify(); }
     if ((size_t)(off + (int)chunk) < (size_t)n) delay(8);   /* let the stack drain */
   }
+  /* Leave the whole line readable, for a peer that polls instead of listening. */
+  if (mysTx) mysTx->setValue((uint8_t *)buf, n);
   txCount++;
   if (txCount <= 3)
     BLELOG("sent %d bytes in %d chunk(s) of %u: %.*s", n,
@@ -130,7 +136,7 @@ class SrvCB : public NimBLEServerCallbacks {
   }
   void onDisconnect(NimBLEServer *s) {
     connected = false;
-    subscribed = false;
+    subTx = subRx = subNus = false;
     connMtu = 23;
     BLELOG("disconnected after %lu notifications; advertising again\n", txCount);
     txCount = 0;
@@ -161,10 +167,11 @@ class ChrCB : public NimBLECharacteristicCallbacks {
   void onSubscribe(NimBLECharacteristic *c, ble_gap_conn_desc *desc, uint16_t subValue) {
     BLELOG("app subscribed to %s (value %d, mtu %d)\n",
            c->getUUID().toString().c_str(), subValue, connMtu);
-    if (subValue) {
-      subscribed = true;
-      lastTx = millis() - 1000;   /* answer on the next loop pass, not in 1 s */
-    }
+    bool on = subValue != 0;
+    if (c == mysTx)      subTx  = on;
+    else if (c == mysRx) subRx  = on;
+    else if (c == nusTx) subNus = on;
+    if (on) lastTx = millis() - 1000;   /* answer on the next pass, not in 1 s */
   }
 };
 
@@ -229,8 +236,7 @@ void mysondyBleLoop() {
   if (pendingSet) { pendingSet = false; sendLine(pending, strlen(pending)); }
   if (millis() - lastTx < 1000) return;
   lastTx = millis();
-  if (!subscribed) return;      /* nothing is listening yet */
-  sendStatus();
+  sendStatus();   /* notify() is a no-op where nobody subscribed */
 }
 
 #endif /* __has_include(<NimBLEDevice.h>) */
