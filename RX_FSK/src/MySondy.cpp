@@ -74,11 +74,20 @@ static int mysondyBwIndex(int hz) {
 
 /* Battery in mV, and a percentage over the MySondy default 2950..4180 window.
    Without an AXP the receiver cannot measure it: report 0 mV and 0 %. */
+/* A cell this receiver could be running from is somewhere in 2.5-4.5 V. The
+   AXP192 answers even with no battery attached - a board on USB alone reported
+   40049 mV over BLE - and an app that scales that against BAT-MIN/BAT-MAX draws
+   nonsense. Anything outside the plausible range is reported as "no battery",
+   which is what BAT-PIN=0 already tells the app. */
+#define BATT_MV_MIN 2500
+#define BATT_MV_MAX 4500
+
 static int battMv() {
   if (!axp192_found) return 0;
   xSemaphoreTake(axpSemaphore, portMAX_DELAY);
   int mv = (int)axp.getBattVoltage();
   xSemaphoreGive(axpSemaphore);
+  if (mv < BATT_MV_MIN || mv > BATT_MV_MAX) return 0;
   return mv;
 }
 static int battPercent(int mv) {
