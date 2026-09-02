@@ -232,6 +232,8 @@ struct st_mysondy {
 	int active;		// 0=off, 1=protocol on the USB port at 9600 8N1
 	int ble;		// 0=off, 1=also serve it over BLE (NimBLE)
 	int nus;		// 0=off, 1=also expose a Nordic UART service (debug)
+	int blegen;		// BLE address generation; bump to defeat a stale
+				// GATT cache on the phone (0 = use the chip address)
 	char call[10];		// MYCALL reported to the app, max 8 characters
 };
 

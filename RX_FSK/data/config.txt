@@ -123,6 +123,12 @@ shfimp.maxage=6
 mysondy.active=0
 mysondy.ble=1
 mysondy.nus=0
+# mysondy.blegen changes the BLE address, so phones see a device they have
+# never met. Android caches a device's GATT table per address and never
+# refreshes it for an unbonded peer, so a phone that connected while this
+# receiver served different services keeps being handed the old table and
+# finds nothing. Bump this number by one whenever that happens.
+mysondy.blegen=0
 mysondy.call=OpnWXTTGO
 
 # Hardware pins. Without these the firmware falls back to the generic ESP32

@@ -202,10 +202,33 @@ void mysondyBleSetup() {
      mysondy.call. The call sign is a protocol field (MYCALL), not the BLE
      name. */
   uint64_t mac = ESP.getEfuseMac();
+
+  /* Android keeps a per-address cache of a device's attribute table, in
+     /data/misc/bluetooth/gatt_cache_<address>, and for an unbonded peer it
+     has no way to learn the table changed: Service Changed indications only
+     reach bonded peers. Turning Bluetooth off and on does not delete those
+     files. So a phone that saw this receiver when it served Nordic UART goes
+     on being handed that table, finds no MySondy service in it, and gives up
+     - which is exactly the log we have, and exactly why nRF Connect still
+     works: it calls the hidden BluetoothGatt.refresh() and the apps do not.
+     Bumping mysondy.blegen changes the advertised address, so every phone
+     treats this as a device it has never seen. */
+  if (sonde.config.mysondy.blegen) mac ^= (uint64_t)(sonde.config.mysondy.blegen & 0xff);
   snprintf(bleName, sizeof(bleName), "MySondyGO-%04X%08X",
            (uint16_t)(mac >> 32), (uint32_t)mac);
 
   NimBLEDevice::init(bleName);
+  if (sonde.config.mysondy.blegen) {
+    uint8_t rnd[6];
+    for (int i = 0; i < 6; i++) rnd[i] = (uint8_t)(mac >> (8 * i));
+    rnd[5] |= 0xC0;                  /* a static random address, per the spec */
+    int rc = ble_hs_id_set_rnd(rnd);
+    if (rc == 0) NimBLEDevice::setOwnAddrType(BLE_OWN_ADDR_RANDOM);
+    Serial.printf("MySondy BLE: address generation %d, %s\n",
+                  sonde.config.mysondy.blegen,
+                  rc == 0 ? "using a fresh static random address"
+                          : "could not set it, staying on the chip address");
+  }
   NimBLEDevice::setPower(ESP_PWR_LVL_P3);   /* modest TX power, less coex noise */
   NimBLEDevice::setMTU(247);                /* the most we will agree to */
 
