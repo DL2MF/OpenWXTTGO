@@ -101,6 +101,18 @@ static MySondyRx bleRx;      /* own framing buffer: see MySondyRx in MySondy.h *
    presumably why the protocol has one. Works at MTU 23 and at 247 alike.
    Called only from mysondyBleLoop(), i.e. from loopTask - never from a NimBLE
    callback, where a delay() would stall the host task. */
+/* Keep the characteristic values current whether or not anyone has
+   subscribed. A GATT client is entitled to simply read them, and until now
+   they held nothing at all: sendStatus() ran only once a peer had subscribed,
+   so a client that reads first and subscribes second found an empty value and
+   had every reason to conclude the receiver had nothing to say. */
+static void publish(const char *buf, int n) {
+  if (n <= 0) return;
+  if (mysTx) mysTx->setValue((uint8_t *)buf, n);
+  if (mysRx) mysRx->setValue((uint8_t *)buf, n);
+  if (nusTx) nusTx->setValue((uint8_t *)buf, n);
+}
+
 static void sendLine(const char *buf, int n) {
   if (n <= 0) return;
   size_t chunk = (connMtu > 23) ? (size_t)connMtu - 3 : 20;
@@ -111,18 +123,17 @@ static void sendLine(const char *buf, int n) {
     if (subNus && nusTx) { nusTx->setValue((uint8_t *)buf + off, len); nusTx->notify(); }
     if ((size_t)(off + (int)chunk) < (size_t)n) delay(8);   /* let the stack drain */
   }
-  /* Leave the whole line readable, for a peer that polls instead of listening. */
-  if (mysTx) mysTx->setValue((uint8_t *)buf, n);
+  publish(buf, n);   /* leave the whole line readable, not the last chunk */
   txCount++;
   if (txCount <= 3)
     BLELOG("sent %d bytes in %d chunk(s) of %u: %.*s", n,
            (n + (int)chunk - 1) / (int)chunk, (unsigned)chunk, n, buf);
 }
 
-static void sendStatus() {
+static int buildStatus() {
   int n = mysondyStatusLine(line, sizeof(line));
   if (n > (int)sizeof(line) - 1) n = sizeof(line) - 1;   /* snprintf returns want */
-  sendLine(line, n);
+  return n;
 }
 
 class SrvCB : public NimBLEServerCallbacks {
@@ -174,6 +185,10 @@ class ChrCB : public NimBLECharacteristicCallbacks {
         pendingSet = true;
       }
     }
+  }
+  void onRead(NimBLECharacteristic *c) {
+    BLELOG("app read %s (%u bytes available)\n", c->getUUID().toString().c_str(),
+           (unsigned)c->getValue().length());
   }
   void onSubscribe(NimBLECharacteristic *c, ble_gap_conn_desc *desc, uint16_t subValue) {
     BLELOG("app subscribed to %s (value %d, mtu %d)\n",
@@ -267,6 +282,7 @@ void mysondyBleSetup() {
   adv->start();
 
   started = true;
+  publish(line, buildStatus());   /* never advertise with an empty value */
   Serial.printf("MySondy BLE: advertising as \"%s\", service %s%s, "
                 "%u bytes of heap left\n", bleName, MYS_SVC,
                 sonde.config.mysondy.nus ? " (+ Nordic UART for debugging)" : "",
@@ -274,10 +290,14 @@ void mysondyBleSetup() {
 }
 
 void mysondyBleLoop() {
-  if (!started || !connected) return;
-  if (pendingSet) { pendingSet = false; sendLine(pending, strlen(pending)); }
+  if (!started) return;
+  if (connected && pendingSet) { pendingSet = false; sendLine(pending, strlen(pending)); }
   if (millis() - lastTx < 1000) return;
   lastTx = millis();
+
+  int n = buildStatus();
+  publish(line, n);        /* always readable, connection or not */
+  if (!connected) return;
   /* A peer that connects and then never writes a CCCD has failed at service
      discovery, not at reading our data. Say so, rather than leaving a silent
      link that looks identical to a working one. */
@@ -290,7 +310,7 @@ void mysondyBleLoop() {
     }
     return;
   }
-  sendStatus();
+  sendLine(line, n);
 }
 
 #endif /* __has_include(<NimBLEDevice.h>) */

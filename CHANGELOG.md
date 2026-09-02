@@ -1,13 +1,12 @@
 # Changelog
 
-## 2026-09-02h
-New option mysondy.blegen (default 0). Android caches a device's GATT
-table per BLE address and never refreshes it for an unbonded peer, so
-a phone that met this receiver under different services keeps being
-handed the old table - which is why nRF Connect works (it calls
-refresh()) and the apps do not. Bumping blegen advertises a fresh
-static random address, so every phone sees a new device.
+## 2026-09-02i
+BLE characteristics held an empty value until a peer subscribed, so a
+client that reads first found nothing and left - which matches MySondy
+GO's connect, MTU, disconnect after ~1 s. The current line is now
+published to the characteristics once a second regardless of
+connection or subscription, and reads are logged.
 
-## 2026-09-02g
-BLE: stop starting an MTU exchange and restarting advertising inside
-onConnect; two ATT transactions on one bearer broke discovery.
+## 2026-09-02h
+New option mysondy.blegen (default 0): advertises a fresh static
+random address, so a phone cannot serve a stale cached GATT table.
