@@ -1,9 +1,8 @@
 # Changelog
 
-## 2026-09-02v
-Link icons were drawn once and then wiped: the partial display updates
-repaint that corner far more often than updateDisplay() runs, and the
-change cache stopped them coming back. Repainted every full update
-now, and through drawBitmap() so the TFT write takes the SPI mutex.
-OTA removed: OTAUpdate.*, ST_UPDATE, /update.html, /upd.html and the
-now-unused template processor(). SPIFFS 2.42.
+## 2026-09-03a
+Link icon moved to the bottom-right corner on both displays, and the
+two are now one slot: WiFi and BLE cannot run together on this board,
+so a single icon tells the whole story - blue Bluetooth rune when BLE
+is up, green WiFi arc when the network is. OLED tile 15,7; TFT
+bottom-right 16x16.

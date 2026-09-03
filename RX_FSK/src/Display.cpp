@@ -385,35 +385,36 @@ static const uint8_t icon_wifi[8] = { 0x00, 0x02, 0x09, 0x65, 0x65, 0x09, 0x02, 
 static const uint8_t icon_ble[8]  = { 0x00, 0x24, 0x18, 0xff, 0x5a, 0x24, 0x00, 0x00 };
 static const uint8_t icon_none[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
 
+/* One icon, not two: BLE and WiFi are mutually exclusive on this receiver -
+   they do not fit in RAM together - so a single slot always tells the whole
+   story. BLE wins when both flags are somehow set. */
+static const uint8_t *linkGlyph(bool wifi, bool ble) {
+	return ble ? icon_ble : (wifi ? icon_wifi : icon_none);
+}
+
 void U8x8Display::drawLinkIcons(bool wifi, bool ble) {
 	if(!u8x8) return;
-	/* Columns 14 and 15 of the top tile row: the far right of a 128x64 OLED. */
-	u8x8->drawTile(14, 0, 1, (uint8_t *)(wifi ? icon_wifi : icon_none));
-	u8x8->drawTile(15, 0, 1, (uint8_t *)(ble  ? icon_ble  : icon_none));
+	/* Bottom-right tile of a 128x64 OLED: column 15, row 7. */
+	u8x8->drawTile(15, 7, 1, (uint8_t *)linkGlyph(wifi, ble));
 }
 
 void ILI9225Display::drawLinkIcons(bool wifi, bool ble) {
 	if(!tft) return;
-	/* Same glyphs at 2x, so both displays show the same shapes. 16x16 of
-	   RGB565 is 512 bytes on the stack - small enough to build in place.
-	   Goes through drawBitmap() rather than tft-> directly, so it takes the
-	   SPI mutex like every other write to this display. */
+	/* Same glyph at 2x in the bottom-right corner, so both displays agree.
+	   16x16 of RGB565 is 512 bytes on the stack. Goes through drawBitmap()
+	   rather than tft-> directly, so it takes the SPI mutex like every other
+	   write to this display. */
 	uint16_t bm[16*16];
-	int y = 1;
-	for(int pass = 0; pass < 2; pass++) {
-		const uint8_t *g = pass ? (ble ? icon_ble : icon_none)
-		                        : (wifi ? icon_wifi : icon_none);
-		uint16_t col = pass ? COL_BLE : COL_WIFI;
-		int x = tft->width() - 2 - 16 - (pass ? 0 : 18);   /* wifi left, ble right */
-		for(int cx = 0; cx < 8; cx++) for(int cy = 0; cy < 8; cy++) {
-			uint16_t v = ((g[cx] >> cy) & 1) ? col : 0x0000;
-			bm[(cy*2)*16 + cx*2]       = v;
-			bm[(cy*2)*16 + cx*2 + 1]   = v;
-			bm[(cy*2+1)*16 + cx*2]     = v;
-			bm[(cy*2+1)*16 + cx*2 + 1] = v;
-		}
-		drawBitmap(x, y, bm, 16, 16);
+	const uint8_t *g = linkGlyph(wifi, ble);
+	uint16_t col = ble ? COL_BLE : COL_WIFI;
+	for(int cx = 0; cx < 8; cx++) for(int cy = 0; cy < 8; cy++) {
+		uint16_t v = ((g[cx] >> cy) & 1) ? col : 0x0000;
+		bm[(cy*2)*16 + cx*2]       = v;
+		bm[(cy*2)*16 + cx*2 + 1]   = v;
+		bm[(cy*2+1)*16 + cx*2]     = v;
+		bm[(cy*2+1)*16 + cx*2 + 1] = v;
 	}
+	drawBitmap(tft->width() - 2 - 16, tft->height() - 2 - 16, bm, 16, 16);
 }
 
 void U8x8Display::drawIP(uint16_t x, uint16_t y, int16_t width, uint16_t fg, uint16_t bg) {
