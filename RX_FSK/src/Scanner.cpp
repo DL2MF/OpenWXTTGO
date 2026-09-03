@@ -93,14 +93,11 @@ void Scanner::plotResult()
 	int yofs = 0;
 	char buf[30];
 	if(ISTFT) {
+		/* The labels are drawn at the END for the TFT. Drawn here they sit at
+		   y=1 and the plot tiles, which start at 8*yofs = 16, paint straight
+		   over them - the OLED branch below has explicit skip logic for that,
+		   the TFT never did, which is why the frequency range never appeared. */
 		yofs = 2;
-  		if (sonde.config.marker != 0) {
-    			itoa((sonde.config.startfreq), buf, 10);
-    			disp.rdis->drawString(0, 1, buf);
-    			disp.rdis->drawString(scanconfig.PLOT_W/2-10, 1, "MHz");
-    			itoa((sonde.config.startfreq + 6), buf, 10);
-    			disp.rdis->drawString(scanconfig.PLOT_W-15, 1, buf);
-		}	
 	}
 	else {
   		if (sonde.config.marker != 0) {
@@ -128,11 +125,31 @@ void Scanner::plotResult()
 		}
 	}
 	if(ISTFT) { // large TFT
+		/* Now that the plot is down, put the labels and the countdown on top
+		   of it where nothing else will overwrite them. */
+		if (sonde.config.marker != 0) {
+			itoa(sonde.config.startfreq, buf, 10);
+			disp.rdis->drawString(0, 1, buf);
+			disp.rdis->drawString(scanconfig.PLOT_W/2-10, 1, "MHz");
+			itoa(sonde.config.startfreq + 6, buf, 10);
+			disp.rdis->drawString(scanconfig.PLOT_W-15, 1, buf);
+		}
 		sprintf(buf, "Peak: %03.3f MHz", peakf*0.000001);	
 		disp.rdis->drawString(0, (yofs+scanconfig.PLOT_H8+1)*8, buf);
+		if (countdown >= 0) {
+			uint8_t h, w, ls, cs;
+			disp.rdis->getDispSize(&h, &w, &ls, &cs);
+			sprintf(buf, "%d s", countdown);
+			/* Same line as Peak, right-aligned - clear of the plot area. */
+			disp.rdis->drawString(w - 6*cs, (yofs+scanconfig.PLOT_H8+1)*8, buf);
+		}
 	} else {
 		sprintf(buf, "Peak: %03.3fMHz", peakf*0.000001);	
 		disp.rdis->drawString(0, 7, buf);
+		if (countdown >= 0) {
+			sprintf(buf, "%ds", countdown);
+			disp.rdis->drawString(13, 1 + (sonde.config.marker ? 1 : 0), buf);
+		}
 	}
 }
 

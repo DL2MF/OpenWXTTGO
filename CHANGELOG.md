@@ -1,9 +1,10 @@
 # Changelog
 
-## 2026-09-03b
-One About dialog instead of three: about.js now injects its own CSS and
-markup, so index.html, livemap.html and dashboard.html all show the
-full system-information box from one script tag. The three bespoke
-modals (custom, Bootstrap 3, Bootstrap 5) are gone. Header restyled to
-the livemap look - dark bar, blue brand, WiFi glyph between OpenWX and
-TTGO. SPIFFS 2.43.
+## 2026-09-03c
+The logo now stays up until a screen that clears it is requested - it
+was wiped after 3 s, leaving ten seconds of black while WiFi came up.
+TFT spectrum: the frequency labels were drawn before the plot tiles
+and painted over by them (the skip logic existed only for the OLED),
+and getDispSize()'s last two arguments were swapped in loopSpectrum(),
+the same bug WifiMgr.cpp already had. Labels and countdown are drawn
+after the plot now.

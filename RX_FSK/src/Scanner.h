@@ -15,10 +15,15 @@
 class Scanner
 {
 private:
+	int countdown = -1;
 	void fillTiles(uint8_t *row, int value);
 
 public:	
 	void plotResult();
+	/* Seconds left on the spectrum screen, or -1 when it does not time out.
+	   plotResult() draws it, because on the TFT anything painted before the
+	   plot tiles is overwritten by them. */
+	void setCountdown(int sec) { countdown = sec; }
 	void scan(void);
 
 	/* Last completed sweep, for /api/spectrum. The scan itself takes the

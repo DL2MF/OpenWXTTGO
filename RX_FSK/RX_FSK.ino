@@ -380,10 +380,11 @@ void setup()
   disp.init();
   delay(100);
   Serial.println("Showing welcome display");
+  /* Leave the logo up. Every path that wants the screen - the config dump
+     below, enterMode() for the spectrum, the WiFi scan, the decoder - clears
+     it first, so there is nothing to clear here, and clearing meant ten-odd
+     seconds of black while WiFi came up. */
   disp.rdis->welcome();
-  delay(3000);
-  Serial.println("Clearing display");
-  sonde.clearDisplay();
 
   setupWifiList();
   Serial.printf("before disp.initFromFile... layouts is %p\n", disp.layouts);
@@ -884,10 +885,11 @@ void setCurrentDisplay(int value) {
 }
 
 void loopSpectrum() {
-  int marker = 0;
-  char buf[10];
+  /* getDispSize() returns (height, width, lineskip, colskip) - the last two
+     were swapped here, the same mistake WifiMgr.cpp had. Harmless on the OLED
+     where both are 1, wrong on the TFT where they are 18 and 13. */
   uint8_t dispw, disph, dispxs, dispys;
-  disp.rdis->getDispSize(&disph, &dispw, &dispxs, &dispys);
+  disp.rdis->getDispSize(&disph, &dispw, &dispys, &dispxs);
 
   switch (getKeyPress()) {
     case KP_SHORT: /* move selection of peak, TODO */
@@ -906,6 +908,12 @@ void loopSpectrum() {
     default: break;
   }
 
+  /* Work out the countdown before plotting, so plotResult() can draw it
+     after the tiles - on the TFT anything drawn before them is painted over. */
+  int remaining = sonde.config.spectrum > 0
+                  ? sonde.config.spectrum - (int)((millis() - specTimer) / 1000)
+                  : -1;
+  scanner.setCountdown(remaining);
   scanner.scan();
   scanner.plotResult();
 
@@ -916,19 +924,11 @@ void loopSpectrum() {
      }
   */
 
-  if (sonde.config.spectrum > 0) {
-    int remaining = sonde.config.spectrum - (millis() - specTimer) / 1000;
-    Serial.printf("config.spectrum:%d  specTimer:%ld millis:%ld remaining:%d\n", sonde.config.spectrum, specTimer, millis(), remaining);
-    if (sonde.config.marker != 0) {
-      marker = 1;
-    }
-    snprintf(buf, 10, "%d Sec.", remaining);
-    disp.rdis->drawString(0, dispys <= 1 ? (1 + marker) : (dispys + 1)*marker, buf);
-    if (remaining <= 0) {
-      setCurrentDisplay(0);
-      enterMode(ST_DECODER);
-    }
+  if (sonde.config.spectrum > 0 && remaining <= 0) {
+    setCurrentDisplay(0);
+    enterMode(ST_DECODER);
   }
+
 }
 
 void startSpectrumDisplay() {
