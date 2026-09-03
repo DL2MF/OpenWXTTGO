@@ -361,25 +361,35 @@ const char *createApiFreqRepo() {
  * Positions kept in SPIFFS across a reboot (see SondeStore.cpp).
  */
 const char *createApiLastSondes() {
-  char *ptr = message;
-  strcpy(ptr, "{\"sondes\": [");
   char j1[32], j2[32], tbuf[32];
-  int n = sondeStoreCount();
+  size_t len = snprintf(message, MESSAGE_BUFSZ, "{\"sondes\": [");
+  /* Room for one more entry plus the closing braces. A sonde with a full tail
+     needs about 650 bytes; stop cleanly rather than truncating the JSON. */
+  const size_t RESERVE = 700;
+  int n = sondeStoreCount(), written = 0;
   for (int i = 0; i < n; i++) {
     const StoredSonde *e = sondeStoreEntry(i);
     if (!e) continue;
-    ptr = message + strlen(message);
+    if (len + RESERVE >= MESSAGE_BUFSZ) break;
     isoTime(e->time, tbuf, sizeof(tbuf));
-    sprintf(ptr, "%s{\"serial\": \"%s\", \"type\": \"%s\", \"lat\": %.6f, \"lon\": %.6f,"
-                 "\"alt\": %.0f, \"freq\": %.3f, \"climb\": %.1f, \"speed\": %.1f,"
-                 "\"time\": %lu, \"frames\": %lu,"
-                 "\"last_seen\": \"%s\"}",
-            i ? ", " : "",
+    len += snprintf(message + len, MESSAGE_BUFSZ - len,
+            "%s{\"serial\": \"%s\", \"type\": \"%s\", \"lat\": %.6f, \"lon\": %.6f,"
+            "\"alt\": %.0f, \"freq\": %.3f, \"climb\": %.1f, \"speed\": %.1f,"
+            "\"time\": %lu, \"frames\": %lu,"
+            "\"last_seen\": \"%s\", \"track\": [",
+            written ? ", " : "",
             jsonstr(e->ser, j1, sizeof(j1)), jsonstr(e->type, j2, sizeof(j2)),
             e->lat, e->lon, e->alt, e->freq, e->vs, e->hs,
             (unsigned long)e->time, (unsigned long)e->frames, tbuf);
+    /* [lat, lon, alt, unixtime] per point, oldest first */
+    for (int k = 0; k < e->nTail && len < MESSAGE_BUFSZ - 64; k++)
+      len += snprintf(message + len, MESSAGE_BUFSZ - len, "%s[%.5f,%.5f,%.0f,%lu]",
+                      k ? "," : "", e->tail[k].lat, e->tail[k].lon,
+                      e->tail[k].alt, (unsigned long)e->tail[k].t);
+    len += snprintf(message + len, MESSAGE_BUFSZ - len, "]}");
+    written++;
   }
-  sprintf(message + strlen(message), "], \"count\": %d, \"max_age_h\": %d}",
-          n, SONDESTORE_MAX_AGE / 3600);
+  snprintf(message + len, MESSAGE_BUFSZ - len, "], \"count\": %d, \"max_age_h\": %d}",
+           written, SONDESTORE_MAX_AGE / 3600);
   return message;
 }

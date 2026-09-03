@@ -1010,6 +1010,7 @@ void loop() {
   Serial.print(" LNA Gain: "),
                Serial.println(gain);
 #endif
+  sondeStoreTick();
   sondeStoreFlush();
   loopWifiBackground();
   if (currentDisplay != lastDisplay && (mainState == ST_DECODER)) {

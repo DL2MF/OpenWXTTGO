@@ -526,6 +526,10 @@
       return false;
     }
     if (what === 'forget') {
+      if (storedTracks[id]) {
+        try { map.removeLayer(storedTracks[id]); } catch (x) {}
+        delete storedTracks[id];
+      }
       /* also drop it from the receiver's persistent list */
       $.post('api/lastsondes', { del: id }).always(loadStored);
       return false;
@@ -537,6 +541,7 @@
 
   var storedSondes = [];
   var storedMarkers = {};     /* serial -> Leaflet marker for its last position */
+  var storedTracks = {};      /* serial -> polyline of the tail kept in flash */
   var storedHtml = null;      /* last rendered list, to skip identical redraws */
 
   function loadStored() {
@@ -633,12 +638,43 @@
         m.setPopupContent(storedPopupHtml(s));
         m._sig = sig;
       }
+      syncStoredTrack(s, lat, lon);
     });
     Object.keys(storedMarkers).forEach(function (ser) {
       if (keep[ser]) return;
       try { map.removeLayer(storedMarkers[ser]); } catch (x) {}
       delete storedMarkers[ser];
     });
+    Object.keys(storedTracks).forEach(function (ser) {
+      if (keep[ser]) return;
+      try { map.removeLayer(storedTracks[ser]); } catch (x) {}
+      delete storedTracks[ser];
+    });
+  }
+
+  /* The receiver keeps up to ten sampled points per sonde across a reboot, so
+     the descent direction is visible again after a restart. Drawn like an
+     inactive live track: dimmed and dashed, with the last position appended
+     so the line actually reaches the marker. */
+  function syncStoredTrack(s, lat, lon) {
+    var pts = (s.track || []).filter(function (p) {
+      return p && isFinite(p[0]) && isFinite(p[1]) && !(p[0] === 0 && p[1] === 0);
+    }).map(function (p) { return [p[0], p[1]]; });
+    if (!pts.length) return;
+    var last = pts[pts.length - 1];
+    if (last[0] !== lat || last[1] !== lon) pts.push([lat, lon]);
+    if (pts.length < 2) return;
+    var sig = pts.length + ':' + s.time;
+    var t = storedTracks[s.serial];
+    if (!t) {
+      t = storedTracks[s.serial] = L.polyline(pts, {
+        color: sondeTypeColor(s.type || '-'), weight: 2,
+        opacity: 0.45, dashArray: '4 6'
+      }).addTo(map);
+      t._sig = sig;
+      return;
+    }
+    if (t._sig !== sig) { t.setLatLngs(pts); t._sig = sig; }
   }
 
   window.focusStored = function (ser) {
