@@ -19,7 +19,6 @@
 #include "../features.h"
 #include "VersionInfo.h"
 #include "MainState.h"
-#include "OTAUpdate.h"
 #include "Uplink.h"
 #include "Sonde.h"
 #include "Display.h"
@@ -66,21 +65,6 @@ int readLine(Stream &stream, char *buffer, int maxlen) {
 }
 
 
-// Replaces placeholder with LED state value
-/* Template callback for the %PLACEHOLDER% pass.
- *
- * Only upd.html is still served through it; index.html and the other pages are
- * served statically, because the pass pairs '%' characters sequentially over the
- * whole read buffer and would delete everything between two of them (CSS units,
- * a modulo in a script). Live values reach those pages through /live.json. */
-String processor(const String& var) {
-  if (var == "FULLNAMEID") {
-    char tmp[128];
-    snprintf(tmp, 128, "%s-%c%d", version_id, SPIFFS_MAJOR + 'A' - 1, SPIFFS_MINOR);
-    return String(tmp);
-  }
-  return String();
-}
 
 const String sondeTypeSelect(int activeType) {
   String sts = "";
@@ -1162,44 +1146,6 @@ const char *handleEditPost(AsyncWebServerRequest * request) {
   return "";
 }
 
-// will be removed. its now in data/upd.html (for GET; POST to update.html still handled here)
-const char *createUpdateForm(boolean run) {
-  char *ptr = message;
-  strcpy(ptr, "<html><head><link rel=\"stylesheet\" type=\"text/css\" href=\"style.css\"></head><body><form action=\"update.html\" method=\"post\">");
-  if (run) {
-    strcat(ptr, "<p>Doing update, wait until reboot</p>");
-  } else {
-    sprintf(ptr + strlen(ptr), "<p>Currently installed: %s-%c%d</p>\n", version_id, SPIFFS_MAJOR + 'A' - 1, SPIFFS_MINOR);
-    strcat(ptr, "<p>Available master:: <iframe src=\"http://rdzsonde.mooo.com/master/update-info.html\" style=\"height:40px;width:400px\"></iframe><br>"
-           "Available devel: <iframe src=\"http://rdzsonde.mooo.com/devel/update-info.html\" style=\"height:40px;width:400px\"></iframe></p>");
-    strcat(ptr, "<input type=\"submit\" name=\"master\" value=\"Master-Update\"></input><br><input type=\"submit\" name=\"devel\" value=\"Devel-Update\">");
-    strcat(ptr, "<br><p>Note: If suffix is the same, update should work fully. If the number is different, update contains changes in the file system. A full re-flash is required to get all new features, but the update should not break anything. If the letter is different, a full re-flash is mandatory, update will not work</p>");
-  }
-  strcat(ptr, "</form></body></html>");
-  Serial.printf("Update form: size=%d bytes\n", strlen(message));
-  return message;
-}
-
-const char *handleUpdatePost(AsyncWebServerRequest * request) {
-  Serial.println("Handling post request");
-  int params = request->params();
-  for (int i = 0; i < params; i++) {
-    String param = request->getParam(i)->name();
-    Serial.println(param.c_str());
-    if (param.equals("devel")) {
-      Serial.println("equals devel");
-      updatePrefix = updatePrefixD;
-    }
-    else if (param.equals("master")) {
-      Serial.println("equals master");
-      updatePrefix = updatePrefixM;
-    }
-  }
-  Serial.printf("Updating: %supdate.ino.bin\n", updatePrefix);
-  enterMode(ST_UPDATE);
-  return "";
-}
-
 const char *createKMLLive(const char *myIP) {
   char *ptr = message;
 
@@ -1458,14 +1404,6 @@ void SetupAsyncServer() {
     response->addHeader("Cache-Control", "max-age=86400");
     request->send(response);
   });
-  server.on("/update.html", HTTP_GET,  [](AsyncWebServerRequest * request) {
-    sendBody(request, "text/html", createUpdateForm(0));
-  });
-  server.on("/update.html", HTTP_POST, [](AsyncWebServerRequest * request) {
-    handleUpdatePost(request);
-    sendBody(request, "text/html", createUpdateForm(1));
-  });
-
   server.on("/control.html", HTTP_GET,  [](AsyncWebServerRequest * request) {
     sendBody(request, "text/html", createControlForm());
   });
@@ -1556,10 +1494,6 @@ void SetupAsyncServer() {
 
   server.on("/dynamic.kml", HTTP_GET, [](AsyncWebServerRequest * request) {
     sendBody(request, "application/vnd.google-earth.kml+xml", createKMLDynamic());
-  });
-
-  server.on("/upd.html", HTTP_GET, [](AsyncWebServerRequest * request) {
-    request->send(SPIFFS, "/upd.html", String(), false, processor);
   });
 
   server.onNotFound([](AsyncWebServerRequest * request) {

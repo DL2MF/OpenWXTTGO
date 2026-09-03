@@ -1,9 +1,9 @@
 # Changelog
 
-## 2026-09-02u
-BLE on/off toggle in the WebUI header of index.html and livemap.html,
-backed by /api/ble (runtime only). New mysondy.blelive=1 keeps WiFi as
-the normal state and runs BLE only while a sonde is decoded, handing
-back after mysondy.bleidle seconds idle. The Bluetooth controller DRAM
-is never released in that mode, so the network runs ~37 kB poorer.
-SPIFFS 2.41 - re-upload the data image.
+## 2026-09-02v
+Link icons were drawn once and then wiped: the partial display updates
+repaint that corner far more often than updateDisplay() runs, and the
+change cache stopped them coming back. Repainted every full update
+now, and through drawBitmap() so the TFT write takes the SPI mutex.
+OTA removed: OTAUpdate.*, ST_UPDATE, /update.html, /upd.html and the
+now-unused template processor(). SPIFFS 2.42.

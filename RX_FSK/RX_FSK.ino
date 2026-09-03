@@ -28,7 +28,6 @@
 #include "src/InputKeys.h"
 #include "src/MainState.h"
 #include "src/WifiState.h"
-#include "src/OTAUpdate.h"
 #include "src/Uplink.h"
 #include "src/FEATURE_API.h"
 #include "src/FEATURE_SONDEHUB.h"
@@ -58,7 +57,7 @@ uint8_t pmu_irq = 0;
 
 #define LOCALUDPPORT 9002
 
-// shared by OTAUpdate.cpp and geteph.cpp
+// used by geteph.cpp
 WiFiClient client;
 
 /* One entry per enum SondeType (Sonde.h):
@@ -1000,7 +999,6 @@ void loop() {
       break;
     case ST_SPECTRUM: loopSpectrum(); break;
     case ST_WIFISCAN: loopWifiScan(); break;
-    case ST_UPDATE: execOTA(); break;
     case ST_TOUCHCALIB: loopTouchCalib(); break;
   }
 #if 0

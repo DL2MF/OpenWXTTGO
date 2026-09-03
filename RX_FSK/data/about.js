@@ -138,9 +138,6 @@
 
     b.innerHTML = html;
     document.getElementById('aboutTitle').innerHTML = '<i class="fa fa-info-circle"></i> ' + t.title;
-    var u = document.getElementById('aboutUpdate');
-    u.innerHTML = '<i class="fa fa-download"></i> ' + t.update;
-    u.title = t.updHint;
     document.getElementById('aboutClose').textContent = t.close;
     document.getElementById('ablang-en').className = 'ab-lang' + (LANG === 'en' ? ' active' : '');
     document.getElementById('ablang-de').className = 'ab-lang' + (LANG === 'de' ? ' active' : '');

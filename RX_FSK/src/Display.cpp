@@ -395,13 +395,16 @@ void U8x8Display::drawLinkIcons(bool wifi, bool ble) {
 void ILI9225Display::drawLinkIcons(bool wifi, bool ble) {
 	if(!tft) return;
 	/* Same glyphs at 2x, so both displays show the same shapes. 16x16 of
-	   RGB565 is 512 bytes on the stack - small enough to build in place. */
+	   RGB565 is 512 bytes on the stack - small enough to build in place.
+	   Goes through drawBitmap() rather than tft-> directly, so it takes the
+	   SPI mutex like every other write to this display. */
 	uint16_t bm[16*16];
-	int x = tft->width() - 2 - 16, y = 1;
+	int y = 1;
 	for(int pass = 0; pass < 2; pass++) {
 		const uint8_t *g = pass ? (ble ? icon_ble : icon_none)
 		                        : (wifi ? icon_wifi : icon_none);
 		uint16_t col = pass ? COL_BLE : COL_WIFI;
+		int x = tft->width() - 2 - 16 - (pass ? 0 : 18);   /* wifi left, ble right */
 		for(int cx = 0; cx < 8; cx++) for(int cy = 0; cy < 8; cy++) {
 			uint16_t v = ((g[cx] >> cy) & 1) ? col : 0x0000;
 			bm[(cy*2)*16 + cx*2]       = v;
@@ -409,8 +412,7 @@ void ILI9225Display::drawLinkIcons(bool wifi, bool ble) {
 			bm[(cy*2+1)*16 + cx*2]     = v;
 			bm[(cy*2+1)*16 + cx*2 + 1] = v;
 		}
-		tft->draw16bitRGBBitmap(x, y, bm, 16, 16);
-		x -= 18;   /* the WiFi icon sits to the left of the BLE one */
+		drawBitmap(x, y, bm, 16, 16);
 	}
 }
 
@@ -1964,17 +1966,22 @@ void Display::updateDisplayIP() {
         }
 }
 
-/* Overlay, so it survives whatever the layout drew. Only repainted when the
-   state actually changes - the OLED tile write is cheap but the TFT blit is
-   not, and updateDisplay() runs on every decoder cycle. */
+/* Overlay, drawn last so it sits on top of whatever the layout put there.
+   Repainted on every full update rather than only on change: the partial
+   updates (updateDisplayPos, updateDisplayRSSI, updateStat) redraw layout
+   elements far more often than updateDisplay() runs, and they paint straight
+   over this corner. Caching the state meant the icons appeared once and were
+   then wiped for good. Two 16x16 blits per decoder cycle is not worth
+   optimising against that. */
 void Display::drawLinkIcons() {
-	static int8_t last = -1;
+	static bool announced = false;
 	bool wifi = connected || sonde.isAP;
 	bool ble  = mysondyBleActive();
-	int8_t now = (wifi ? 1 : 0) | (ble ? 2 : 0);
-	if(now == last) return;
-	last = now;
-	rdis->drawLinkIcons(wifi, ble);
+	if(!announced) {
+		announced = true;
+		Serial.printf("Link icons: wifi=%d ble=%d\n", wifi ? 1 : 0, ble ? 1 : 0);
+	}
+	if(rdis) rdis->drawLinkIcons(wifi, ble);
 }
 
 void Display::updateDisplay() {
