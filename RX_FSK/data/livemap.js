@@ -739,8 +739,6 @@
     $('#rx-ip').text((rx.ip || '-') + (rx.ap ? ' (AP)' : ''));
     $('#rx-wifirssi').text(rx.wifirssi != null ? rx.wifirssi + ' dBm' : '-');
     $('#rx-eph').text(rx.eph || '-');
-    $('#about-fw-en,#about-fw-de').text((rx.name || '-') + ' ' + (rx.version || '') + ' / ' + (rx.fs || ''));
-    $('#about-ip-en,#about-ip-de').text((rx.call || '') + ' ' + (rx.ip || '-'));
     if (rx.version) { $('#nav-version').text((rx.call || 'DL2MF') + ' – ' + rx.version); }
 
     var cur = j.sonde || {};
@@ -1020,7 +1018,9 @@
     $('#scanMsg').text('');
   });
   $('#nav-settings').on('click', function () { loadSettingsForm(); $('#settingsModal').modal('show'); });
-  $('#nav-about').on('click', function () { $('#aboutModal').modal('show'); });
+  /* The About box is about.js's now - the same one index.html and the
+     dashboard show, so there is one dialog to maintain instead of three. */
+  $('#nav-about').on('click', function () { return showAbout(); });
   $('.lang-btn').on('click', function () {
     var lang = $(this).data('lang');
     $('.lang-btn').removeClass('active');

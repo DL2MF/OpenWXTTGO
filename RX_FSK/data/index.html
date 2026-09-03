@@ -88,22 +88,6 @@ load();setInterval(load,5000);})();
 </div>
 
 <!-- About: an overlay modal, filled from live.json by about.js -->
-<div id="aboutModal" class="ab-back">
- <div class="ab-dialog">
-  <div class="ab-head">
-   <h5 id="aboutTitle"><i class="fa fa-info-circle"></i> About OpenWXTTGO</h5>
-   <span class="ab-langs">
-    <a href="#" id="ablang-en" class="ab-lang active" onclick="return aboutLang('en')">EN</a
-    ><a href="#" id="ablang-de" class="ab-lang" onclick="return aboutLang('de')">DE</a>
-   </span>
-   <a href="#" class="ab-x" onclick="return hideAbout()" aria-label="Close">&times;</a>
-  </div>
-  <div class="ab-body" id="aboutBody"></div>
-  <div class="ab-foot">
-   <a href="#" class="ab-btn" id="aboutClose" onclick="return hideAbout()">Close</a>
-  </div>
- </div>
-</div>
 
 <script>
 function selTab(evt, id) {

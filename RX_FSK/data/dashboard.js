@@ -104,8 +104,6 @@
         (g.sat ? ' (GPS, ' + g.sat + ' sats)' : ' (fixed)') : '-');
     txt('configEph', rx.eph);
     txt('configChannels', (j.sondes || []).length + ' of ' + (rx.nsonde != null ? rx.nsonde : '?'));
-    txt('aboutFw', (rx.name || '') + ' ' + (rx.version || '') + ' / ' + (rx.fs || ''));
-    txt('aboutCall', rx.call);
   }
 
   function renderSondes(j) {
@@ -154,8 +152,10 @@
       });
   }
 
+  /* The About box is about.js's now - the same one index.html and the live
+     map show, so there is one dialog to maintain instead of three. */
   document.getElementById('aboutBtn').addEventListener('click', function () {
-    new bootstrap.Modal(document.getElementById('aboutModal')).show();
+    showAbout();
   });
 
   refresh();

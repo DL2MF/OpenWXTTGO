@@ -382,64 +382,13 @@ load();setInterval(load,5000);})();
   </div>
 </div>
 
-<div class="modal fade" id="aboutModal" tabindex="-1" role="dialog">
-  <div class="modal-dialog" role="document" style="max-width:640px;">
-    <div class="modal-content">
-      <div class="modal-header" style="display:flex;align-items:center;justify-content:space-between;background:#222222;border-bottom:1px solid #333;border-radius:5px 5px 0 0;padding:12px 16px;">
-        <h4 class="modal-title" style="display:flex;align-items:center;font-weight:700;font-size:20px;margin:0;">
-          <i class="fa fa-info-circle" style="color:#4DA6FF;margin-right:8px;font-size:18px;"></i>
-          <span class="openwx-open">Open</span><span class="openwx-wx">WX</span>
-          <i class="fa fa-microchip" style="color:#4DA6FF;margin-left:8px;margin-right:4px;"></i><span style="color:#4DA6FF;">TTGO</span>
-        </h4>
-        <div style="display:flex;align-items:center;">
-          <div class="btn-group" role="group" style="margin-right:10px;">
-            <button type="button" class="btn btn-sm btn-default lang-btn active" data-lang="en">EN</button>
-            <button type="button" class="btn btn-sm btn-default lang-btn" data-lang="de">DE</button>
-          </div>
-          <button type="button" class="close" data-dismiss="modal" style="color:#F0F0F0;opacity:0.8;text-shadow:none;float:none;">&times;</button>
-        </div>
-      </div>
-      <div class="modal-body">
-        <div class="lang-content" data-lang="en">
-          <p>Live map of the radiosondes decoded by this receiver.</p>
-          <table class="table table-bordered">
-            <tr><td><strong>Firmware</strong></td><td id="about-fw-en">-</td></tr>
-            <tr><td><strong>Receiver</strong></td><td id="about-ip-en">-</td></tr>
-          </table>
-          <ul style="list-style:none;padding-left:0;">
-            <li><i class="fa fa-map-marker" style="color:#4DA6FF;"></i> Live tracking of every channel in the scan list</li>
-            <li><i class="fa fa-microchip" style="color:#4DA6FF;"></i> Data straight from the TTGO, no server required</li>
-            <li><i class="fa fa-wifi" style="color:#4DA6FF;"></i> Optional MQTT WebSocket feed for remote receivers</li>
-            <li><i class="fa fa-signal" style="color:#4DA6FF;"></i> RS41, RS92, DFM, M10, M20 and MP3-H1</li>
-          </ul>
-          <p><i class="fa fa-envelope"></i> E-Mail: <a href="mailto:dl2mf@darc.de">dl2mf@darc.de</a><br><i class="fa fa-globe"></i> Website: <a href="https://openwx.de" target="_blank">openwx.de</a></p>
-          <p class="text-muted" style="font-size:12px;"><i class="fa fa-heart" style="color:#d9534f;"></i> Made with love for the amateur radio community</p>
-        </div>
-        <div class="lang-content" data-lang="de" style="display:none;">
-          <p>Livekarte der von diesem Empf&auml;nger dekodierten Radiosonden.</p>
-          <table class="table table-bordered">
-            <tr><td><strong>Firmware</strong></td><td id="about-fw-de">-</td></tr>
-            <tr><td><strong>Empf&auml;nger</strong></td><td id="about-ip-de">-</td></tr>
-          </table>
-          <ul style="list-style:none;padding-left:0;">
-            <li><i class="fa fa-map-marker" style="color:#4DA6FF;"></i> Live-Verfolgung aller Kan&auml;le der Scanliste</li>
-            <li><i class="fa fa-microchip" style="color:#4DA6FF;"></i> Daten direkt vom TTGO, ohne Server</li>
-            <li><i class="fa fa-wifi" style="color:#4DA6FF;"></i> Optionaler MQTT-WebSocket-Feed f&uuml;r entfernte Empf&auml;nger</li>
-            <li><i class="fa fa-signal" style="color:#4DA6FF;"></i> RS41, RS92, DFM, M10, M20 und MP3-H1</li>
-          </ul>
-          <p><i class="fa fa-envelope"></i> E-Mail: <a href="mailto:dl2mf@darc.de">dl2mf@darc.de</a><br><i class="fa fa-globe"></i> Webseite: <a href="https://openwx.de" target="_blank">openwx.de</a></p>
-          <p class="text-muted" style="font-size:12px;"><i class="fa fa-heart" style="color:#d9534f;"></i> Mit Liebe f&uuml;r die Funkamateur-Gemeinschaft gemacht</p>
-        </div>
-      </div>
-      <div class="modal-footer"><button type="button" class="btn btn-primary" data-dismiss="modal">Close</button></div>
-    </div>
-  </div>
-</div>
+<!-- About: injected by about.js, shared with index.html and the dashboard -->
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/js/bootstrap.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet-easybutton@2/src/easy-button.js"></script>
-<script src="livemap.js?v=20260901b"></script>
+<script src="about.js"></script>
+<script src="livemap.js?v=20260903a"></script>
 </body>
 </html>

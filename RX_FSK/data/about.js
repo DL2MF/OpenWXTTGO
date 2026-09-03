@@ -84,6 +84,50 @@
     }
   };
 
+
+  /* The dialog carries its own stylesheet and markup, so index.html,
+     livemap.html and dashboard.html all get the identical About box from one
+     <script> tag - they used to have three different ones built on three
+     different CSS frameworks. */
+  var CSS = '.ab-back {\ndisplay: none;\nposition: fixed;\ninset: 0;\nz-index: 2000;\nbackground: rgba(26, 32, 44, 0.55);\nalign-items: flex-start;\njustify-content: center;\npadding: 4vh 12px;\noverflow-y: auto;\ntext-align: left;\n}\n.ab-dialog {\nbackground: #fff;\nwidth: 100%;\nmax-width: 820px;\nborder-radius: 15px;\nbox-shadow: 0 18px 50px rgba(0,0,0,0.35);\nfont-family: \'Segoe UI\', Tahoma, Geneva, Verdana, sans-serif;\ncolor: #2d3748;\noverflow: hidden;\n}\n.ab-head {\ndisplay: flex;\nalign-items: center;\ngap: 12px;\npadding: 16px 22px;\nborder-bottom: 1px solid #e2e8f0;\n}\n.ab-head h5 { flex: 1; margin: 0; font-size: 19px; font-weight: 700; }\n.ab-head h5 .fa { color: #667eea; margin-right: 6px; }\n.ab-langs { display: inline-flex; border: 1px solid #cbd5e0; border-radius: 6px; overflow: hidden; }\n.ab-lang {\npadding: 3px 11px;\nfont-size: 12px;\nfont-weight: 600;\ncolor: #4a5568;\ntext-decoration: none;\nbackground: #fff;\n}\n.ab-lang.active { background: #667eea; color: #fff; }\n.ab-x { font-size: 26px; line-height: 1; color: #a0aec0; text-decoration: none; padding: 0 2px; }\n.ab-x:hover { color: #2d3748; }\n.ab-body { padding: 18px 22px 6px; max-height: 68vh; overflow-y: auto; font-size: 14px; }\n.ab-body h6 {\nmargin: 20px 0 8px;\nfont-size: 15px;\nfont-weight: 600;\ncolor: #4a5568;\n}\n.ab-body h6:first-child { margin-top: 0; }\n.ab-body p, .ab-body li { margin: 0 0 6px; font-size: 14px; line-height: 1.55; }\n.ab-body a { color: #667eea; }\n.ab-table { width: 100%; border-collapse: collapse; margin-bottom: 4px; }\n.ab-table th, .ab-table td {\nborder: 1px solid #e2e8f0;\npadding: 7px 12px;\ntext-align: left;\nfont-size: 13px;\nbackground: #fff;\n}\n.ab-table th { width: 190px; font-weight: 600; background: #f7fafc; }\n.ab-feat { margin: 0; padding-left: 20px; line-height: 1.9; }\n.ab-feat .fa { color: #667eea; width: 18px; }\n.ab-love {\nmargin: 18px 0 4px;\npadding: 10px;\nborder-radius: 8px;\nbackground: #fff5f5;\ncolor: #4a5568;\ntext-align: center;\nfont-size: 13px;\n}\n.ab-love .fa { color: #e53e3e; }\n.ab-foot {\ndisplay: flex;\njustify-content: flex-end;\ngap: 12px;\npadding: 14px 22px 18px;\nborder-top: 1px solid #e2e8f0;\n}\n.ab-btn {\npadding: 7px 18px;\nborder-radius: 6px;\nbackground: #6c757d;\ncolor: #fff;\nfont-size: 14px;\ntext-decoration: none;\n}\n.ab-btn:hover { background: #5a6268; color: #fff; }\n.ab-btn-upd { background: #667eea; }\n.ab-btn-upd:hover { background: #5a6fd6; }\n@media (max-width: 600px) {\n.ab-table th { width: 120px; }\n.ab-body { padding: 14px 14px 4px; }\n.ab-head{background:#222;border-bottom:none;}\n.ab-head h5{color:#4DA6FF;}\n.ab-head h5 .fa{color:#4DA6FF;}\n.ab-open{color:#4DA6FF;}\n.ab-wx{color:#ffffff;}\n.ab-langs{border-color:#4a5568;}\n.ab-lang{background:#2d3748;color:#cbd5e0;}\n.ab-lang.active{background:#4DA6FF;color:#fff;}\n.ab-x{color:#cbd5e0;}\n.ab-x:hover{color:#ffffff;}';
+
+  function boot() {
+    if (document.getElementById('aboutModal')) return;
+    if (!document.querySelector('link[href*="font-awesome"]')) {
+      var fa = document.createElement('link');
+      fa.rel = 'stylesheet';
+      fa.href = 'https://maxcdn.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css';
+      document.head.appendChild(fa);
+    }
+    var st = document.createElement('style');
+    st.textContent = CSS;
+    document.head.appendChild(st);
+
+    var d = document.createElement('div');
+    d.id = 'aboutModal';
+    d.className = 'ab-back';
+    d.innerHTML =
+      '<div class="ab-dialog">' +
+        '<div class="ab-head">' +
+          '<h5 id="aboutTitle"></h5>' +
+          '<span class="ab-langs">' +
+            '<a href="#" id="ablang-en" class="ab-lang active">EN</a>' +
+            '<a href="#" id="ablang-de" class="ab-lang">DE</a>' +
+          '</span>' +
+          '<a href="#" class="ab-x" id="aboutX" aria-label="Close">&times;</a>' +
+        '</div>' +
+        '<div class="ab-body" id="aboutBody"></div>' +
+        '<div class="ab-foot"><a href="#" class="ab-btn" id="aboutClose">Close</a></div>' +
+      '</div>';
+    document.body.appendChild(d);
+
+    document.getElementById('ablang-en').onclick = function () { return aboutLang('en'); };
+    document.getElementById('ablang-de').onclick = function () { return aboutLang('de'); };
+    document.getElementById('aboutX').onclick = hideAbout;
+    document.getElementById('aboutClose').onclick = hideAbout;
+    d.onclick = function (e) { if (e.target === d) hideAbout(); };
+  }
+
   function esc(v) {
     return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
            .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -137,7 +181,12 @@
       '<div class="ab-love"><i class="fa fa-heart"></i> ' + t.love + '</div>';
 
     b.innerHTML = html;
-    document.getElementById('aboutTitle').innerHTML = '<i class="fa fa-info-circle"></i> ' + t.title;
+    /* Header in the livemap style: dark bar, blue brand, the WiFi glyph
+       between OpenWX and TTGO. */
+    document.getElementById('aboutTitle').innerHTML =
+      '<i class="fa fa-info-circle"></i> <span class="ab-open">Open</span>' +
+      '<span class="ab-wx">WX</span> <i class="fa fa-wifi ab-open"></i> ' +
+      '<span class="ab-open">TTGO</span>';
     document.getElementById('aboutClose').textContent = t.close;
     document.getElementById('ablang-en').className = 'ab-lang' + (LANG === 'en' ? ' active' : '');
     document.getElementById('ablang-de').className = 'ab-lang' + (LANG === 'de' ? ' active' : '');
@@ -175,5 +224,6 @@
     if (e.key === 'Escape') hideAbout();
   });
 
+  boot();
   load();
 })();

@@ -154,7 +154,7 @@ mysondy.blefull=0
 # the Bluetooth controller DRAM is never released and the network runs about
 # 37 kB poorer - free heap near 23 kB rather than 60 kB.
 mysondy.blelive=0
-mysondy.bleidle=60
+mysondy.bleidle=180
 
 # Hardware pins. Without these the firmware falls back to the generic ESP32
 # defaults (mosi=23, sck=18, ss=5), the SX1278 never answers, and every

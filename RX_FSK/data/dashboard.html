@@ -180,30 +180,10 @@ body {
   <div class="update-time">Last updated: <span id="lastUpdate">-</span></div>
 </div>
 
-<div class="modal fade" id="aboutModal" tabindex="-1">
-  <div class="modal-dialog">
-    <div class="modal-content" style="border-radius:15px;">
-      <div class="modal-header" style="border-bottom:1px solid #edf2f7;">
-        <h5 class="modal-title" style="font-weight:700;color:#2d3748;">
-          <span class="openwx-open">Open</span><span class="openwx-wx">WX</span>
-          <span class="openwx-sdr"><i class="bi bi-broadcast"></i></span>
-          <span class="openwx-open">TTGO</span>
-        </h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body">
-        <p class="text-muted">Local dashboard of this receiver. All values come from the TTGO itself
-           (<code>/live.json</code>), no server is involved.</p>
-        <div class="config-item mb-2"><div class="config-label">Firmware</div><div class="config-value" id="aboutFw">-</div></div>
-        <div class="config-item mb-2"><div class="config-label">Station</div><div class="config-value" id="aboutCall">-</div></div>
-        <p class="mt-3 mb-0"><i class="bi bi-envelope"></i> <a href="mailto:dl2mf@darc.de">dl2mf@darc.de</a><br>
-           <i class="bi bi-globe"></i> <a href="https://openwx.de" target="_blank">openwx.de</a></p>
-      </div>
-    </div>
-  </div>
-</div>
+<!-- About: injected by about.js, shared with index.html and the dashboard -->
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="about.js"></script>
 <script src="dashboard.js"></script>
 </body>
 </html>
