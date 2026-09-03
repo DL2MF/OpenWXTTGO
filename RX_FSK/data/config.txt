@@ -55,10 +55,10 @@ norx_timeout=30
 #-------------------------------#
 startfreq=401
 channelbw=10
-spectrum=10
+spectrum=5
 noisefloor=-125
-timer=1
-marker=1
+timer=0
+marker=0
 #-------------------------------#
 # Sonde specific settings: bandwidth
 # valid values: 3100, 3900, 5200, 6300, 7800, 10400, 12500,
@@ -95,11 +95,13 @@ mqtt.prefix=OPENWXTTGO/NOCALL-12
 # Sondehub v2 settings
 #-------------------------------#
 # Sondehub v2 DB settings
-sondehub.active=0
+sondehub.software=rdzTTGOsonde
+sondehub.version=20260816
+sondehub.active=1
 sondehub.chase=0
 sondehub.host=api.v2.sondehub.org
-sondehub.callsign=N0CALL
-sondehub.antenna=
+sondehub.callsign=NOCALL-12
+sondehub.antenna=Kathrein K751121
 sondehub.email=
 #-------------------------------#
 # Sondehub freq import settings
@@ -135,7 +137,7 @@ mysondy.blegen=0
 # using, so the two cannot run together on this board; the delay leaves a
 # window to open the WebUI and set mysondy.ble=0 again. A reboot always brings
 # the network back. Only used when mysondy.ble=1.
-mysondy.bledelay=60
+mysondy.bledelay=10
 mysondy.call=OWXTTGO
 # mysondy.ver is the VER field of every protocol line. The apps read it as the
 # firmware version they are talking to and may change behaviour on it, so it is

@@ -486,6 +486,30 @@ const char *createStatusForm() {
   return message;
 }
 
+/* -1 = not built in or switched off, 0 = configured but not up, 1 = up.
+   The live map turns these into the MQTT and SondeHub rows of System Health. */
+#if FEATURE_MQTT
+#include "mqtt.h"
+extern MQTT mqttclient;        /* RX_FSK.ino */
+extern boolean mqttEnabled;    /* RX_FSK.ino */
+#endif
+
+static int mqttHealth() {
+#if FEATURE_MQTT
+  if (!sonde.config.mqtt.active || !mqttEnabled) return -1;
+  return mqttclient.mqttClient.connected() ? 1 : 0;
+#else
+  return -1;
+#endif
+}
+static int sondehubHealth() {
+#if FEATURE_SONDEHUB
+  return sonde.config.sondehub.active ? 1 : -1;
+#else
+  return -1;
+#endif
+}
+
 const char *createLiveJson() {
   char *ptr = message;
   strcpy(ptr, "{");
@@ -539,7 +563,7 @@ const char *createLiveJson() {
 #elif FEATURE_SONDEHUB
     antenna = sonde.config.sondehub.antenna;
 #endif
-    sprintf(ptr + strlen(ptr), ", \"rx\": {\"name\": \"%s\", \"version\": \"%s\", \"fs\": \"%c%d\", \"call\": \"%s\", \"board\": \"%s\", \"antenna\": \"%s\", \"radio\": \"SX1276/78 FSK\", \"uptime\": %lu, \"heap\": %u, \"ip\": \"%s\", \"ap\": %d, \"wifirssi\": %d, \"nsonde\": %d, \"current\": %d, \"frames\": %lu, \"eph\": \"%s\", \"host\": \"%s\", \"map\": \"%s\", \"batt\": %.2f, \"nmea\": \"%s\", \"sw\": \"%s %d.%d\"}",
+    sprintf(ptr + strlen(ptr), ", \"rx\": {\"name\": \"%s\", \"version\": \"%s\", \"fs\": \"%c%d\", \"call\": \"%s\", \"board\": \"%s\", \"antenna\": \"%s\", \"radio\": \"SX1276/78 FSK\", \"uptime\": %lu, \"heap\": %u, \"ip\": \"%s\", \"ap\": %d, \"wifirssi\": %d, \"nsonde\": %d, \"current\": %d, \"frames\": %lu, \"eph\": \"%s\", \"host\": \"%s\", \"map\": \"%s\", \"batt\": %.2f, \"nmea\": \"%s\", \"sw\": \"%s %d.%d\", \"mqtt\": %d, \"shub\": %d}",
             version_name, version_id, SPIFFS_MAJOR + 'A' - 1, SPIFFS_MINOR,
             jsonstr(call, jbuf, sizeof(jbuf)),
             jsonstr(board, jbuf2, sizeof(jbuf2)),
@@ -549,7 +573,8 @@ const char *createLiveJson() {
             sonde.config.maxsonde, sonde.currentSonde, totalFrames, ephtxt[ephstate],
             jsonstr(sonde.config.mdnsname, jbuf4, sizeof(jbuf4)), map_name,
             batt, jsonstr(lastnmea, jbuf5, sizeof(jbuf5)),
-            version_name, SPIFFS_MAJOR, SPIFFS_MINOR);
+            version_name, SPIFFS_MAJOR, SPIFFS_MINOR,
+            mqttHealth(), sondehubHealth());
   }
 
   /* Full scan list, so the map can show every channel and not just the tuned one */

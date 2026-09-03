@@ -32,7 +32,13 @@ static const char *shSoftwareName() {
   return sonde.config.sondehub.software[0] ? sonde.config.sondehub.software : version_name;
 }
 static const char *shSoftwareVersion() {
-  return sonde.config.sondehub.swversion[0] ? sonde.config.sondehub.swversion : version_id;
+  if (sonde.config.sondehub.swversion[0]) return sonde.config.sondehub.swversion;
+  /* The same string the map popup and the About box show - "2.43" - not the
+     build date. version_id is a build identifier, which is not what a
+     "software_version" field is for. */
+  static char v[12];
+  snprintf(v, sizeof(v), "%d.%d", SPIFFS_MAJOR, SPIFFS_MINOR);
+  return v;
 }
 
 #if FEATURE_SONDEHUB

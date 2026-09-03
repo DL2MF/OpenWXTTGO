@@ -198,6 +198,7 @@
   var sondes = {};        /* id -> {marker, track, points, data, lastSeen, source} */
   var gwRegistry = {};    /* name -> {name, lastMs, frames, sondes:{}, source} */
   var rxHistory = {};     /* id -> last reception details, for the gateway popup */
+  var keptTracks = {};    /* id -> polyline of a sonde that has gone inactive */
   var gatewayMarkers = {};
   var lastRx = null;      /* [lat, lon] of the receiver */
   var lastRxAlt = null;
@@ -258,6 +259,12 @@
 
     var e = sondes[id];
     if (!e) {
+      /* Coming back after going quiet: drop the dimmed history track, the live
+         one below replaces it rather than doubling up. */
+      if (keptTracks[id]) {
+        try { map.removeLayer(keptTracks[id]); } catch (x) {}
+        delete keptTracks[id];
+      }
       e = sondes[id] = {
         data: d, source: source, lastSeen: Date.now(), points: [], firstSeen: Date.now(),
         track: L.polyline([], { color: trackColor(source), weight: 3, opacity: 0.9 }).addTo(map),
@@ -407,7 +414,18 @@
       var e = sondes[id];
       var ageSec = Math.floor((now - e.lastSeen) / 1000);
       if (ageSec * 1000 > SONDE_RETENTION_MS) {
-        map.removeLayer(e.marker); map.removeLayer(e.track); delete sondes[id]; return;
+        /* Keep the track. A sonde going quiet is exactly when its path is worth
+           looking at - the descent and the landing run - and an orphaned
+           polyline costs nothing. It is dimmed and dashed so it reads as
+           history, and goes away on the next page load like everything else.
+           "Remove" in the tile menu still takes it off deliberately. */
+        map.removeLayer(e.marker);
+        if (e.track && !keptTracks[id]) {
+          try { e.track.setStyle({ opacity: 0.45, dashArray: '4 6' }); } catch (x) {}
+          keptTracks[id] = e.track;
+        }
+        delete sondes[id];
+        return;
       }
       list.push({ id: id, d: e.data, age: ageSec, source: e.source });
     });
@@ -498,6 +516,10 @@
       if (e) {
         try { map.removeLayer(e.marker); map.removeLayer(e.track); } catch (x) {}
         delete sondes[id];
+      }
+      if (keptTracks[id]) {
+        try { map.removeLayer(keptTracks[id]); } catch (x) {}
+        delete keptTracks[id];
       }
       delete rxHistory[id];
       refreshSidebar();
@@ -634,6 +656,16 @@
   loadStored();
   setInterval(loadStored, 60000);
 
+
+  /* One System Health row driven by a -1/0/1 state from live.json. */
+  function healthRow(key, state, upText, downText) {
+    if (state == null || state < 0) { $('#health-' + key + '-row').hide(); return; }
+    $('#health-' + key + '-row').show();
+    $('#health-' + key).text(state ? upText : downText);
+    $('#dot-' + key).attr('class',
+      'status-indicator ' + (state ? 'status-healthy' : 'status-error'));
+  }
+
   function activeSondeIds() {
     var now = Date.now();
     return Object.keys(sondes).filter(function (id) { return now - sondes[id].lastSeen < SONDE_ACTIVE_MS; });
@@ -664,6 +696,12 @@
     $('#health-gateways').text(activeGw);
     $('#dot-gateways').attr('class', 'status-indicator ' + (activeGw > 0 ? 'status-healthy' : 'status-error'));
     $('#health-sondes').text(activeSondeIds().length);
+
+    /* MQTT and SondeHub: the row only appears when the feature is built in and
+       switched on. rx.mqtt / rx.shub are -1 (off), 0 (configured, not up),
+       1 (up). */
+    healthRow('mqtt', lastRxInfo.mqtt, 'connected', 'not connected');
+    healthRow('shub', lastRxInfo.shub, 'active', 'idle');
 
     if (!lastFrameMs) {
       $('#health-lastframe').text('Never');
