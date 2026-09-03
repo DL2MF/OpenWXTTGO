@@ -118,8 +118,8 @@ static void publish(const char *buf, int n) {
   if (nusTx) nusTx->setValue((uint8_t *)buf, n);
 }
 
-static void sendLine(const char *buf, int n) {
-  if (n <= 0) return;
+/* Push one buffer out as consecutive notifications of at most MTU-3 bytes. */
+static void notifyRaw(const char *buf, int n) {
   size_t chunk = (connMtu > 23) ? (size_t)connMtu - 3 : 20;
   for (int off = 0; off < n; off += chunk) {
     size_t len = (size_t)(n - off) < chunk ? (size_t)(n - off) : chunk;
@@ -128,11 +128,34 @@ static void sendLine(const char *buf, int n) {
     if (subNus && nusTx) { nusTx->setValue((uint8_t *)buf + off, len); nusTx->notify(); }
     if ((size_t)(off + (int)chunk) < (size_t)n) delay(8);   /* let the stack drain */
   }
-  publish(buf, n);   /* leave the whole line readable, not the last chunk */
+}
+
+static void sendLine(const char *buf, int n) {
+  if (n <= 0) return;
+
+  /* The line terminator goes in its OWN notification, and the payload must not
+     carry it. Trova la Sonda splits each notification on "/" and rejects the
+     message unless the last field is exactly "o":
+
+         val campi = msg.split("/")
+         if (campi[campi.size-1] != "o") { ...manca terminatore messaggio; return }
+
+     With "\r\n" appended to the same packet that field is "o\r\n" and every
+     message we send is dropped - which is why the app could set a frequency
+     (that direction is ours to parse) but showed no channel, no sonde detail
+     and a settings screen that never finished. The real receiver sends the
+     CRLF separately; the app has an explicit `if (v != "\r\n")` guard for it,
+     and MySondy GO still sees the CRLF arrive. */
+  int body = n;
+  while (body > 0 && (buf[body - 1] == '\n' || buf[body - 1] == '\r')) body--;
+  if (body <= 0) return;
+
+  notifyRaw(buf, body);
+  publish(buf, body);           /* a reader gets the line, terminator excluded */
+  if (body < n) { delay(8); notifyRaw(buf + body, n - body); }
+
   txCount++;
-  if (txCount <= 3)
-    BLELOG("sent %d bytes in %d chunk(s) of %u: %.*s", n,
-           (n + (int)chunk - 1) / (int)chunk, (unsigned)chunk, n, buf);
+  if (txCount <= 3) BLELOG("sent %d bytes + terminator: %.*s\n", body, body, buf);
 }
 
 static int buildStatus() {

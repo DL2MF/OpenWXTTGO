@@ -1,10 +1,9 @@
 # Changelog
 
-## 2026-09-03c
-The logo now stays up until a screen that clears it is requested - it
-was wiped after 3 s, leaving ten seconds of black while WiFi came up.
-TFT spectrum: the frequency labels were drawn before the plot tiles
-and painted over by them (the skip logic existed only for the OLED),
-and getDispSize()'s last two arguments were swapped in loopSpectrum(),
-the same bug WifiMgr.cpp already had. Labels and countdown are drawn
-after the plot now.
+## 2026-09-03d
+Trova la Sonda's source (github.com/buttim/TrovaLaSonda) shows why it
+rejected everything we sent: it splits each BLE notification on "/"
+and drops the message unless the last field is exactly "o". Our
+trailing CRLF made it "o\r\n". The terminator now goes in its own
+notification, as the real receiver sends it. Its parser also wants 23
+tokens for "3", i.e. the 21-field BLE variant - keep mysondy.blefull=0.
