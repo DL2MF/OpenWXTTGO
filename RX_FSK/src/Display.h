@@ -73,6 +73,9 @@ public:
 	virtual void welcome() = 0;
 	virtual void drawIP(uint16_t x, uint16_t y, int16_t width=WIDTH_AUTO, uint16_t fg=0xffff, uint16_t bg=0 ) = 0;
 	virtual void drawQS(uint16_t x, uint16_t y, uint8_t len, uint8_t size, uint8_t *stat, uint16_t fg=0xffff, uint16_t bg=0) = 0;
+	/* Link-state icons in the top-right corner, drawn over whatever the
+	   layout put there. Not pure: a backend that cannot do it stays silent. */
+	virtual void drawLinkIcons(bool wifi, bool ble) { }
 };
 
 class U8x8Display : public RawDisplay {
@@ -96,6 +99,7 @@ public:
 	void drawCentered(uint16_t y, const char *s);
 	void drawIP(uint16_t x, uint16_t y, int16_t width=WIDTH_AUTO, uint16_t fg=0xffff, uint16_t bg=0);
         void drawQS(uint16_t x, uint16_t y, uint8_t len, uint8_t size, uint8_t *stat, uint16_t fg=0xffff, uint16_t bg=0);
+	void drawLinkIcons(bool wifi, bool ble);
 };
 
 typedef Arduino_GFX MY_ILI9225;
@@ -121,6 +125,7 @@ public:
 	void drawWifi(int cx, int baseY, int r, uint16_t col);
 	void drawIP(uint16_t x, uint16_t y, int16_t width=WIDTH_AUTO, uint16_t fg=0xffff, uint16_t bg=0);
         void drawQS(uint16_t x, uint16_t y, uint8_t len, uint8_t size, uint8_t *stat, uint16_t fg=0xffff, uint16_t bg=0);
+	void drawLinkIcons(bool wifi, bool ble);
 };
 
 class Display {
@@ -196,6 +201,7 @@ public:
 	void updateDisplayRXConfig();
 	void updateDisplayIP();
 	void updateDisplay();
+	void drawLinkIcons();
 
 	void setLayout(int layout);
 };

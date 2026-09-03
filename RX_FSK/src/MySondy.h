@@ -93,10 +93,14 @@ void mysondyBleLoop();
    mysondy.ble=0 - and then the network is shut down and BLE starts with the
    whole heap to itself. A reboot puts the network back. */
 void mysondyBleTakeover();
+
+/* True while the BLE stack is up and advertising - drives the display icon. */
+bool mysondyBleActive();
 #else
 #define mysondyBleSetup() do {} while (0)
 #define mysondyBleLoop() do {} while (0)
 #define mysondyBleTakeover() do {} while (0)
+#define mysondyBleActive() false
 #endif
 
 #endif

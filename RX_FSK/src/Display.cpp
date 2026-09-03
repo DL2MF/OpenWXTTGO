@@ -5,6 +5,8 @@
 #include <axp20x.h>
 #include <MicroNMEA.h>
 #include "Display.h"
+#include "MySondy.h"
+#include "WifiMgr.h"
 #include "Sonde.h"
 
 int readLine(Stream &stream, char *buffer, int maxlen);
@@ -364,6 +366,54 @@ void U8x8Display::welcome() {
 }
 
 static String previp;
+#define COL_WIFI   0x07E0   /* green: network up   */
+#define COL_BLE    0x049F   /* blue:  BLE up       */
+
+/* --- link-state icons -------------------------------------------------- *
+ * 8x8 glyphs, one byte per column, bit n = row n (the u8x8 tile format).
+ *   ..####..      ...#....
+ *   .#....#.      ...##...
+ *   ...##...      .#.#.#..
+ *   ..#..#..      ..###...
+ *   ........      ..###...
+ *   ...##...      .#.#.#..
+ *   ...##...      ...##...
+ *   ........      ...#....
+ * They are drawn as an overlay after every full redraw rather than as a
+ * layout element, so no screens*.txt file has to change. */
+static const uint8_t icon_wifi[8] = { 0x00, 0x02, 0x09, 0x65, 0x65, 0x09, 0x02, 0x00 };
+static const uint8_t icon_ble[8]  = { 0x00, 0x24, 0x18, 0xff, 0x5a, 0x24, 0x00, 0x00 };
+static const uint8_t icon_none[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+
+void U8x8Display::drawLinkIcons(bool wifi, bool ble) {
+	if(!u8x8) return;
+	/* Columns 14 and 15 of the top tile row: the far right of a 128x64 OLED. */
+	u8x8->drawTile(14, 0, 1, (uint8_t *)(wifi ? icon_wifi : icon_none));
+	u8x8->drawTile(15, 0, 1, (uint8_t *)(ble  ? icon_ble  : icon_none));
+}
+
+void ILI9225Display::drawLinkIcons(bool wifi, bool ble) {
+	if(!tft) return;
+	/* Same glyphs at 2x, so both displays show the same shapes. 16x16 of
+	   RGB565 is 512 bytes on the stack - small enough to build in place. */
+	uint16_t bm[16*16];
+	int x = tft->width() - 2 - 16, y = 1;
+	for(int pass = 0; pass < 2; pass++) {
+		const uint8_t *g = pass ? (ble ? icon_ble : icon_none)
+		                        : (wifi ? icon_wifi : icon_none);
+		uint16_t col = pass ? COL_BLE : COL_WIFI;
+		for(int cx = 0; cx < 8; cx++) for(int cy = 0; cy < 8; cy++) {
+			uint16_t v = ((g[cx] >> cy) & 1) ? col : 0x0000;
+			bm[(cy*2)*16 + cx*2]       = v;
+			bm[(cy*2)*16 + cx*2 + 1]   = v;
+			bm[(cy*2+1)*16 + cx*2]     = v;
+			bm[(cy*2+1)*16 + cx*2 + 1] = v;
+		}
+		tft->draw16bitRGBBitmap(x, y, bm, 16, 16);
+		x -= 18;   /* the WiFi icon sits to the left of the BLE one */
+	}
+}
+
 void U8x8Display::drawIP(uint16_t x, uint16_t y, int16_t width, uint16_t fg, uint16_t bg) {
 	if(!previp.equals(sonde.ipaddr)) {
 		// ip address has changed
@@ -1914,11 +1964,25 @@ void Display::updateDisplayIP() {
         }
 }
 
+/* Overlay, so it survives whatever the layout drew. Only repainted when the
+   state actually changes - the OLED tile write is cheap but the TFT blit is
+   not, and updateDisplay() runs on every decoder cycle. */
+void Display::drawLinkIcons() {
+	static int8_t last = -1;
+	bool wifi = connected || sonde.isAP;
+	bool ble  = mysondyBleActive();
+	int8_t now = (wifi ? 1 : 0) | (ble ? 2 : 0);
+	if(now == last) return;
+	last = now;
+	rdis->drawLinkIcons(wifi, ble);
+}
+
 void Display::updateDisplay() {
 	calcGPS();
 	for(DispEntry *di=layout->de; di->func != NULL; di++) {
 		di->func(di);
 	}
+	drawLinkIcons();
 }
 
 Display disp = Display();

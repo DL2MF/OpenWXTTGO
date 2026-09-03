@@ -298,6 +298,8 @@ void mysondyBleSetup() {
                 (unsigned)ESP.getFreeHeap());
 }
 
+bool mysondyBleActive() { return started; }
+
 void mysondyBleTakeover() {
   static bool announced = false;
   if (started || !sonde.config.mysondy.ble) return;
