@@ -28,6 +28,13 @@ void enableNetwork(bool enable);
    background state machine stays out, and a reboot brings the network back. */
 void shutdownNetworkForBle();
 
+/* Undo it. config.wifi is restored from what shutdownNetworkForBle() saved and
+   the background state machine is put back into WIFI_DISABLED, from which it
+   rescans and reconnects on its own; enableNetwork(true) then runs as usual
+   from the connect event. SetupAsyncServer() begins with server.reset(), so
+   re-registering the routes does not accumulate handlers. */
+void restartNetworkAfterBle();
+
 /* Arduino WiFi event callback, registered in setup(). */
 void WiFiEvent(WiFiEvent_t event);
 

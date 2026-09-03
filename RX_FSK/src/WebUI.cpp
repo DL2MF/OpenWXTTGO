@@ -14,6 +14,7 @@
 #include <ESPAsyncWebServer.h>
 
 #include "WebUI.h"
+#include "MySondy.h"
 #include <memory>
 #include "../features.h"
 #include "VersionInfo.h"
@@ -759,6 +760,8 @@ struct st_configitems config_list[] = {
   {"mysondy.call", 9, &sonde.config.mysondy.call},
   {"mysondy.ver", 7, &sonde.config.mysondy.ver},
   {"mysondy.blefull", -3, &sonde.config.mysondy.blefull},
+  {"mysondy.blelive", -3, &sonde.config.mysondy.blelive},
+  {"mysondy.bleidle", -3, &sonde.config.mysondy.bleidle},
 #endif
 
 #if FEATURE_SONDEHUB
@@ -1362,6 +1365,25 @@ void SetupAsyncServer() {
     sendBody(request, "text/html", createStatusForm());
   });
   /* Receiver status API for the OpenWXSDR Fleet Monitor (read only) */
+  /* Quick BLE on/off for the navbar. GET reports state; "?set=0|1" changes it.
+     Deliberately tiny and on every page's header rather than in config.html,
+     which is slow to load and unreliable once the MySondy options are on. */
+  server.on("/api/ble", HTTP_GET, [](AsyncWebServerRequest * request) {
+#if FEATURE_MYSONDY && FEATURE_MYSONDY_BLE
+    if (request->hasParam("set")) {
+      mysondyBleSetEnabled(request->getParam("set")->value().toInt() != 0);
+    }
+    char b[128];
+    snprintf(b, sizeof(b),
+             "{\"supported\":1,\"enabled\":%d,\"active\":%d,\"live\":%d,\"heap\":%u}",
+             sonde.config.mysondy.ble ? 1 : 0, mysondyBleActive() ? 1 : 0,
+             sonde.config.mysondy.blelive ? 1 : 0, (unsigned)ESP.getFreeHeap());
+    request->send(200, "application/json", b);
+#else
+    request->send(200, "application/json", "{\"supported\":0}");
+#endif
+  });
+
   server.on("/api/status", HTTP_GET, [](AsyncWebServerRequest * request) {
     sendBody(request, "application/json", createApiStatus());
   });

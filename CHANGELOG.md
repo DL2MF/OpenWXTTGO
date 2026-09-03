@@ -1,7 +1,9 @@
 # Changelog
 
-## 2026-09-02t
-WiFi and BLE state icons in the top-right corner of both displays,
-drawn as an overlay after every full redraw and repainted only when
-the state changes - so no screens*.txt file has to be edited. The same
-8x8 glyphs are used on the OLED as tiles and on the TFT at 2x.
+## 2026-09-02u
+BLE on/off toggle in the WebUI header of index.html and livemap.html,
+backed by /api/ble (runtime only). New mysondy.blelive=1 keeps WiFi as
+the normal state and runs BLE only while a sonde is decoded, handing
+back after mysondy.bleidle seconds idle. The Bluetooth controller DRAM
+is never released in that mode, so the network runs ~37 kB poorer.
+SPIFFS 2.41 - re-upload the data image.

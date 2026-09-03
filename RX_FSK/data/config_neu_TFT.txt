@@ -147,3 +147,11 @@ mysondy.ver=4.1
 # it if an app's settings screen never finishes loading; the document has
 # already proved wrong about one field.
 mysondy.blefull=0
+# mysondy.blelive=1 inverts the WiFi/BLE relationship: WiFi and the WebUI are
+# the normal state, and BLE starts only once a sonde is being decoded, handing
+# the radio back after mysondy.bleidle seconds with no sonde and no connected
+# phone. bledelay is then unused. Note the cost: BLE must stay startable, so
+# the Bluetooth controller DRAM is never released and the network runs about
+# 37 kB poorer - free heap near 23 kB rather than 60 kB.
+mysondy.blelive=0
+mysondy.bleidle=60

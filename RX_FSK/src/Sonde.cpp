@@ -123,6 +123,7 @@ void Sonde::defaultConfig() {
 	   mistake. Zero would hand the radio over before the browser loads. */
 	config.mysondy.bledelay = 120;
 	strcpy(config.mysondy.ver, MYSONDY_VER);
+	config.mysondy.bleidle = 60;
 	config.screenfile = 1;
 	config.tft_spifreq = SPI_DEFAULT_FREQ;
 	// TFT RS and CS are unused on OLED boards; the autodetect below sets them

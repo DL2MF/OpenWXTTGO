@@ -78,7 +78,21 @@ extern AsyncWebServer server;      /* WebUI.cpp */
 extern WiFiServer rdzserver;       /* RX_FSK.ino */
 extern boolean mqttEnabled;        /* RX_FSK.ino */
 
+static int savedWifiMode = -1;
+
+void restartNetworkAfterBle() {
+	if(savedWifiMode < 0) return;                 /* never shut down */
+	unsigned before = ESP.getFreeHeap();
+	Serial.println("BLE handback: bringing WiFi up again");
+	sonde.config.wifi = savedWifiMode;
+	savedWifiMode = -1;
+	WiFi.mode(WIFI_STA);
+	wifi_state = WIFI_DISABLED;                   /* -> scan -> connect */
+	Serial.printf("BLE handback: heap %u -> %u\n", before, (unsigned)ESP.getFreeHeap());
+}
+
 void shutdownNetworkForBle() {
+	if(savedWifiMode < 0) savedWifiMode = sonde.config.wifi;
 	unsigned before = ESP.getFreeHeap();
 	Serial.println("BLE takeover: stopping the web server, MQTT and WiFi");
 	enableNetwork(false);

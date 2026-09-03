@@ -252,8 +252,9 @@ void mysondyBleSetup() {
   NimBLEDevice::setPower(ESP_PWR_LVL_P3);   /* modest TX power, less coex noise */
   NimBLEDevice::setMTU(247);                /* the most we will agree to */
 
+  static SrvCB srvcb;          /* static: a live swap restarts this repeatedly */
   srv = NimBLEDevice::createServer();
-  srv->setCallbacks(new SrvCB());
+  srv->setCallbacks(&srvcb);
 
   /* RX first, then TX, with exactly the properties the real receiver
      publishes - read off nRF Connect against a TTGO running MySondyGO 3.10. */
@@ -300,9 +301,69 @@ void mysondyBleSetup() {
 
 bool mysondyBleActive() { return started; }
 
+/* Tear the stack down so WiFi can have the heap back. The Bluetooth
+   controller DRAM is deliberately NOT released here:
+   esp_bt_controller_mem_release() is one-way, and BLE has to be able to start
+   again on the next decoded sonde. That is the price of the live swap - the
+   network runs about 37 kB poorer than it would with BLE compiled out. */
+static void mysondyBleStop() {
+  if (!started) return;
+  unsigned before = ESP.getFreeHeap();
+  NimBLEDevice::deinit(true);
+  srv = NULL; mysTx = mysRx = nusTx = NULL;
+  started = false; bleConnected = false;
+  subTx = subRx = subNus = false;
+  connMtu = 23; txCount = 0;
+  Serial.printf("MySondy BLE: stopped, heap %u -> %u\n",
+                before, (unsigned)ESP.getFreeHeap());
+}
+
+/* The WebUI toggle. Runtime only - config.txt is not rewritten, so a reboot
+   returns to whatever mysondy.ble says there. */
+void mysondyBleSetEnabled(bool on) {
+  sonde.config.mysondy.ble = on ? 1 : 0;
+  if (!on && started) { mysondyBleStop(); restartNetworkAfterBle(); }
+}
+
 void mysondyBleTakeover() {
   static bool announced = false;
-  if (started || !sonde.config.mysondy.ble) return;
+  static unsigned long lastLive = 0;
+
+  if (!sonde.config.mysondy.ble) { if (started) { mysondyBleStop(); restartNetworkAfterBle(); } return; }
+
+  /* --- live swap: WiFi is the normal state, BLE runs while a sonde does --- */
+  if (sonde.config.mysondy.blelive) {
+    bool live = sonde.si()->d.validID;
+    if (live) lastLive = millis();
+    if (!announced) {
+      announced = true;
+      Serial.printf("MySondy BLE: live mode - WiFi stays up, BLE starts on the "
+                    "first decoded sonde and hands back after %d s idle\n",
+                    sonde.config.mysondy.bleidle);
+    }
+    if (!started) {
+      if (live) {
+        shutdownNetworkForBle();
+        mysondyBleSetup();
+        if (!started) restartNetworkAfterBle();   /* refused: do not strand WiFi */
+      }
+      return;
+    }
+    /* Keep the link while a phone is actually connected, however quiet the
+       band is - dropping it mid-flight is worse than a late WebUI. */
+    if (bleConnected) { lastLive = millis(); return; }
+    unsigned long idle = (unsigned long)(sonde.config.mysondy.bleidle > 0 ?
+                                         sonde.config.mysondy.bleidle : 60) * 1000UL;
+    if (millis() - lastLive > idle) {
+      Serial.println("MySondy BLE: no sonde and no client - handing the radio back to WiFi");
+      mysondyBleStop();
+      restartNetworkAfterBle();
+    }
+    return;
+  }
+
+  /* --- one-shot: BLE takes over for good once bledelay has passed --- */
+  if (started) return;
   unsigned long due = (unsigned long)sonde.config.mysondy.bledelay * 1000UL;
   if (!announced) {
     announced = true;

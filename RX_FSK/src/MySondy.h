@@ -96,11 +96,16 @@ void mysondyBleTakeover();
 
 /* True while the BLE stack is up and advertising - drives the display icon. */
 bool mysondyBleActive();
+
+/* Runtime on/off from the WebUI header. Turning it off also stops the stack
+   and brings WiFi back if BLE had already taken over. */
+void mysondyBleSetEnabled(bool on);
 #else
 #define mysondyBleSetup() do {} while (0)
 #define mysondyBleLoop() do {} while (0)
 #define mysondyBleTakeover() do {} while (0)
 #define mysondyBleActive() false
+#define mysondyBleSetEnabled(x) do {} while (0)
 #endif
 
 #endif

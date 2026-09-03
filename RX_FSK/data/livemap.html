@@ -163,7 +163,36 @@ html,body{height:100%;margin:0;overflow:hidden;}
       <button type="button" class="btn-owx btn-owx-info" id="nav-settings"><i class="fa fa-cog"></i> Settings</button>
       <a class="btn-owx btn-owx-info" href="index.html"><i class="fa fa-arrow-left"></i> TTGO</a>
       <button type="button" class="btn-owx about-btn-orange" id="nav-about"><i class="fa fa-info-circle"></i> About</button>
-      <span class="navbar-text-owx" id="nav-version">DL2MF</span>
+      <style>
+.owx-ble{display:none;align-items:center;gap:6px;margin-left:10px;color:#9aa4b2;font-size:12px;font-weight:600}
+.owx-ble.on{color:#4DA6FF}
+.owx-switch{position:relative;display:inline-block;width:34px;height:18px;flex:none}
+.owx-switch input{opacity:0;width:0;height:0}
+.owx-slider{position:absolute;top:0;left:0;right:0;bottom:0;background:#555;border-radius:18px;transition:.2s;cursor:pointer}
+.owx-slider:before{content:"";position:absolute;height:14px;width:14px;left:2px;top:2px;background:#fff;border-radius:50%;transition:.2s}
+.owx-switch input:checked+.owx-slider{background:#4DA6FF}
+.owx-switch input:checked+.owx-slider:before{transform:translateX(16px)}
+</style>
+<span class="owx-ble" id="bleTog" title="MySondy Bluetooth on/off (runtime only)">
+<label class="owx-switch"><input type="checkbox" id="bleChk"><span class="owx-slider"></span></label>
+<span id="bleLbl">BLE</span></span>
+<script>
+/* Small on/off for the MySondy BLE stack, in the header of every page:
+   config.html is slow and unreliable once the MySondy options are enabled,
+   and BLE has to be switchable in the seconds after boot. Runtime only -
+   config.txt keeps whatever mysondy.ble says there. */
+(function(){var w=document.getElementById('bleTog'),c=document.getElementById('bleChk'),
+l=document.getElementById('bleLbl');if(!w||!c)return;
+function paint(s){if(!s||!s.supported){w.style.display='none';return;}
+w.style.display='inline-flex';c.checked=!!s.enabled;
+w.className='owx-ble'+(s.active?' on':'');
+l.textContent=s.active?'BLE on':(s.enabled?(s.live?'BLE armed':'BLE pending'):'BLE off');}
+function load(){fetch('/api/ble').then(function(r){return r.json()}).then(paint).catch(function(){});}
+c.addEventListener('change',function(){fetch('/api/ble?set='+(c.checked?1:0))
+.then(function(r){return r.json()}).then(paint).catch(function(){});});
+load();setInterval(load,5000);})();
+</script>
+<span class="navbar-text-owx" id="nav-version">DL2MF</span>
     </div>
   </div>
 </nav>
