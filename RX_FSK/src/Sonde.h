@@ -264,6 +264,13 @@ struct st_sondehub {
 	char callsign[64];
 	char antenna[64];
 	char email[64];
+	/* What this receiver reports as software_name / software_version. Empty
+	   means the firmware's own identity from version.h, which is the honest
+	   answer and the default. It is configurable because SondeHub keeps an
+	   allow-list of known uploaders and will tell you the exact string to use
+	   once your software is registered - set it then, not before. */
+	char software[24];
+	char swversion[16];
 };
 
 // to be extended

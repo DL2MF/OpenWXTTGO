@@ -753,6 +753,8 @@ struct st_configitems config_list[] = {
   {"sondehub.active", -3, &sonde.config.sondehub.active},
   {"sondehub.chase", 0, &sonde.config.sondehub.chase},
   {"sondehub.host", 63, &sonde.config.sondehub.host},
+  {"sondehub.software", 23, &sonde.config.sondehub.software},
+  {"sondehub.swversion", 15, &sonde.config.sondehub.swversion},
   {"sondehub.callsign", 63, &sonde.config.sondehub.callsign},
   {"sondehub.antenna", 63, &sonde.config.sondehub.antenna},
   {"sondehub.email", 63, &sonde.config.sondehub.email},

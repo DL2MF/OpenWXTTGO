@@ -22,6 +22,19 @@
 #include "RS41.h"
 #include "import_api.h"
 
+/* software_name / software_version as reported to SondeHub. Defaults to this
+   firmware's real identity; sondehub.software / sondehub.swversion override it
+   for the case where SondeHub has registered the uploader under a particular
+   string. Reporting another project's name to get past the allow-list would
+   attribute this fork's data - and its faults - to that project, so the
+   default stays truthful. */
+static const char *shSoftwareName() {
+  return sonde.config.sondehub.software[0] ? sonde.config.sondehub.software : version_name;
+}
+static const char *shSoftwareVersion() {
+  return sonde.config.sondehub.swversion[0] ? sonde.config.sondehub.swversion : version_id;
+}
+
 #if FEATURE_SONDEHUB
 /* Times in ms */
 #define SONDEHUB_STATION_UPDATE_TIME (60*60*1000) // 60 min
@@ -75,12 +88,13 @@ void sondehub_station_update(WiFiClient * client, struct st_sondehub * conf) {
   w = data;
   // not necessary...  memset(w, 0, STATION_DATA_LEN);
 
+
   sprintf(w,
           "{"
           "\"software_name\": \"%s\","
           "\"software_version\": \"%s\","
           "\"uploader_callsign\": \"%s\",",
-          version_name, version_id, conf->callsign);
+          shSoftwareName(), shSoftwareVersion(), conf->callsign);
   w += strlen(w);
 
   // Only send email if provided
@@ -310,7 +324,7 @@ void sondehub_send_data(WiFiClient * client, SondeInfo * s, struct st_sondehub *
           "\"rssi\": %.1f,"
           "\"frame\": %d,"
           "\"type\": \"%s\",",
-          version_name, version_id, conf->callsign,
+          shSoftwareName(), shSoftwareVersion(), conf->callsign,
           timeinfo.tm_year + 1900, timeinfo.tm_mon + 1, timeinfo.tm_mday, timeinfo.tm_hour, timeinfo.tm_min, timeinfo.tm_sec,
           manufacturer_string[realtype], s->d.ser,
           ts.tm_year + 1900, ts.tm_mon + 1, ts.tm_mday, ts.tm_hour, ts.tm_min, ts.tm_sec,
