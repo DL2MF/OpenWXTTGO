@@ -11,6 +11,8 @@
  *        "sel"  extra = [[value, text], ...]
  *        "sw"   0/1 switch          "pw"  password
  *        "pin"  GPIO pin + touch    "txt" (default) plain text
+ *        "ro"   read-only mirror of a value owned by another tab: rendered
+ *               disabled, so the browser does not submit it twice
  *   key ""      -> subheading, label is the caption
  *   key "!"     -> info box,    label is the text ("!!" = warning)
  * A field whose key is unknown to the firmware (feature compiled out) is
@@ -30,18 +32,22 @@ var CFG = [
 ]],
 
 ["Station", "bi-broadcast-pin", [
+  ["call", "Gateway callsign", "txt", 0,
+   "How this station names itself everywhere: MQTT topic and gateway_id, the map, and the uplinks.", 6],
+  ["rxgps", "Use GPS position", "sw", 0, "Report the GPS fix instead of the fixed position below.", 6],
+  ["", "Fixed receiver position", 0, 0, 0, 12],
+  ["rxlat", "Latitude", "txt", 0, 0, 4],
+  ["rxlon", "Longitude", "txt", 0, 0, 4],
+  ["rxalt", "Altitude (m)", "txt", 0, 0, 4],
+  ["!", "Used for the station report, for distance calculation and for the import API. With <b>Use GPS position</b> on, a valid fix takes precedence; the fixed position stays as the fallback.", 0, 0, 0, 12],
+  ["openwx.antenna", "Antenna", "txt", 0, "Free text, shown next to the receiver on the map", 12],
+  ["", "OpenWX upload", 0, 0, 0, 12],
   ["openwx.active", "Enable OpenWX upload", "sw", 0, "Send decoded telemetry to the OpenWX network.", 12],
   ["openwx.host", "OpenWX server", "txt", 0, "Default: api.opnwx.de", 8],
   ["openwx.status", "Station report", "sel", [[0,"Off"],[1,"Fixed position"],[2,"GPS position"],[3,"Auto"]],
    "Which position is published", 4],
   ["openwx.password", "Login password", "pw", 0, 0, 6],
-  ["openwx.email", "Admin e-mail", "txt", 0, "Contact address, used only for upload problems", 6],
-  ["openwx.antenna", "Antenna", "txt", 0, "Free text, shown next to the receiver on the map", 12],
-  ["", "Fixed receiver position", 0, 0, 0, 12],
-  ["rxlat", "Latitude", "txt", 0, 0, 4],
-  ["rxlon", "Longitude", "txt", 0, 0, 4],
-  ["rxalt", "Altitude (m)", "txt", 0, 0, 4],
-  ["!", "Used whenever no GPS fix is available: for the station report, for distance calculation and for the import API.", 0, 0, 0, 12]
+  ["openwx.email", "Admin e-mail", "txt", 0, "Contact address, used only for upload problems", 6]
 ]],
 
 ["Import API", "bi-cloud-download", [
@@ -87,10 +93,12 @@ var CFG = [
   ["mqtt.active", "Enable MQTT", "sw", 0, "Publish decoded frames and receiver status. Needs a reboot.", 12],
   ["mqtt.host", "Broker host", "txt", 0, 0, 8],
   ["mqtt.port", "Port", "num", [1,65535,1], 0, 4],
-  ["mqtt.id", "Client ID", "txt", 0, 0, 6],
-  ["mqtt.prefix", "Topic prefix", "txt", 0, "The last path element is used as gateway callsign", 6],
-  ["mqtt.username", "Username", "txt", 0, 0, 6],
-  ["mqtt.password", "Password", "pw", 0, 0, 6],
+  ["mqtt.prefix", "Topic prefix", "txt", 0,
+   "Ends with \"/\" - one is added if you leave it off.", 6],
+  ["call", "Gateway callsign", "ro", 0, "Set on the Station tab", 6],
+  ["mqtt.id", "Client ID", "txt", 0, "Identifies the connection to the broker, not the topic", 4],
+  ["mqtt.username", "Username", "txt", 0, 0, 4],
+  ["mqtt.password", "Password", "pw", 0, 0, 4],
   ["", "AWTRIX / IoT display", 0, 0, 0, 12],
   ["iot.active", "Enable AWTRIX", "sw", 0, "Push sonde alerts to an AWTRIX matrix display.", 12],
   ["iot.host", "AWTRIX host", "txt", 0, 0, 8],
@@ -197,6 +205,14 @@ function cffield(f) {
 
   var head = '<label for="' + id + '" class="form-label">' + lbl + '</label>';
 
+  if (typ === "ro") {
+    /* No name and disabled: this is a second view of a value another tab
+       owns, and a submitted duplicate would fight with the real field. */
+    return open + '<label class="form-label">' + lbl + '</label>' +
+      '<input type="text" class="form-control" id="' + id + '_ro" value="' + cfesc(v) +
+      '" disabled>' + cfhelp(help) + close;
+  }
+
   if (typ === "sel") {
     var o = '';
     for (var i = 0; i < ex.length; i++)
@@ -218,6 +234,17 @@ function cffield(f) {
       '<input type="number" class="form-control" id="' + id + '" name="' + key + '" value="' + cfesc(pv) + '">' +
       '<span class="input-group-text"><input class="form-check-input mt-0 me-1" type="checkbox" name="' + key + '#"' +
       touch + '> Touch</span></div>' + cfhelp(help) + close;
+  }
+
+  /* The topic is built from two fields on two different tabs, so show what
+     they add up to. Getting this wrong is how the heartbeat ended up on
+     "OPENWXTTGO/DL2MF-7status" - a sibling of the station's tree. */
+  if (key === "mqtt.prefix") {
+    return open + head +
+      '<input type="text" class="form-control" id="' + id + '" name="' + key +
+      '" value="' + cfesc(v) + '" oninput="cfTopicPreview()">' +
+      cfhelp(help) +
+      '<div class="form-text" id="cfTopicPreview"></div>' + close;
   }
 
   /* step="any" on purpose: a declared step turns a stored value that does not
@@ -301,6 +328,21 @@ function cfSubmit(btn) {
   return false;
 }
 
+/* prefix + callsign + leaf, the same way MQTT::buildTopic() does it. */
+function cfTopicPreview() {
+  var box = document.getElementById("cfTopicPreview");
+  if (!box) return;
+  var el = document.getElementById("c_mqtt_prefix");
+  var p = el ? el.value : (cf.get("mqtt.prefix") || "");
+  var call = cf.get("call") || "";
+  var sep = (p === "" || p.slice(-1) === "/" || p.slice(-1) === ":") ? "" : "/";
+  var base = p + sep + call;
+  box.innerHTML = call
+    ? 'Publishes to <code>' + cfesc(base) + '/data</code> and <code>' +
+      cfesc(base) + '/status</code>'
+    : 'Set a gateway callsign on the Station tab.';
+}
+
 function cfselTab(n) {
   var t = document.querySelectorAll("#cfgTabs .nav-link");
   var p = document.querySelectorAll("#cfgPanes .tab-pane");
@@ -351,6 +393,7 @@ function configModal() {
   if (typeof cfsaved !== "undefined" && cfsaved) cfNote(
     '<i class="bi bi-check-circle-fill"></i> Configuration saved to <code>config.txt</code>. ' +
     'Settings marked as needing a reboot take effect after a restart.', "success");
+  cfTopicPreview();
   try {
     var s = parseInt(sessionStorage.getItem("owxcfgtab"), 10);
     if (s > 0 && s < n) cfselTab(s);

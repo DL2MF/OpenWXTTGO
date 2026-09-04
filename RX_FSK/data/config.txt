@@ -24,6 +24,8 @@ disptype=1
 #oled_rst=22
 tft_rs=2
 tft_cs=0
+call=NOCALL-12
+rxgps=0
 rxlat=52.00
 rxlon=10.00
 rxalt=59
@@ -90,7 +92,7 @@ mqtt.host=gate.openwx.de
 mqtt.port=8883
 mqtt.username=NOCALL
 mqtt.password=yourpassword
-mqtt.prefix=OPENWXTTGO/NOCALL-12
+mqtt.prefix=OPENWXTTGO/
 #-------------------------------#
 # Sondehub v2 settings
 #-------------------------------#

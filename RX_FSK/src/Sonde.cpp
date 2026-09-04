@@ -315,7 +315,41 @@ void Sonde::checkConfig() {
 
     
 	// auto upgrade config to new version with format arguments in string
-    if(!strchr(sonde.config.ephftp,'%')) strcpy(sonde.config.ephftp,DEFEPH);	
+    if(!strchr(sonde.config.ephftp,'%')) strcpy(sonde.config.ephftp,DEFEPH);
+
+//	======================================================================= //
+//	## Station callsign and MQTT topic prefix                              ##
+//	======================================================================= //
+	/* The callsign used to be taken from mqtt.id, or from the last path
+	   element of the MQTT topic prefix. It is a property of the station, not
+	   of one uplink, so it has its own setting now - seeded from wherever the
+	   name used to come from, so an existing config keeps reporting the same
+	   name without being edited. */
+	if(config.call[0]==0) {
+		const char *src = config.mqtt.id;
+		if(*src==0 || strcmp(src,"NOCALL")==0) src = config.mdnsname;
+		strncpy(config.call, src, sizeof(config.call)-1);
+		config.call[sizeof(config.call)-1] = 0;
+	}
+
+	/* The prefix is the tree the station publishes under; the callsign is
+	   appended to it, so a prefix that already ends with the callsign would
+	   file this station under "OPENWXTTGO/DL2MF-7/DL2MF-7/". Strip that, then
+	   make sure the prefix ends with a separator: without one, prefix and
+	   leaf ran together and the heartbeat went to "…/DL2MF-7status". */
+	{
+		char *p = config.mqtt.prefix;
+		int pl = strlen(p), cl = strlen(config.call);
+		while(pl>0 && p[pl-1]=='/') p[--pl] = 0;          /* trailing slashes */
+		if(cl>0 && pl>cl && p[pl-cl-1]=='/' && strcmp(p+pl-cl, config.call)==0)
+			p[pl-cl-1] = 0, pl -= cl+1;                   /* …/<call> */
+		/* ':' is a separator too - the legacy flat prefix "owx_ttgo:" is
+		   already terminated and must not grow a slash it never had. */
+		if(pl>0 && p[pl-1] != ':' && pl < (int)sizeof(config.mqtt.prefix)-1) {
+			p[pl] = '/';
+			p[pl+1] = 0;
+		}
+	}
 }
 void Sonde::setConfig(const char *cfg) {
 	while(*cfg==' '||*cfg=='\t') cfg++;

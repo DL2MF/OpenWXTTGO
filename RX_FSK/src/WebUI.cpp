@@ -708,6 +708,9 @@ struct st_configitems config_list[] = {
   {"mp3h.agcbw", 0, &sonde.config.mp3h.agcbw},
   {"mp3h.rxbw", 0, &sonde.config.mp3h.rxbw},
   {"ephftp", 79, &sonde.config.ephftp},
+  /* Station identity and position */
+  {"call", 15, &sonde.config.call},
+  {"rxgps", -3, &sonde.config.rxgps},
 #if FEATURE_MQTT
   /* MQTT */
   {"mqtt.active", -3, &sonde.config.mqtt.active},

@@ -302,9 +302,11 @@ typedef struct st_rdzconfig {
 	int sx1278_sck;			// SPI SCK for sx1278
 	// software configuration
 	int debug;				// show port and config options after reboot
+	char call[16];			// station / gateway callsign, reported by every uplink
 	double rxlat;
 	double rxlon;
 	double rxalt;
+	int rxgps;				// 1: report the GPS position when there is a fix, 0: always the fixed one
 	int wifi;				// connect to known WLAN 0=skip
 	int screenfile;
 	int8_t display[30];		// list of display mode (0:scanner, 1:default, 2,... additional modes)

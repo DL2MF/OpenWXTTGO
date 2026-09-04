@@ -5,6 +5,7 @@
 #include "JsonUtil.h"
 #include "Display.h"      /* gpsPos */
 #include "VersionInfo.h"
+#include "Uplink.h"      /* stationCallsign() */
 
 /* defined in RX_FSK.ino */
 extern unsigned long totalFrames;
@@ -57,22 +58,24 @@ void MQTT::connectToMqtt() {
  * Published retained on <prefix>status, replacing the old <prefix>uptime. */
 const char *MQTT::gatewayId()
 {
-    static char gw[64];
-    const char *p = this->prefix;
-    if (p && strchr(p, '/')) {
-        /* last non-empty '/'-separated segment of the topic prefix */
-        const char *end = p + strlen(p);
-        while (end > p && (end[-1] == '/' || end[-1] == ':')) end--;
-        const char *start = end;
-        while (start > p && start[-1] != '/') start--;
-        size_t n = end - start;
-        if (n > 0 && n < sizeof(gw)) {
-            memcpy(gw, start, n);
-            gw[n] = 0;
-            return gw;
-        }
-    }
-    return sonde.config.mqtt.id;
+    /* One name for the station, set on the Station tab. This used to be dug
+       out of the last path element of the topic prefix, which meant the
+       payload's gateway_id and the topic could disagree the moment either
+       was edited. */
+    return stationCallsign();
+}
+
+/* <prefix><callsign>/<leaf>. The separators are added here rather than being
+   left to the configured prefix: without them the heartbeat went out on
+   "OPENWXTTGO/DL2MF-7status", a sibling of the station's own tree instead of
+   a child of it. checkConfig() already guarantees a trailing '/' on the
+   prefix; this is belt and braces for a prefix set some other way. */
+void MQTT::buildTopic(char *buf, size_t len, const char *leaf)
+{
+    const char *p = this->prefix ? this->prefix : "";
+    int n = strlen(p);
+    const char *sep = (n == 0 || p[n-1] == '/' || p[n-1] == ':') ? "" : "/";
+    snprintf(buf, len, "%s%s%s/%s", p, sep, gatewayId(), leaf);
 }
 
 void MQTT::publishStatus()
@@ -80,9 +83,12 @@ void MQTT::publishStatus()
     const char *gwid = gatewayId();
     mqttClient.connect(); // ensure we've got connection
 
-    /* position: live GPS if we have a fix, otherwise the configured location */
+    /* position: the GPS fix when the station is set to use it, otherwise the
+       configured location. A receiver that sits on a roof has a GPS for the
+       clock, not for its own position, and a marginal fix would otherwise
+       walk the station marker around the map. */
     double lat = sonde.config.rxlat, lon = sonde.config.rxlon;
-    if (gpsPos.valid) { lat = gpsPos.lat; lon = gpsPos.lon; }
+    if (sonde.config.rxgps && gpsPos.valid) { lat = gpsPos.lat; lon = gpsPos.lon; }
 
     /* channels that are currently decoding */
     int activeSondes = 0;
@@ -123,8 +129,8 @@ void MQTT::publishStatus()
         (unsigned long)(millis() / 1000),
         jsonstr(version, jver, sizeof(jver)));
 
-    char topic[128];
-    snprintf(topic, sizeof(topic), "%s%s", this->prefix, "status");
+    char topic[160];
+    buildTopic(topic, sizeof(topic), "status");
     Serial.printf("[MQTT] %s %s\n", topic, payload);
     mqttClient.publish(topic, 1, 1, payload);
 }
@@ -234,9 +240,8 @@ void MQTT::publishPacket(SondeInfo *si)
     }
     snprintf(payload, 1024, "%s%s", payload, "}" ); // terminate payload string
 
-    char topic[128];
-    //snprintf(topic, 128, "%s%s", this->prefix, "packet");
-    snprintf(topic, 128, "%s%s", this->prefix, "data");	
+    char topic[160];
+    buildTopic(topic, sizeof(topic), "data");
     mqttClient.publish(topic, 1, 1, payload);
 }
 

@@ -46,12 +46,12 @@ public:
     /* Gateway heartbeat in the OpenWXSDR status format, on <prefix>status. */
     void publishStatus();
 
-    /* Gateway id used in the payloads. For an OpenWXSDR style topic prefix
-     * ("OPENWXSDR/DL2MF-6/") this is the last path segment, i.e. the same name
-     * the topic tree is filed under. For a flat prefix without '/' (the legacy
-     * "owx_ttgo:") it falls back to the configured mqtt.id. */
+    /* Gateway id used in the payloads and in the topic: the station callsign
+     * from the Station tab, so the topic tree and the payload always agree. */
     const char *gatewayId();
 private:
+    /* <prefix><callsign>/<leaf>, with the separators inserted here. */
+    void buildTopic(char *buf, size_t len, const char *leaf);
     void connectToMqtt();
 };
 
