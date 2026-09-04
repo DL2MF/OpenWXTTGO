@@ -417,7 +417,10 @@ p{
 .menu-btn-green:hover, .menu-btn-green:focus { color: #122212; background-color: #9ef59c; border-color: #9ef59c; }
 .about-btn-orange { color: #ffcc88; border-color: #ffcc88; }
 .about-btn-orange:hover, .about-btn-orange:focus { color: #2b1a00; background-color: #ffcc88; border-color: #ffcc88; }
-.navbar-text-owx { color: rgba(255,255,255,0.45); margin-left: 40px; font-size: 0.85rem; white-space: nowrap; }
+/* 14px rather than 0.85rem: these pages are served next to Bootstrap 3 ones
+   where the root font is 10px, and the version line has to read the same on
+   both. */
+.navbar-text-owx { color: rgba(255,255,255,0.45); margin-left: 40px; font-size: 14px; white-space: nowrap; }
 /* the active tab button */
 .btn-owx.active { color: #122212; background-color: #9ef59c; border-color: #9ef59c; }
 

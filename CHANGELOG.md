@@ -1,12 +1,8 @@
 # Changelog
 
-## 2026-09-04g
-Gateway popup's "Received (last 8h)" is seeded from the stored sondes,
-so a reload no longer shows an empty list. Imported GPX popups use the
-standard sonde template with points, path length, altitude range and
-duration. System Health reordered and relabelled (MQTT, Active
-Decoders, Active Sondes row dropped); SondeHub reads "active,
-249/249 sent, no lost, no t/o". Statistics tiles gained three-dot
-pickers (Active/Total Sondes, Total/Today's Frames) and the Gateways
-tile became CPU / Memory, with real CPU load from the idle tasks.
-SPIFFS 2.52.
+## 2026-09-04h
+Type sizes matched to OpenWXSDR: version line 14px (it was rendering at
+8.5px, because 0.85rem against Bootstrap 3's 10px root is half what the
+same rule gives on Bootstrap 5), frequency list 16px/1.2, CPU and
+memory 20px/1.3. Measured against the reference screenshot: line pitch
+19.3px and 26px, both exact. SPIFFS 2.53.
