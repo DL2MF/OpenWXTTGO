@@ -28,6 +28,7 @@
 #include "InputKeys.h"
 #include "FleetApi.h"
 #include "SondeStore.h"
+#include "FEATURE_SONDEHUB.h"
 #include "GPSTask.h"   /* lastnmea[] */
 #include <axp20x.h>
 
@@ -502,12 +503,31 @@ static int mqttHealth() {
   return -1;
 #endif
 }
+/* -1 = feature off, 0 = enabled but the connection is down, 1 = uploading.
+   "Enabled" alone said nothing about whether frames were reaching SondeHub,
+   which is exactly the failure this row exists to show. */
 static int sondehubHealth() {
 #if FEATURE_SONDEHUB
-  return sonde.config.sondehub.active ? 1 : -1;
+  if (!sonde.config.sondehub.active) return -1;
+  return sondehubState() == 0 /* SH_DISCONNECTED */ ? 0 : 1;
 #else
   return -1;
 #endif
+}
+/* "sent/offered, queued, timeouts" - enough to tell a healthy uploader from
+   one that is dropping frames, without opening the serial console. */
+static const char *sondehubDetail() {
+  static char buf[64];
+#if FEATURE_SONDEHUB
+  const struct ShStats *st = sondehubStats();
+  snprintf(buf, sizeof(buf), "%s, %lu/%lu sent, %lu lost, %lu t/o",
+           sondehubStateName(),
+           (unsigned long)st->uploaded, (unsigned long)st->offered,
+           (unsigned long)st->dropped, (unsigned long)st->timeouts);
+#else
+  buf[0] = 0;
+#endif
+  return buf;
 }
 
 const char *createLiveJson() {
@@ -563,7 +583,7 @@ const char *createLiveJson() {
 #elif FEATURE_SONDEHUB
     antenna = sonde.config.sondehub.antenna;
 #endif
-    sprintf(ptr + strlen(ptr), ", \"rx\": {\"name\": \"%s\", \"version\": \"%s\", \"fs\": \"%c%d\", \"call\": \"%s\", \"board\": \"%s\", \"antenna\": \"%s\", \"radio\": \"SX1276/78 FSK\", \"uptime\": %lu, \"heap\": %u, \"ip\": \"%s\", \"ap\": %d, \"wifirssi\": %d, \"nsonde\": %d, \"current\": %d, \"frames\": %lu, \"eph\": \"%s\", \"host\": \"%s\", \"map\": \"%s\", \"batt\": %.2f, \"nmea\": \"%s\", \"sw\": \"%s %d.%d\", \"mqtt\": %d, \"shub\": %d}",
+    sprintf(ptr + strlen(ptr), ", \"rx\": {\"name\": \"%s\", \"version\": \"%s\", \"fs\": \"%c%d\", \"call\": \"%s\", \"board\": \"%s\", \"antenna\": \"%s\", \"radio\": \"SX1276/78 FSK\", \"uptime\": %lu, \"heap\": %u, \"ip\": \"%s\", \"ap\": %d, \"wifirssi\": %d, \"nsonde\": %d, \"current\": %d, \"frames\": %lu, \"eph\": \"%s\", \"host\": \"%s\", \"map\": \"%s\", \"batt\": %.2f, \"nmea\": \"%s\", \"sw\": \"%s %d.%d\", \"mqtt\": %d, \"shub\": %d, \"shubinfo\": \"%s\"}",
             version_name, version_id, SPIFFS_MAJOR + 'A' - 1, SPIFFS_MINOR,
             jsonstr(call, jbuf, sizeof(jbuf)),
             jsonstr(board, jbuf2, sizeof(jbuf2)),
@@ -574,7 +594,7 @@ const char *createLiveJson() {
             jsonstr(sonde.config.mdnsname, jbuf4, sizeof(jbuf4)), map_name,
             batt, jsonstr(lastnmea, jbuf5, sizeof(jbuf5)),
             version_name, SPIFFS_MAJOR, SPIFFS_MINOR,
-            mqttHealth(), sondehubHealth());
+            mqttHealth(), sondehubHealth(), sondehubDetail());
   }
 
   /* Full scan list, so the map can show every channel and not just the tuned one */

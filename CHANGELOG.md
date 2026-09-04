@@ -1,9 +1,9 @@
 # Changelog
 
-## 2026-09-03g
-Track tails survive a reboot: the receiver samples one point per 30 s
-per sonde (10 kept, ~5 min of flight) and writes them to
-/lastsondes.txt once the sonde has been silent for 2 min, so a restart
-still shows the descent direction on the landing path. api/lastsondes
-exposes them as "track"; the live map draws them dimmed and dashed
-like an inactive track. SPIFFS 2.45.
+## 2026-09-04
+SondeHub upload fix: the OpenWX API handler ran on every pass and drained
+the socket it shared with the SondeHub uploader, eating the HTTP ack, so
+the uploader sat in WAITACK discarding frames. The API now has its own
+socket and only runs when enabled. Added a 15 s ack timeout (as in
+dl9rdz dev2) and a 6-frame queue so the ack round trip no longer costs
+frames. System Health shows sent/offered, lost and timeouts. SPIFFS 2.46.

@@ -74,7 +74,7 @@ var CFG = [
   ["!", "Bandwidths are in Hz and are rounded to the nearest value the SX1278 supports.", 0, 0, 0, 12]
 ]],
 
-["MySondy", "bi-bluetooth", [
+["Bluetooth", "bi-bluetooth", [
   ["mysondy.active", "Serial protocol on the USB port", "sw", 0,
    "Speaks MySondy Go v4.1 at 9600 8N1 over the USB cable, for the phone app's serial mode and for desktop tools. <b>This takes the USB port away from the debug log</b> - the firmware's serial output stops when it is on. Needs a reboot.", 12],
   ["mysondy.ble", "Also serve it over BLE", "sw", 0,

@@ -14,6 +14,23 @@
 #include <WiFi.h>
 #include "Sonde.h"
 
+/* Upload accounting, shown in the live map's System Health panel. A stalled
+   uploader used to be invisible: frames were counted as decoded and silently
+   discarded on the way out. */
+struct ShStats {
+  uint32_t offered;    /* frames handed to the uploader */
+  uint32_t uploaded;   /* frames actually written to a request */
+  uint32_t skipped;    /* frames the filters rejected (no fix, no serial, ...) */
+  uint32_t dropped;    /* frames lost: queue full or no connection */
+  uint32_t acks;       /* batches acknowledged by the server */
+  uint32_t timeouts;   /* batches that never got an acknowledgement */
+  uint32_t reconnects;
+  uint8_t  queuemax;   /* high-water mark of the pending queue */
+};
+const struct ShStats *sondehubStats();
+int sondehubState();
+const char *sondehubStateName();
+
 /* Uploads receiver station metadata (position, antenna, software version). */
 void sondehub_station_update(WiFiClient *client, struct st_sondehub *conf);
 

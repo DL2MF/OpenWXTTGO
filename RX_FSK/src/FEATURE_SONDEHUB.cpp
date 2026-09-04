@@ -180,6 +180,58 @@ enum SHState { SH_DISCONNECTED, SH_CONNECTING, SH_CONN_IDLE, SH_CONN_APPENDING, 
 SHState shState = SH_DISCONNECTED;
 time_t shStart = 0;
 
+/* Milliseconds to wait for the "HTTP/1.1 200" that ends a batch. Without a
+   limit here a single lost reply parks the uploader in SH_CONN_WAITACK and
+   every later frame is discarded - the state only ever recovered when the
+   far end happened to close the socket. dl9rdz's dev2 branch grew the same
+   timeout in its rewritten client FSM. */
+#define SONDEHUB_ACK_TIMEOUT 15000UL
+static unsigned long shWaitStart = 0;
+
+/* Frames that arrived while the connection was busy waiting for an ack. They
+   are perfectly good telemetry - time_received is stamped when the frame is
+   built, not when it is sent - so they go into the next batch instead of
+   being thrown away. At one frame per second a handful of slots covers a
+   normal round trip and a short reconnect. */
+#define SH_QUEUE_SLOTS  6
+#define SH_QUEUE_SLOTSZ 800
+static char     shQueue[SH_QUEUE_SLOTS][SH_QUEUE_SLOTSZ];
+static uint16_t shQueueLen[SH_QUEUE_SLOTS];
+static uint8_t  shQTail = 0, shQCount = 0;
+
+struct ShStats shStats = { };
+
+const struct ShStats *sondehubStats() { return &shStats; }
+int sondehubState() { return (int)shState; }
+const char *sondehubStateName() {
+  switch (shState) {
+    case SH_DISCONNECTED:  return "disconnected";
+    case SH_CONNECTING:    return "connecting";
+    case SH_CONN_IDLE:     return "idle";
+    case SH_CONN_APPENDING: return "sending";
+    case SH_CONN_WAITACK:  return "waiting for ack";
+  }
+  return "?";
+}
+
+static void shQueuePush(const char *msg, int len) {
+  if (len >= SH_QUEUE_SLOTSZ) {
+    Serial.printf("sondehub: frame of %d bytes does not fit the queue slot\n", len);
+    shStats.dropped++;
+    return;
+  }
+  if (shQCount >= SH_QUEUE_SLOTS) {   /* full: drop the oldest, keep the newest */
+    shQTail = (shQTail + 1) % SH_QUEUE_SLOTS;
+    shQCount--;
+    shStats.dropped++;
+  }
+  int head = (shQTail + shQCount) % SH_QUEUE_SLOTS;
+  memcpy(shQueue[head], msg, len);
+  shQueueLen[head] = len;
+  shQCount++;
+  if (shQCount > shStats.queuemax) shStats.queuemax = shQCount;
+}
+
 
 
 void sondehub_reply_handler(WiFiClient * client) {
@@ -207,6 +259,8 @@ void sondehub_reply_handler(WiFiClient * client) {
         // If something that looks like a valid HTTP response is received, we are ready to send the next data item
         if (shState == SH_CONN_WAITACK && cnt > 11 && strncmp(rs_msg, "HTTP/1", 6) == 0) {
           shState = SH_CONN_IDLE;
+          shWaitStart = 0;
+          shStats.acks++;
         }
         cnt = 0;
       }
@@ -220,6 +274,17 @@ void sondehub_reply_handler(WiFiClient * client) {
       Serial.println(rs_msg);
     }
   }
+  /* No reply within the timeout: the batch is lost either way, so drop the
+     socket and start over rather than sitting in WAITACK discarding frames. */
+  if (shState == SH_CONN_WAITACK && shWaitStart &&
+      (millis() - shWaitStart) > SONDEHUB_ACK_TIMEOUT) {
+    Serial.println("sondehub: no ack within 15 s, resyncing connection");
+    shStats.timeouts++;
+    client->stop();
+    shState = SH_DISCONNECTED;
+    shWaitStart = 0;
+  }
+
   // also handle periodic station updates here...
   // interval check moved to sondehub_station_update to avoid having to calculate distance in auto mode twice
   if (sonde.config.sondehub.active) {
@@ -231,14 +296,44 @@ void sondehub_reply_handler(WiFiClient * client) {
 }
 
 
+/* Append one ready-made JSON object to the batch that is currently open,
+   opening one if needed and closing it once it has been collecting for
+   SONDEHUB_MAXAGE seconds. Returns 0 if the connection is not in a state
+   that can take data, so the caller can queue the frame instead of losing
+   it. */
+// max age of data in JSON request (in seconds)
+#define SONDEHUB_MAXAGE 15
+static int shTryAppend(WiFiClient *client, SondeInfo *s, struct st_sondehub *conf,
+                       const char *msg, int len) {
+  if (shState != SH_CONN_IDLE && shState != SH_CONN_APPENDING) return 0;
+  time_t now;
+  time(&now);
+  if (shState != SH_CONN_APPENDING) {
+    struct tm ti;
+    gmtime_r(&now, &ti);
+    sondehub_send_header(client, s, conf, &ti);
+    sondehub_send_next(client, s, conf, (char *)msg, len, 1);
+    shState = SH_CONN_APPENDING;
+    shStart = now;
+  } else {
+    sondehub_send_next(client, s, conf, (char *)msg, len, 0);
+  }
+  shStats.uploaded++;
+  if (now - shStart > SONDEHUB_MAXAGE) {
+    sondehub_send_last(client, s, conf);
+    shState = SH_CONN_WAITACK;
+    shWaitStart = millis();
+    shStart = 0;
+  }
+  return 1;
+}
+
 // in hours.... max allowed diff UTC <-> sonde time
 #define SONDEHUB_TIME_THRESHOLD (3)
 void sondehub_send_data(WiFiClient * client, SondeInfo * s, struct st_sondehub * conf) {
   Serial.println("sondehub_send_data()");
   Serial.printf("shState = %d\n", shState);
-
-  // max age of data in JSON request (in seconds)
-#define SONDEHUB_MAXAGE 15
+  shStats.offered++;
 
   char rs_msg[MSG_SIZE];
   char *w;
@@ -267,34 +362,33 @@ void sondehub_send_data(WiFiClient * client, SondeInfo * s, struct st_sondehub *
   }
 
   // Check if current sonde data is valid. If not, don't do anything....
-  if (*s->d.ser == 0) return;	// Don't send anything without serial number
+  if (*s->d.ser == 0) { shStats.skipped++; return; }	// Don't send anything without serial number
 
   // ## 20220303 - DL2MF - change compare must be || (OR) not && (AND)
-  if (((int)s->d.lat == 0) || ((int)s->d.lon == 0)) return;	// Sometimes these values are zeroes. Don't send those to the sondehub
-  if ((int)s->d.alt > 50000) return;	// If alt is too high don't send to SondeHub
+  if (((int)s->d.lat == 0) || ((int)s->d.lon == 0)) { shStats.skipped++; return; }	// Sometimes these values are zeroes. Don't send those to the sondehub
+  if ((int)s->d.alt > 50000) { shStats.skipped++; return; }	// If alt is too high don't send to SondeHub
   // M20 data does not include #sat information
-  if ( realtype != STYPE_M20 && (int)s->d.sats < 4) return;	// If not enough sats don't send to SondeHub
+  if ( realtype != STYPE_M20 && (int)s->d.sats < 4) { shStats.skipped++; return; }	// If not enough sats don't send to SondeHub
 
   // If not connected to sondehub, try reconnecting.
   // TODO: do this outside of main loop
   if (!client->connected()) {
     Serial.println("NO CONNECTION");
     shState = SH_DISCONNECTED;
+    shWaitStart = 0;
     if (!client->connect(conf->host, 80)) {
       Serial.println("Connection FAILED");
+      shStats.dropped++;
       return;
     }
     client->Client::setTimeout(0);  // does this work?
+    shStats.reconnects++;
     shState = SH_CONN_IDLE;
-  }
-
-  if ( shState == SH_CONN_WAITACK ) {
-    Serial.println("Previous SH-frame not yet ack'ed, not sending new data");
-    return;
   }
 
   if ( abs(now - (time_t)s->d.time) > (3600 * SONDEHUB_TIME_THRESHOLD) ) {
     Serial.printf("Sonde time %d too far from current UTC time %ld", s->d.time, now);
+    shStats.skipped++;
     return;
   }
 
@@ -425,19 +519,14 @@ void sondehub_send_data(WiFiClient * client, SondeInfo * s, struct st_sondehub *
   // otherwise (in SH_LOC_NONE mode) we dont include any position info
   sprintf(w, "}");
 
-  if (shState != SH_CONN_APPENDING) {
-    sondehub_send_header(client, s, conf, &timeinfo);
-    sondehub_send_next(client, s, conf, rs_msg, strlen(rs_msg), 1);
-    shState = SH_CONN_APPENDING;
-    shStart = now;
-  } else {
-    sondehub_send_next(client, s, conf, rs_msg, strlen(rs_msg), 0);
+  /* Anything held back while the last batch was being acknowledged goes out
+     first, oldest frame first, so the track stays in order. */
+  while (shQCount && shTryAppend(client, s, conf, shQueue[shQTail], shQueueLen[shQTail])) {
+    shQTail = (shQTail + 1) % SH_QUEUE_SLOTS;
+    shQCount--;
   }
-  if (now - shStart > SONDEHUB_MAXAGE) { // after MAXAGE seconds
-    sondehub_send_last(client, s, conf);
-    shState = SH_CONN_WAITACK;
-    shStart = 0;
-  }
+  if (!shTryAppend(client, s, conf, rs_msg, strlen(rs_msg)))
+    shQueuePush(rs_msg, strlen(rs_msg));
   //client->println(rs_msg);
   //Serial.println(rs_msg);
   //String response = client->readString();
@@ -452,6 +541,7 @@ void sondehub_finish_data(WiFiClient * client, SondeInfo * s, struct st_sondehub
     if (now - shStart > SONDEHUB_MAXAGE + 3) { // after MAXAGE seconds
       sondehub_send_last(client, s, conf);
       shState = SH_CONN_WAITACK;
+      shWaitStart = millis();
       shStart = 0;
     }
   }

@@ -50,6 +50,7 @@ extern const char *dfmSubtypeLong[];
 
 #if FEATURE_SONDEHUB || FEATURE_OPENWX
 extern WiFiClient shclient;
+extern WiFiClient apiclient;   /* OpenWX API - must not share shclient */
 extern int apiImportInterval;
 extern char apiImport;
 extern unsigned long time_last_update;

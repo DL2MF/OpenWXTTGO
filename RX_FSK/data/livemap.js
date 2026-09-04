@@ -694,10 +694,10 @@
 
 
   /* One System Health row driven by a -1/0/1 state from live.json. */
-  function healthRow(key, state, upText, downText) {
+  function healthRow(key, state, upText, downText, detail) {
     if (state == null || state < 0) { $('#health-' + key + '-row').hide(); return; }
     $('#health-' + key + '-row').show();
-    $('#health-' + key).text(state ? upText : downText);
+    $('#health-' + key).text(detail || (state ? upText : downText));
     $('#dot-' + key).attr('class',
       'status-indicator ' + (state ? 'status-healthy' : 'status-error'));
   }
@@ -737,7 +737,7 @@
        switched on. rx.mqtt / rx.shub are -1 (off), 0 (configured, not up),
        1 (up). */
     healthRow('mqtt', lastRxInfo.mqtt, 'connected', 'not connected');
-    healthRow('shub', lastRxInfo.shub, 'active', 'idle');
+    healthRow('shub', lastRxInfo.shub, 'active', 'idle', lastRxInfo.shubinfo);
 
     if (!lastFrameMs) {
       $('#health-lastframe').text('Never');

@@ -77,6 +77,13 @@ char apiImport = 0;
 unsigned long time_last_update = 0;
 #endif
 
+/* The OpenWX upload/import API gets its own socket. It used to share shclient
+   with the SondeHub uploader, and sondeapi_reply_handler() - which runs first
+   and unconditionally - drained every byte off it, so the "HTTP/1.1 200"
+   that releases SondeHub from SH_CONN_WAITACK was consumed by the wrong
+   handler and the uploader sat in WAITACK dropping frames. */
+WiFiClient apiclient;
+
 // JSON over TCP for communicating with the rdzwx-go Android app
 WiFiServer rdzserver(14570);
 WiFiClient rdzclient;
@@ -716,7 +723,7 @@ void loopDecoder() {
 
 
 #if FEATURE_API
-  sondeapi_reply_handler(&shclient);
+  sondeapi_reply_handler(&apiclient);
 #endif
 
 #if FEATURE_SONDEHUB
@@ -747,7 +754,7 @@ void loopDecoder() {
 
 #if FEATURE_API
     if (sonde.config.sondeapi.active) {
-      sondeapi_send_data(&shclient, s, &sonde.config.sondeapi);
+      sondeapi_send_data(&apiclient, s, &sonde.config.sondeapi);
     }
 #endif
 
@@ -771,7 +778,7 @@ void loopDecoder() {
 #endif
   } else {
 #if FEATURE_SONDEAPI
-    sondeapi_finish_data(&shclient, s, &sonde.config.sondeapi);
+    sondeapi_finish_data(&apiclient, s, &sonde.config.sondeapi);
 #endif
 #if FEATURE_SONDEHUB
     sondehub_finish_data(&shclient, s, &sonde.config.sondehub);
