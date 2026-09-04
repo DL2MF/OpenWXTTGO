@@ -60,10 +60,6 @@ void mysondyCommand(char *body, char *reply, size_t replyLen, bool serial);
    reply to send back, or NULL. */
 const char *mysondyFeed(struct MySondyRx *ctx, char c);
 
-/* True while an app command has pinned the receiver to one frequency. The
-   scan loop honours this: Sonde::receive() suppresses the channel advance. */
-extern bool mysondyPinned;
-
 /* --- serial transport -------------------------------------------------- */
 
 /* Takes over the USB port when config.mysondy.active is set: UART0 is stopped

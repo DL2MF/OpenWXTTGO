@@ -28,6 +28,7 @@
 #include "InputKeys.h"
 #include "FleetApi.h"
 #include "SondeStore.h"
+#include "Tune.h"
 #include "FEATURE_SONDEHUB.h"
 #include "GPSTask.h"   /* lastnmea[] */
 #include <axp20x.h>
@@ -1394,6 +1395,72 @@ void SetupAsyncServer() {
     int rescan = request->hasParam("scan") && request->getParam("scan")->value() != "0";
     sendBody(request, "application/json", createApiSpectrum(rescan));
   });
+  /* Manual tuning, the same thing a MySondy app does with o{f=...}o:
+     /api/tune?f=405.700&type=RS41 pins the receiver, /api/tune?release=1
+     hands it back to the scanner, no parameter just reports the state. */
+  server.on("/api/tune", HTTP_GET, [](AsyncWebServerRequest * request) {
+    if (request->hasParam("release")) {
+      rxTuneRelease();
+    } else if (request->hasParam("f")) {
+      double f = request->getParam("f")->value().toDouble();
+      int haveType = 0, type = 0;
+      if (request->hasParam("type")) {
+        String t = request->getParam("type")->value();
+        t.trim();
+        for (int i = 0; i < NSondeTypes; i++) {
+          String n = sondeTypeStr[i];
+          n.trim();
+          if (n.equalsIgnoreCase(t)) { type = i; haveType = 1; break; }
+        }
+        /* A numeric type is accepted too, so the caller does not have to know
+           the spelling of every name. */
+        if (!haveType && t.length() && isdigit((unsigned char)t[0])) {
+          int i = t.toInt();
+          if (i >= 0 && i < NSondeTypes) { type = i; haveType = 1; }
+        }
+        if (!haveType) {
+          sendBody(request, "application/json",
+                   "{\"ok\": false, \"error\": \"unknown sonde type\"}");
+          return;
+        }
+      }
+      if (f < 400.0 || f > 406.0) {
+        sendBody(request, "application/json",
+                 "{\"ok\": false, \"error\": \"frequency outside 400-406 MHz\"}");
+        return;
+      }
+      rxTuneRequest(f, haveType, type);
+    }
+    /* The request is applied by loop(), so report what was asked for rather
+       than what is tuned right now - that is still one pass away. */
+    static char buf[160];
+    snprintf(buf, sizeof(buf),
+             "{\"ok\": true, \"pinned\": %s, \"freq\": %.3f, \"type\": \"%s\"}",
+             rxPinned ? "true" : "false", rxTunedFreq(),
+             rxPinned ? sondeTypeName(rxTunedType()) : "");
+    sendBody(request, "application/json", buf);
+  });
+
+  /* The front-panel buttons, over HTTP. control.html does the same thing but
+     answers with a whole page; the map wants a one-line reply. */
+  server.on("/api/rxcontrol", HTTP_GET, [](AsyncWebServerRequest * request) {
+    String what = request->hasParam("do") ? request->getParam("do")->value() : "";
+    if (what == "scan") {
+      rxTuneRelease();            /* a manual pin would block the scan */
+      button1.pressed = KP_DOUBLE;
+    } else if (what == "rx") {
+      button1.pressed = KP_SHORT;
+    } else if (what == "spectrum") {
+      button1.pressed = KP_MID;
+    } else if (what == "reboot") {
+      pendingReboot = millis() + 500;
+    } else {
+      sendBody(request, "application/json", "{\"ok\": false, \"error\": \"unknown action\"}");
+      return;
+    }
+    sendBody(request, "application/json", "{\"ok\": true}");
+  });
+
   server.on("/api/frequency_repository", HTTP_GET, [](AsyncWebServerRequest * request) {
     sendBody(request, "application/json", createApiFreqRepo());
   });

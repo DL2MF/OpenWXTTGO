@@ -19,6 +19,7 @@
 #include "src/Display.h"
 #include "src/Scanner.h"
 #include "src/SondeStore.h"
+#include "src/Tune.h"
 #include "src/MySondy.h"
 #include "src/geteph.h"
 #include "src/rs92gps.h"
@@ -1017,6 +1018,9 @@ void loop() {
   Serial.print(" LNA Gain: "),
                Serial.println(gain);
 #endif
+  /* Apply a pending manual tune (map dialog or MySondy app command) here, on
+     the main loop task, where touching the rx task's state is safe. */
+  rxTuneApply();
   sondeStoreTick();
   sondeStoreFlush();
   loopWifiBackground();

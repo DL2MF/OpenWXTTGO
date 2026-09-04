@@ -3,6 +3,7 @@
 
 #include "Sonde.h"
 #include "MySondy.h"
+#include "Tune.h"
 #include "RS41.h"
 #include "RS92.h"
 #include "DFM.h"
@@ -553,15 +554,14 @@ void Sonde::receive() {
 	int event = keyevent;
 	if (!event) event = timeoutEvent(si);
 	int action = (event==EVT_NONE) ? ACT_NONE : disp.layout->actions[event];
-#if FEATURE_MYSONDY
-	/* A MySondy app command has pinned us to one frequency, so a timeout must
-	   not walk on to the next channel. A real keypress still gets through -
-	   the user can always take the receiver back from the app. */
-	if(mysondyPinned && !keyevent &&
+	/* A manual tune - from the map's Enter Frequency dialog or a MySondy app
+	   command - has pinned us to one frequency, so a timeout must not walk on
+	   to the next channel. A real keypress still gets through: the user can
+	   always take the receiver back. */
+	if(rxPinned && !keyevent &&
 	   (action==ACT_NEXTSONDE || action==ACT_PREVSONDE || (action>64&&action<128))) {
 		action = ACT_NONE;
 	}
-#endif
 	//if(action!=ACT_NONE) { Serial.printf("event %x: action is %x\n", event, action); }
 	// If action is to move to a different sonde index, we do update things here, set activate
 	// to force the sx1278 task to call sonde.setup(), and pass information about sonde to

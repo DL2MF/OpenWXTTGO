@@ -14,6 +14,7 @@
 #include <axp20x.h>
 #include <esp_bt.h>
 #include "MySondy.h"
+#include "Tune.h"
 
 #if FEATURE_MYSONDY
 
@@ -24,7 +25,6 @@ extern AXP20X_Class axp;
 extern bool axp192_found;
 extern SemaphoreHandle_t axpSemaphore;
 
-bool mysondyPinned = false;
 
 /* UART1 remapped onto the USB bridge pins once UART0 has released them. */
 #define MYSONDY_TX_PIN 1
@@ -197,48 +197,6 @@ int mysondySettingsLine(char *buf, size_t n, bool serial) {
 /* Which transport the frame being handled arrived on; see the "?" command. */
 static bool cmdSerial = true;
 
-static volatile bool pendingPin = false;
-static double        pendingPinFreq = 0;
-static SondeType     pendingPinType = STYPE_RS41;
-static bool          pendingPinHasType = false;
-static int           pinnedSlot = -1;
-
-static void requestPin(double mhz, int haveType, SondeType type) {
-  if (mhz < 400.0 || mhz > 406.0) return;   /* the band this receiver covers */
-  pendingPinFreq = mhz;
-  pendingPinHasType = haveType;
-  if (haveType) pendingPinType = type;
-  pendingPin = true;
-}
-
-/* Apply a pending pin. Main loop task only. */
-static void applyPin() {
-  if (!pendingPin) return;
-  pendingPin = false;
-
-  /* Use a slot past the channels read from qrg.txt, so a pin never overwrites
-     one of the user's own frequencies. Only when the list is completely full
-     do we fall back to the last slot, which is what nextRxFreq() uses. */
-  if (pinnedSlot < 0)
-    pinnedSlot = (sonde.nSonde < sonde.config.maxsonde) ? sonde.nSonde
-                                                        : sonde.config.maxsonde - 1;
-  if (pinnedSlot < 0) return;
-
-  SondeInfo *si = &sonde.sondeList[pinnedSlot];
-  si->active = 1;
-  si->freq = pendingPinFreq;
-  if (pendingPinHasType) si->type = pendingPinType;
-  strncpy(si->launchsite, "MySondy", sizeof(si->launchsite) - 1);
-  si->launchsite[sizeof(si->launchsite) - 1] = 0;
-
-  sonde.currentSonde = pinnedSlot;
-  rxtask.currentSonde = pinnedSlot;
-  /* -1 means the rx task has consumed the previous request; anything else is a
-     transition still in flight, and overwriting it would lose that one. */
-  if (rxtask.activate == -1) rxtask.activate = ACT_SONDE(pinnedSlot);
-  mysondyPinned = true;
-}
-
 /* Per-frame state. "Always first the frequency then the type", and either may
    also arrive alone, so both are collected and applied when the frame ends
    rather than as each token is seen. */
@@ -297,7 +255,7 @@ void mysondyCommand(char *body, char *reply, size_t replyLen, bool serial) {
   }
   /* "o{f=404.2}o", "o{tipo=2}o" and "o{f=404.35/tipo=1}o" are all valid. */
   if (frameHasFreq || frameHasType)
-    requestPin(frameHasFreq ? frameFreq : sonde.si()->freq, frameHasType, frameType);
+    rxTuneRequest(frameHasFreq ? frameFreq : sonde.si()->freq, frameHasType, frameType);
 }
 
 /* Byte-wise framing: everything between "o{" and "}o". Anything else is
@@ -354,9 +312,6 @@ void mysondySetup() {
 }
 
 void mysondyLoop() {
-  /* Runs even when the serial transport is off: a BLE command also lands here
-     to be applied on the main loop task. */
-  applyPin();
   if (!serialActive) return;
   while (Serial1.available()) {
     const char *reply = mysondyFeed(&serialRx, (char)Serial1.read());

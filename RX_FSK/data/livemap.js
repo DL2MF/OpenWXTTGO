@@ -775,7 +775,11 @@
     }).join(''));
   }
 
+  /* The tune dialog offers these as one-click shortcuts. */
+  var lastScanList = [];
+
   function renderScanTable(sondeList) {
+    lastScanList = sondeList || [];
     var tb = $('#scanTable tbody').empty();
     if (!sondeList || !sondeList.length) {
       tb.append('<tr><td colspan="9" class="text-muted text-center">No data yet.</td></tr>');
@@ -813,7 +817,12 @@
     $('#rx-ip').text((rx.ip || '-') + (rx.ap ? ' (AP)' : ''));
     $('#rx-wifirssi').text(rx.wifirssi != null ? rx.wifirssi + ' dBm' : '-');
     $('#rx-eph').text(rx.eph || '-');
-    if (rx.version) { $('#nav-version').text((rx.call || 'DL2MF') + ' – ' + rx.version); }
+    /* Callsign and the short version the map popup uses ("2.46"), not the
+       build identifier - "DL2MF-7 - v2.46". */
+    var shortVer = String(rx.sw || '').replace(/^\S+\s+/, '');
+    if (rx.call || shortVer) {
+      $('#nav-version').text((rx.call || '') + (shortVer ? ' \u2013 v' + shortVer : ''));
+    }
 
     var cur = j.sonde || {};
     $('#cur-ch').text(rx.current != null ? rx.current + 1 : '-');
@@ -1045,8 +1054,236 @@
     $('#settingsModal').modal('hide');
   });
 
-  $('#nav-receiver-status').on('click', function () { $('#receiverStatusModal').modal('show'); });
-  $('#nav-scanlist').on('click', function () { $('#scanListModal').modal('show'); });
+  /* --------------------------------------------------- header dropdowns */
+  function closeMenus(except) {
+    $('.owx-dd').each(function () { if (this !== except) $(this).removeClass('open'); });
+  }
+  $('#nav-menu, #nav-system').on('click', function (e) {
+    e.stopPropagation();
+    var dd = $(this).parent();
+    var wasOpen = dd.hasClass('open');
+    closeMenus();
+    if (!wasOpen) dd.addClass('open');
+  });
+  /* Bound on the anchors themselves, not delegated: the item handlers below
+     return false, which stops propagation before a delegated handler on the
+     menu would ever see the click - and the menu would stay open. */
+  $('.owx-dd-menu a').on('click', function () { closeMenus(); });
+  $(document).on('click', function () { closeMenus(); });
+
+  $('#mi-receiver').on('click', function () { $('#receiverStatusModal').modal('show'); return false; });
+  $('#mi-channels').on('click', function () { $('#scanListModal').modal('show'); return false; });
+  $('#mi-settings').on('click', function () { loadSettingsForm(); $('#settingsModal').modal('show'); return false; });
+  $('#mi-config').on('click', function () {
+    $('#configFrame').attr('src', 'config.html');
+    $('#configModal').modal('show');
+    return false;
+  });
+  $('#configModal').on('hidden.bs.modal', function () { $('#configFrame').attr('src', ''); });
+
+  /* Start Scanning: release any manual pin, then the same action as a double
+     keypress on button 1. */
+  $('#mi-scan').on('click', function () {
+    $.getJSON('api/rxcontrol?do=scan')
+      .done(function () { flashBadge('Scanner restarted'); })
+      .fail(function () { flashBadge('Receiver did not answer'); });
+    return false;
+  });
+
+  /* A short toast over the map. The status badge is rewritten by the live
+     poll every second, so it cannot carry a message. */
+  function flashBadge(text) {
+    var t = $('#owx-toast');
+    if (!t.length) {
+      t = $('<div id="owx-toast"></div>').appendTo('.map-pane');
+    }
+    t.text(text).stop(true, true).fadeIn(120).delay(2200).fadeOut(400);
+  }
+
+  /* ------------------------------------------------- Enter Frequency */
+  $('#mi-freq').on('click', function () {
+    refreshTuneState();
+    /* Offer the channels the receiver already knows, so the common case is
+       one click rather than typing a frequency. */
+    var seen = {}, html = '';
+    (lastScanList || []).forEach(function (c) {
+      if (!c.freq || seen[c.freq]) return;
+      seen[c.freq] = 1;
+      html += '<button type="button" class="btn btn-default btn-xs tune-quick" data-f="' +
+        Number(c.freq).toFixed(3) + '" data-t="' + esc((c.type || '').trim()) +
+        '" style="margin:0 4px 4px 0;">' + Number(c.freq).toFixed(3) + '</button>';
+    });
+    $('#tune-quick').html(html);
+    $('#tuneModal').modal('show');
+    return false;
+  });
+  $('#tune-quick').on('click', '.tune-quick', function () {
+    $('#tune-freq').val($(this).data('f'));
+    var t = String($(this).data('t') || '').trim();
+    if (t) $('#tune-type').val(t);
+  });
+  function refreshTuneState() {
+    $.getJSON('api/tune').done(function (j) {
+      $('#tune-state').html(j && j.pinned
+        ? '<i class="fa fa-lock" style="color:#d9534f"></i> Held on <b>' +
+          Number(j.freq).toFixed(3) + ' MHz</b> (' + esc(String(j.type).trim()) + ')'
+        : '<i class="fa fa-refresh"></i> Scanning the channel list.');
+    }).fail(function () { $('#tune-state').text(''); });
+  }
+  $('#tune-apply').on('click', function () {
+    var f = parseFloat($('#tune-freq').val());
+    if (!isFinite(f) || f < 400 || f > 406) {
+      $('#tune-msg').text('Enter a frequency between 400 and 406 MHz.');
+      return;
+    }
+    $('#tune-msg').text('Tuning\u2026');
+    $.getJSON('api/tune?f=' + f.toFixed(3) + '&type=' + encodeURIComponent($('#tune-type').val()))
+      .done(function (j) {
+        $('#tune-msg').text(j && j.ok ? 'Tuned.' : ((j && j.error) || 'Rejected.'));
+        setTimeout(refreshTuneState, 1200);
+      })
+      .fail(function () { $('#tune-msg').text('Receiver did not answer.'); });
+  });
+  $('#tune-release').on('click', function () {
+    $.getJSON('api/tune?release=1').always(function () {
+      $('#tune-msg').text('Released.');
+      setTimeout(refreshTuneState, 1200);
+    });
+  });
+
+  /* ------------------------------------------------------- Spectrum */
+  $('#mi-spectrum').on('click', function () {
+    $('#spectrumModal').modal('show');
+    loadSpectrum(0);
+    return false;
+  });
+  $('#spec-rescan').on('click', function () {
+    $('#spec-msg').text('Sweeping\u2026');
+    loadSpectrum(1);
+    /* The sweep runs on the main loop, so the fresh result only shows up on
+       the next poll. */
+    setTimeout(function () { loadSpectrum(0); }, 3000);
+  });
+  $('#spectrumModal').on('shown.bs.modal', function () { drawSpectrum(lastSpectrum); });
+
+  var lastSpectrum = null;
+  function loadSpectrum(rescan) {
+    $.getJSON('api/spectrum' + (rescan ? '?scan=1' : ''))
+      .done(function (j) {
+        lastSpectrum = j;
+        $('#spec-msg').text('');
+        $('#spec-age').text(j && j.age_s >= 0 ? 'swept ' + j.age_s + ' s ago' : 'no sweep yet');
+        drawSpectrum(j);
+      })
+      .fail(function () { $('#spec-msg').text('Receiver did not answer.'); });
+  }
+
+  /* Plain canvas rather than a charting library: this page is served from the
+     TTGO's own flash and every kB of SPIFFS counts. */
+  function drawSpectrum(j) {
+    var cv = document.getElementById('specCanvas');
+    if (!cv) return;
+    var ratio = window.devicePixelRatio || 1;
+    var w = cv.clientWidth || 900, h = cv.clientHeight || 340;
+    cv.width = w * ratio; cv.height = h * ratio;
+    var g = cv.getContext('2d');
+    g.setTransform(ratio, 0, 0, ratio, 0, 0);
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = '#0e1621'; g.fillRect(0, 0, w, h);
+    if (!j || !j.power_db || !j.power_db.length) {
+      g.fillStyle = '#8a94a2'; g.font = '13px sans-serif'; g.textAlign = 'center';
+      g.fillText('No sweep taken yet - press "New sweep".', w / 2, h / 2);
+      return;
+    }
+    var pow = j.power_db, frq = j.freqs_mhz || [];
+    var L = 46, R = 12, T = 12, B = 26;
+    var pw = w - L - R, ph = h - T - B;
+    var lo = Math.min.apply(null, pow), hi = Math.max.apply(null, pow);
+    if (hi - lo < 6) { hi = lo + 6; }
+    lo -= 2; hi += 2;
+    var x = function (i) { return L + (pow.length < 2 ? 0 : i * pw / (pow.length - 1)); };
+    var y = function (v) { return T + ph - (v - lo) * ph / (hi - lo); };
+
+    g.strokeStyle = '#1d2a3a'; g.lineWidth = 1;
+    g.fillStyle = '#8a94a2'; g.font = '11px sans-serif';
+    g.textAlign = 'right'; g.textBaseline = 'middle';
+    for (var k = 0; k <= 4; k++) {
+      var v = lo + (hi - lo) * k / 4, yy = Math.round(y(v)) + 0.5;
+      g.beginPath(); g.moveTo(L, yy); g.lineTo(w - R, yy); g.stroke();
+      g.fillText(v.toFixed(0), L - 6, yy);
+    }
+    g.textAlign = 'center'; g.textBaseline = 'top';
+    for (var k2 = 0; k2 <= 5 && frq.length; k2++) {
+      var idx = Math.round((pow.length - 1) * k2 / 5);
+      g.fillText(Number(frq[idx]).toFixed(2), x(idx), h - B + 6);
+    }
+
+    function hline(val, color) {
+      if (val == null || !isFinite(val)) return;
+      g.save(); g.strokeStyle = color; g.setLineDash([5, 4]);
+      var yy = Math.round(y(val)) + 0.5;
+      g.beginPath(); g.moveTo(L, yy); g.lineTo(w - R, yy); g.stroke(); g.restore();
+    }
+    /* The SX1278 scanner uses one number for both: config.noisefloor is the
+       level a bin has to beat to count as a signal. */
+    hline(j.noise_floor, '#d9b451');
+
+    g.strokeStyle = '#4da3ff'; g.lineWidth = 1.2;
+    g.beginPath();
+    for (var i = 0; i < pow.length; i++) {
+      if (i === 0) g.moveTo(x(i), y(pow[i])); else g.lineTo(x(i), y(pow[i]));
+    }
+    g.stroke();
+
+    (j.signals || []).forEach(function (sig) {
+      var f = Number(sig.frequency_mhz != null ? sig.frequency_mhz : sig.freq);
+      if (!isFinite(f) || !frq.length) return;
+      var best = 0, bd = 1e9;
+      for (var i = 0; i < frq.length; i++) {
+        var d = Math.abs(frq[i] - f);
+        if (d < bd) { bd = d; best = i; }
+      }
+      var px = x(best), py = y(pow[best]);
+      g.fillStyle = '#7ee787';
+      g.beginPath(); g.arc(px, py, 4, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#9be9a8'; g.font = '11px sans-serif';
+      g.textAlign = 'left'; g.textBaseline = 'bottom';
+      g.fillText(f.toFixed(3) + ' MHz', px + 7, py - 3);
+    });
+  }
+
+  /* -------------------------------------------------------- Logfile */
+  $('#mi-logfile').on('click', function () { loadLogTable(); $('#logModal').modal('show'); return false; });
+  $('#log-refresh').on('click', loadLogTable);
+  function loadLogTable() {
+    $('#log-msg').text('');
+    $.getJSON('api/lastsondes').done(function (j) {
+      var rows = (j && j.sondes) || [];
+      if (!rows.length) {
+        $('#logTable tbody').html('<tr><td colspan="9" class="text-muted text-center">Nothing stored yet.</td></tr>');
+        return;
+      }
+      rows.sort(function (a, b) { return (b.time || 0) - (a.time || 0); });
+      $('#logTable tbody').html(rows.map(function (r) {
+        var pos = (r.lat != null && r.lon != null)
+          ? Number(r.lat).toFixed(4) + ', ' + Number(r.lon).toFixed(4) : '-';
+        var n = (r.track || []).length;
+        return '<tr>' +
+          '<td><b>' + esc(r.serial) + '</b></td>' +
+          '<td>' + esc((r.type || '-').trim()) + '</td>' +
+          '<td>' + (r.freq ? Number(r.freq).toFixed(3) : '-') + '</td>' +
+          '<td>' + pos + '</td>' +
+          '<td>' + (r.alt != null ? Math.round(r.alt) + ' m' : '-') + '</td>' +
+          '<td>' + fmtClimb(r.climb) + '</td>' +
+          '<td>' + (r.frames || 0) + '</td>' +
+          '<td>' + (n ? n + ' pts' : '&ndash;') + '</td>' +
+          '<td>' + fmtLocalTs(r.time) + '</td></tr>';
+      }).join(''));
+      $('#log-msg').text(rows.length + ' stored, kept up to ' + (j.max_age_h || 72) + ' h');
+    }).fail(function () {
+      $('#logTable tbody').html('<tr><td colspan="9" class="text-danger text-center">Receiver did not answer.</td></tr>');
+    });
+  }
 
   /* Edit: swap the live table for the receiver's own QRG page, so the channel
      list can be changed on the fly. The iframe is same-origin (both are served
@@ -1091,7 +1328,6 @@
     $('#scanEditBtn').html('<i class="fa fa-pencil"></i> Edit');
     $('#scanMsg').text('');
   });
-  $('#nav-settings').on('click', function () { loadSettingsForm(); $('#settingsModal').modal('show'); });
   /* The About box is about.js's now - the same one index.html and the
      dashboard show, so there is one dialog to maintain instead of three. */
   $('#nav-about').on('click', function () { return showAbout(); });

@@ -31,6 +31,22 @@ html,body{height:100%;margin:0;overflow:hidden;}
 .about-btn-orange{color:#ffcc88;border-color:#ffcc88;}
 .about-btn-orange:hover,.about-btn-orange:focus{color:#2b1a00;background-color:#ffcc88;border-color:#ffcc88;}
 .navbar-text-owx{color:rgba(255,255,255,0.45);margin-left:40px;font-size:0.85rem;}
+/* Own dropdown rather than Bootstrap's: the navbar buttons are .btn-owx, not
+   .btn, so .dropdown-toggle brings styling that does not match them. */
+.owx-dd{position:relative;display:inline-block;}
+.owx-dd-menu{display:none;position:absolute;right:0;top:calc(100% + 6px);min-width:210px;background:#fff;border:1px solid #d6dae0;border-radius:4px;box-shadow:0 6px 18px rgba(0,0,0,.22);padding:6px 0;z-index:1100;}
+.owx-dd.open .owx-dd-menu{display:block;}
+.owx-dd-menu a{display:block;padding:8px 18px;color:#333;text-decoration:none;font-size:14px;white-space:nowrap;}
+.owx-dd-menu a:hover,.owx-dd-menu a:focus{background:#eef4fb;color:#1b62b3;}
+.owx-dd-menu a .fa{width:18px;margin-right:8px;color:#3f84dd;}
+.owx-dd-sep{height:1px;background:#e6e9ee;margin:6px 0;}
+/* spectrum plot */
+#specWrap{background:#0e1621;border-radius:4px;padding:6px;}
+#specCanvas{width:100%;height:340px;display:block;}
+.spec-legend{color:#9aa4b2;font-size:12px;margin:6px 2px 0;display:flex;gap:18px;flex-wrap:wrap;}
+.spec-legend i{font-style:normal;margin-right:5px;}
+#logTable td,#logTable th{font-size:12px;}
+#owx-toast{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:24px;z-index:1200;background:rgba(20,28,40,.92);color:#fff;padding:8px 16px;border-radius:4px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.3);}
 
 /* ---- OpenWXSDR-style layout: map + right sidebar ---- */
 .content-wrap{position:fixed;top:64px;left:0;right:0;bottom:0;display:flex;overflow:hidden;}
@@ -158,10 +174,27 @@ html,body{height:100%;margin:0;overflow:hidden;}
       <span class="openwx-open"><i class="fa fa-wifi" id="wifi-activity"></i> TTGO</span>
     </span>
     <div class="navbar-btns">
-      <button type="button" class="btn-owx menu-btn-green" id="nav-receiver-status"><i class="fa fa-exchange"></i> Receiver status</button>
-      <button type="button" class="btn-owx btn-owx-info" id="nav-scanlist"><i class="fa fa-table"></i> Scan list</button>
-      <button type="button" class="btn-owx btn-owx-info" id="nav-settings"><i class="fa fa-cog"></i> Settings</button>
-      <a class="btn-owx btn-owx-info" href="index.html"><i class="fa fa-arrow-left"></i> TTGO</a>
+      <div class="owx-dd">
+        <button type="button" class="btn-owx menu-btn-green" id="nav-menu"><i class="fa fa-cog"></i> Menu <span class="caret"></span></button>
+        <div class="owx-dd-menu" id="dd-menu">
+          <a href="#" id="mi-freq"><i class="fa fa-rss"></i> Enter Frequency</a>
+          <a href="#" id="mi-channels"><i class="fa fa-list"></i> Fixed Channels</a>
+          <a href="#" id="mi-scan"><i class="fa fa-search"></i> Start Scanning</a>
+          <a href="#" id="mi-spectrum"><i class="fa fa-bar-chart"></i> Show Spectrum</a>
+        </div>
+      </div>
+      <div class="owx-dd">
+        <button type="button" class="btn-owx btn-owx-info" id="nav-system"><i class="fa fa-sliders"></i> System <span class="caret"></span></button>
+        <div class="owx-dd-menu" id="dd-system">
+          <a href="dashboard.html"><i class="fa fa-tachometer"></i> System Dashboard</a>
+          <a href="#" id="mi-config"><i class="fa fa-cogs"></i> Configuration</a>
+          <a href="#" id="mi-receiver"><i class="fa fa-exchange"></i> Receiver</a>
+          <a href="#" id="mi-logfile"><i class="fa fa-file-text-o"></i> Logfile</a>
+          <a href="#" id="mi-settings"><i class="fa fa-map-o"></i> Settings</a>
+          <div class="owx-dd-sep"></div>
+          <a href="index.html"><i class="fa fa-arrow-left"></i> TTGO setup pages</a>
+        </div>
+      </div>
       <button type="button" class="btn-owx about-btn-orange" id="nav-about"><i class="fa fa-info-circle"></i> About</button>
       <style>
 .owx-ble{display:none;align-items:center;gap:6px;margin-left:10px;color:#9aa4b2;font-size:12px;font-weight:600}
@@ -386,6 +419,103 @@ load();setInterval(load,5000);})();
   </div>
 </div>
 
+<div class="modal fade" id="tuneModal" tabindex="-1" role="dialog">
+  <div class="modal-dialog" role="document" style="max-width:520px;">
+    <div class="modal-content">
+      <div class="modal-header"><button type="button" class="close" data-dismiss="modal">&times;</button><h4 class="modal-title"><i class="fa fa-rss"></i> Enter Frequency</h4></div>
+      <div class="modal-body">
+        <p class="text-muted" style="font-size:13px;">Holds the receiver on one channel, exactly as a MySondy app does. The scanner stops advancing until you release it or start scanning again.</p>
+        <div class="row">
+          <div class="col-xs-7">
+            <div class="form-group">
+              <label>Frequency (MHz)</label>
+              <input type="number" class="form-control" id="tune-freq" step="0.001" min="400" max="406" placeholder="405.700">
+            </div>
+          </div>
+          <div class="col-xs-5">
+            <div class="form-group">
+              <label>Sonde type</label>
+              <select class="form-control" id="tune-type">
+                <option value="RS41">RS41</option>
+                <option value="DFM">DFM</option>
+                <option value="RS92">RS92</option>
+                <option value="M20">M20</option>
+                <option value="M10">M10</option>
+                <option value="Mxx">M10/M20</option>
+                <option value="MP3H">MP3-H1</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div id="tune-quick" style="margin-bottom:10px;"></div>
+        <div id="tune-state" class="text-muted" style="font-size:13px;"></div>
+      </div>
+      <div class="modal-footer">
+        <span id="tune-msg" class="text-muted" style="float:left;font-size:12px;line-height:32px;"></span>
+        <button type="button" class="btn btn-default" id="tune-release"><i class="fa fa-unlock"></i> Release</button>
+        <button type="button" class="btn btn-primary" id="tune-apply"><i class="fa fa-check"></i> Tune</button>
+        <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="spectrumModal" tabindex="-1" role="dialog">
+  <div class="modal-dialog modal-lg" role="document" style="width:95%;max-width:1100px;">
+    <div class="modal-content">
+      <div class="modal-header"><button type="button" class="close" data-dismiss="modal">&times;</button><h4 class="modal-title"><i class="fa fa-bar-chart"></i> Spectrum scan &ndash; SX1278</h4></div>
+      <div class="modal-body">
+        <div id="specWrap"><canvas id="specCanvas"></canvas></div>
+        <div class="spec-legend">
+          <span><i style="color:#4da3ff">&#9473;&#9473;</i>Power (dB)</span>
+          <span><i style="color:#d9b451">- -</i>Detection threshold</span>
+          <span><i style="color:#7ee787">&#9679;</i>Peaks</span>
+          <span id="spec-age" style="margin-left:auto;"></span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span id="spec-msg" class="text-muted" style="float:left;font-size:12px;line-height:32px;"></span>
+        <button type="button" class="btn btn-warning" id="spec-rescan"><i class="fa fa-refresh"></i> New sweep</button>
+        <button type="button" class="btn btn-primary" data-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="logModal" tabindex="-1" role="dialog">
+  <div class="modal-dialog modal-lg" role="document" style="width:95%;max-width:1000px;">
+    <div class="modal-content">
+      <div class="modal-header"><button type="button" class="close" data-dismiss="modal">&times;</button><h4 class="modal-title"><i class="fa fa-file-text-o"></i> Logfile &ndash; stored sondes</h4></div>
+      <div class="modal-body">
+        <p class="text-muted" style="font-size:13px;">Everything the receiver kept in flash across reboots. Track points are the sampled tail of each flight, one point per 30&nbsp;s.</p>
+        <div class="table-responsive">
+          <table class="table table-condensed table-striped" id="logTable">
+            <thead><tr><th>Serial</th><th>Type</th><th>Freq</th><th>Last position</th><th>Alt</th><th>Climb</th><th>Frames</th><th>Track</th><th>Last seen</th></tr></thead>
+            <tbody><tr><td colspan="9" class="text-muted text-center">Loading&hellip;</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span id="log-msg" class="text-muted" style="float:left;font-size:12px;line-height:32px;"></span>
+        <button type="button" class="btn btn-default" id="log-refresh"><i class="fa fa-refresh"></i> Refresh</button>
+        <button type="button" class="btn btn-primary" data-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="configModal" tabindex="-1" role="dialog">
+  <div class="modal-dialog modal-lg" role="document" style="width:95%;max-width:980px;">
+    <div class="modal-content">
+      <div class="modal-header"><button type="button" class="close" data-dismiss="modal">&times;</button><h4 class="modal-title"><i class="fa fa-cogs"></i> Configuration</h4></div>
+      <div class="modal-body" style="padding:0;">
+        <iframe id="configFrame" src="" style="width:100%;height:70vh;border:0;"></iframe>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-primary" data-dismiss="modal">Close</button></div>
+    </div>
+  </div>
+</div>
+
 <!-- About: injected by about.js, shared with index.html and the dashboard -->
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
@@ -393,6 +523,6 @@ load();setInterval(load,5000);})();
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet-easybutton@2/src/easy-button.js"></script>
 <script src="about.js"></script>
-<script src="livemap.js?v=20260903a"></script>
+<script src="livemap.js?v=20260904a"></script>
 </body>
 </html>
