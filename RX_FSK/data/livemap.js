@@ -652,17 +652,27 @@
     });
   }
 
-  /* The receiver keeps up to ten sampled points per sonde across a reboot, so
-     the descent direction is visible again after a restart. Drawn like an
-     inactive live track: dimmed and dashed, with the last position appended
-     so the line actually reaches the marker. */
+  /* The receiver stores the whole flight, sampled by phase - one point a
+     minute on the way up, one a second in the last 250 m. That is a few
+     hundred points per sonde, so it is fetched from /api/track once per
+     serial (and again only when the point count changes) rather than being
+     carried in every poll. Drawn like an inactive live track: dimmed and
+     dashed, with the last position appended so the line reaches the marker. */
+  var trackCache = {};      /* serial -> {points: n, pts: [[lat,lon,alt,t],...]} */
+  var trackPending = {};
+
   function syncStoredTrack(s, lat, lon) {
-    var pts = (s.track || []).filter(function (p) {
-      return p && isFinite(p[0]) && isFinite(p[1]) && !(p[0] === 0 && p[1] === 0);
-    }).map(function (p) { return [p[0], p[1]]; });
-    if (!pts.length) return;
+    var have = trackCache[s.serial];
+    if (!have || have.points !== (s.points || 0)) {
+      fetchStoredTrack(s, lat, lon);
+      if (!have) return;
+    }
+    /* Leaflet takes [lat,lon] or [lat,lon,alt]; a four-element point (the
+       stored ones carry a timestamp too) makes L.latLng return null and the
+       whole polyline throws on projection. */
+    var pts = have.pts.map(function (p) { return [p[0], p[1]]; });
     var last = pts[pts.length - 1];
-    if (last[0] !== lat || last[1] !== lon) pts.push([lat, lon]);
+    if (!last || last[0] !== lat || last[1] !== lon) pts.push([lat, lon]);
     if (pts.length < 2) return;
     var sig = pts.length + ':' + s.time;
     var t = storedTracks[s.serial];
@@ -675,6 +685,35 @@
       return;
     }
     if (t._sig !== sig) { t.setLatLngs(pts); t._sig = sig; }
+  }
+
+  /* "lat,lon,alt,unixtime" per line. Parsed here rather than server-side
+     because the receiver can stream the file for free but cannot build the
+     JSON without a buffer it does not have. */
+  function parseTrackCsv(text) {
+    var out = [];
+    (text || '').split('\n').forEach(function (line) {
+      if (!line) return;
+      var f = line.split(',');
+      var la = parseFloat(f[0]), lo = parseFloat(f[1]);
+      if (!isFinite(la) || !isFinite(lo) || (la === 0 && lo === 0)) return;
+      out.push([la, lo, parseFloat(f[2]), parseInt(f[3], 10)]);
+    });
+    return out;
+  }
+
+  function fetchStoredTrack(s, lat, lon, cb) {
+    var ser = s.serial;
+    if (trackPending[ser]) return;
+    trackPending[ser] = 1;
+    $.ajax({ url: 'api/track?ser=' + encodeURIComponent(ser), dataType: 'text' })
+      .done(function (txt) {
+        trackCache[ser] = { points: s.points || 0, pts: parseTrackCsv(txt) };
+        if (cb) cb(trackCache[ser].pts);
+        else if (lat != null) syncStoredTrack(s, lat, lon);
+      })
+      .fail(function () { if (cb) cb([]); })
+      .always(function () { delete trackPending[ser]; });
   }
 
   window.focusStored = function (ser) {
@@ -1277,7 +1316,7 @@
       $('#logTable tbody').html(logRows.map(function (r, i) {
         var pos = (r.lat != null && r.lon != null)
           ? Number(r.lat).toFixed(4) + ', ' + Number(r.lon).toFixed(4) : '-';
-        var n = (r.track || []).length;
+        var n = r.points || 0;
         return '<tr>' +
           '<td><b>' + esc(r.serial) + '</b></td>' +
           '<td>' + esc((r.type || '-').trim()) + '</td>' +
@@ -1313,14 +1352,14 @@
 
   /* One track per sonde, plus a waypoint on the last known position - that is
      the one a navigation app shows when you go looking for the sonde. */
-  function sondeGpx(r) {
+  function sondeGpx(r, track) {
     var esx = function (v) {
       return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) {
         return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
       });
     };
     var iso = function (t) { return t ? new Date(t * 1000).toISOString() : ''; };
-    var pts = (r.track || []).filter(function (p) {
+    var pts = (track || []).filter(function (p) {
       return p && isFinite(p[0]) && isFinite(p[1]) && !(p[0] === 0 && p[1] === 0);
     }).slice();
     /* the stored last position is newer than every sampled point */
@@ -1366,12 +1405,19 @@
   $('#logTable').on('click', '.log-gpx', function () {
     var r = logRows[Number($(this).data('i'))];
     if (!r) return;
-    var d = r.time ? new Date(r.time * 1000) : new Date();
-    var stamp = d.getUTCFullYear() +
-      ('0' + (d.getUTCMonth() + 1)).slice(-2) + ('0' + d.getUTCDate()).slice(-2);
-    download(String(r.serial).replace(/[^A-Za-z0-9_-]/g, '') + '-' + stamp + '.gpx',
-             sondeGpx(r), 'application/gpx+xml');
-    $('#log-msg').text('Exported ' + r.serial + '.gpx');
+    var btn = $(this).prop('disabled', true);
+    $('#log-msg').text('Reading the track from the receiver\u2026');
+    /* The track lives in its own file on the receiver, so the export fetches
+       it rather than exporting whatever the list happened to carry. */
+    fetchStoredTrack(r, null, null, function (pts) {
+      var d = r.time ? new Date(r.time * 1000) : new Date();
+      var stamp = d.getUTCFullYear() +
+        ('0' + (d.getUTCMonth() + 1)).slice(-2) + ('0' + d.getUTCDate()).slice(-2);
+      download(String(r.serial).replace(/[^A-Za-z0-9_-]/g, '') + '-' + stamp + '.gpx',
+               sondeGpx(r, pts), 'application/gpx+xml');
+      $('#log-msg').text('Exported ' + r.serial + ' (' + pts.length + ' points)');
+      btn.prop('disabled', false);
+    });
   });
 
   /* Imported tracks are a browser-side overlay: the file is read here and

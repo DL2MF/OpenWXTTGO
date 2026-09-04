@@ -1,11 +1,15 @@
 /*
  * SondeStore.h
- * Last known position of recently decoded sondes, kept across a reboot.
+ * Last known position of recently decoded sondes, kept across a reboot, and
+ * the flight track behind each one.
  *
- * The table lives in RAM and is flushed to /lastsondes.txt at most every few
- * minutes, so a restart (or a power cut in the field) does not lose the
- * landing position of a sonde that was being tracked. Entries older than
- * SONDESTORE_MAX_AGE are dropped on load and on flush.
+ * Two files per concern. /lastsondes.txt is the index: one line per sonde with
+ * its last position, flushed at most every few minutes, so a restart (or a
+ * power cut in the field) does not lose the landing position of a sonde that
+ * was being tracked. The track itself lives in /trk_<serial>.csv, appended a
+ * buffer at a time, because a flight is far too much data to rewrite whole on
+ * every update. Entries older than SONDESTORE_MAX_AGE are dropped on load and
+ * on flush, and their track file goes with them.
  *
  * SPDX-License-Identifier: GPL-2.0+
  */
@@ -18,13 +22,16 @@
 #define SONDESTORE_MAX      16          /* entries kept */
 #define SONDESTORE_MAX_AGE  (72*3600)   /* seconds; 72 h as requested */
 
-/* A short tail of the track, so a restart still shows which way the sonde was
-   going on its way down. Sampled rather than "the last N frames": ten
-   consecutive frames can span ten seconds and show no direction at all,
-   whereas one point per 30 s covers the last five minutes of the descent. */
-#define SONDESTORE_TAIL      10         /* points kept per sonde */
-#define SONDESTORE_TAIL_SEC  30         /* seconds between sampled points */
-#define SONDESTORE_STALE_SEC 120        /* silence after which the tail is written */
+/* Points are buffered in RAM and appended to the track file a bufferful at a
+   time: one flash write per buffer instead of one per point. Ten points is
+   ten minutes of climb, ten seconds of the final descent. */
+#define SONDESTORE_BUF       10
+/* Ceiling per track file. A normal flight samples a little over 200 points
+   under the rules below, so this only bites on a sonde heard far longer than
+   one flight - a ground station, or a balloon that never burst. */
+#define SONDESTORE_TRACK_MAX 500
+/* Silence after which a track is final and its buffer is written out. */
+#define SONDESTORE_STALE_SEC 120
 
 struct TrackPt {
 	float    lat, lon, alt;
@@ -41,33 +48,45 @@ struct StoredSonde {
 	float  hs;          /* horizontal speed m/s at that position, 0 if unknown */
 	uint32_t time;      /* unix seconds of the last position */
 	uint32_t frames;    /* receptions counted while it was tracked */
-	TrackPt  tail[SONDESTORE_TAIL];  /* oldest first */
-	uint8_t  nTail;
-	uint8_t  tailSaved; /* 1 once this track has been written to flash */
-	uint32_t lastTailT; /* time of the last sampled point */
+	TrackPt  buf[SONDESTORE_BUF];  /* points not yet written, oldest first */
+	uint8_t  nBuf;
+	uint16_t nPoints;   /* points already in /trk_<ser>.csv */
+	uint32_t lastPtT;   /* time of the last sampled point */
 };
+
+/* How often to sample, from where the sonde is and which way it is going.
+   A climb needs one point a minute to draw; the last 250 m of a descent is
+   where a track stops being a picture and starts being a search area, so it
+   is sampled every second. */
+uint16_t sondeTrackInterval(float vs, float alt);
 
 /* Read /lastsondes.txt into RAM. Call once at startup, after SPIFFS.begin(). */
 void sondeStoreLoad();
 
-/* Remember the current position of one sonde (RAM only, cheap to call). */
+/* Remember the current position of one sonde. Cheap: appends to a RAM buffer
+   and writes to flash only when that buffer is full. */
 void sondeStoreUpdate(const char *ser, const char *type, double lat, double lon,
                       float alt, float freq, uint32_t time, float vs, float hs);
 
-/* Write the table back if it changed and the flush interval has elapsed.
+/* Write the index back if it changed and the flush interval has elapsed.
  * Safe to call from loop() on every pass. */
 void sondeStoreFlush(bool force = false);
 
-/* Call from loop(). Writes the table once when a sonde has been silent for
-   SONDESTORE_STALE_SEC - the moment its track stops changing - so the tail
-   reaches flash without paying for it on every position update. */
+/* Call from loop(). Writes out the buffer of a sonde that has been silent for
+   SONDESTORE_STALE_SEC - the moment its track stops changing - so the last
+   points reach flash without waiting for a buffer that will never fill. */
 void sondeStoreTick();
 
 /* Read access for the JSON endpoint. Entries are newest first. */
 int  sondeStoreCount();
 const StoredSonde *sondeStoreEntry(int i);
 
-/* Forget one entry (used by the map's remove action); returns 1 if removed. */
+/* Path of one sonde's track file, "" if the serial is unusable. The buffer
+   must hold at least 32 bytes. */
+const char *sondeTrackPath(const char *ser, char *buf, int buflen);
+
+/* Forget one entry and its track (used by the map's remove action);
+   returns 1 if removed. */
 int  sondeStoreRemove(const char *ser);
 
 #endif

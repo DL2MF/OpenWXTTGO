@@ -1479,6 +1479,25 @@ void SetupAsyncServer() {
   server.on("/api/frequency_repository", HTTP_GET, [](AsyncWebServerRequest * request) {
     sendBody(request, "application/json", createApiFreqRepo());
   });
+  /* One sonde's flight track, streamed straight off SPIFFS as CSV
+     (lat,lon,alt,unixtime per line). It is far too big for the shared JSON
+     buffer, and the map only needs it once per sonde. */
+  server.on("/api/track", HTTP_GET, [](AsyncWebServerRequest * request) {
+    if (!request->hasParam("ser")) { request->send(400, "text/plain", "ser missing"); return; }
+    char path[40];
+    sondeTrackPath(request->getParam("ser")->value().c_str(), path, sizeof(path));
+    if (!path[0] || !SPIFFS.exists(path)) {
+      /* Not an error: a sonde heard for a few frames has no track yet. */
+      AsyncWebServerResponse *r = request->beginResponse(200, "text/csv", "");
+      r->addHeader("Cache-Control", "no-store");
+      request->send(r);
+      return;
+    }
+    AsyncWebServerResponse *r = request->beginResponse(SPIFFS, path, "text/csv");
+    r->addHeader("Cache-Control", "no-store");
+    request->send(r);
+  });
+
   server.on("/api/lastsondes", HTTP_GET, [](AsyncWebServerRequest * request) {
     sendBody(request, "application/json", createApiLastSondes());
   });

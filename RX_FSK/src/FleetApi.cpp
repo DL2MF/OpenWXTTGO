@@ -363,30 +363,26 @@ const char *createApiFreqRepo() {
 const char *createApiLastSondes() {
   char j1[32], j2[32], tbuf[32];
   size_t len = snprintf(message, MESSAGE_BUFSZ, "{\"sondes\": [");
-  /* Room for one more entry plus the closing braces. A sonde with a full tail
-     needs about 650 bytes; stop cleanly rather than truncating the JSON. */
-  const size_t RESERVE = 700;
+  const size_t RESERVE = 320;   /* one more entry plus the closing braces */
   int n = sondeStoreCount(), written = 0;
   for (int i = 0; i < n; i++) {
     const StoredSonde *e = sondeStoreEntry(i);
     if (!e) continue;
     if (len + RESERVE >= MESSAGE_BUFSZ) break;
     isoTime(e->time, tbuf, sizeof(tbuf));
+    /* "points" is a count, not the points. A full flight samples a few
+       hundred, far more than this shared buffer holds; the track itself comes
+       from /api/track, which streams the file straight off SPIFFS. */
     len += snprintf(message + len, MESSAGE_BUFSZ - len,
             "%s{\"serial\": \"%s\", \"type\": \"%s\", \"lat\": %.6f, \"lon\": %.6f,"
             "\"alt\": %.0f, \"freq\": %.3f, \"climb\": %.1f, \"speed\": %.1f,"
-            "\"time\": %lu, \"frames\": %lu,"
-            "\"last_seen\": \"%s\", \"track\": [",
+            "\"time\": %lu, \"frames\": %lu, \"points\": %u,"
+            "\"last_seen\": \"%s\"}",
             written ? ", " : "",
             jsonstr(e->ser, j1, sizeof(j1)), jsonstr(e->type, j2, sizeof(j2)),
             e->lat, e->lon, e->alt, e->freq, e->vs, e->hs,
-            (unsigned long)e->time, (unsigned long)e->frames, tbuf);
-    /* [lat, lon, alt, unixtime] per point, oldest first */
-    for (int k = 0; k < e->nTail && len < MESSAGE_BUFSZ - 64; k++)
-      len += snprintf(message + len, MESSAGE_BUFSZ - len, "%s[%.5f,%.5f,%.0f,%lu]",
-                      k ? "," : "", e->tail[k].lat, e->tail[k].lon,
-                      e->tail[k].alt, (unsigned long)e->tail[k].t);
-    len += snprintf(message + len, MESSAGE_BUFSZ - len, "]}");
+            (unsigned long)e->time, (unsigned long)e->frames,
+            (unsigned)(e->nPoints + e->nBuf), tbuf);
     written++;
   }
   snprintf(message + len, MESSAGE_BUFSZ - len, "], \"count\": %d, \"max_age_h\": %d}",
