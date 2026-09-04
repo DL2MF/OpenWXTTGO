@@ -841,6 +841,21 @@ body.owx-cfg {
   text-align: left;
 }
 .owx-cfg .modal-dialog { margin: 0 auto; max-width: 880px; }
+/* Shown inside the live map's Configuration modal: that modal already supplies
+   the card, the title bar and the page background, so this page contributes
+   only the tabs and the form. */
+body.owx-embed { padding: 0; background: #fff; min-height: 100vh; }
+.owx-embed .modal-dialog { margin: 0; max-width: none; height: 100vh; }
+.owx-embed .modal-content {
+  border-radius: 0; box-shadow: none;
+  height: 100vh; display: flex; flex-direction: column;
+}
+/* The frame is the dialog, so the form fills it and the footer stays put at
+   the bottom while the tab pane takes the rest and scrolls. */
+.owx-embed form { height: 100vh; }
+.owx-embed .modal-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.owx-embed .tab-content { flex: 1 1 auto; max-height: none; overflow-y: auto; }
+.owx-embed .modal-footer { border-radius: 0; flex: none; }
 .owx-cfg .modal-content {
   background: #fff;
   border: 0;

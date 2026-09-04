@@ -821,7 +821,11 @@ static void assetVersion(char *ptr) {
  * values, data/cfg.js supplies the sections, labels and control types. That
  * keeps this buffer at roughly 2 kB regardless of how rich the dialog is.
  */
-const char *createConfigForm(int saved) {
+/* embed: the page is being shown inside the live map's Configuration modal.
+   It then drops its own card and header (the modal supplies both), keeps its
+   POST inside the frame, and asks the parent to close instead of navigating
+   the whole window to index.html - which is what the standalone Close does. */
+const char *createConfigForm(int saved, int embed) {
   char *ptr = message;
   strcpy(ptr,
     "<!DOCTYPE html><html><head><meta charset=\"UTF-8\">"
@@ -832,18 +836,26 @@ const char *createConfigForm(int saved) {
     "<link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css\">"
     "<link rel=\"stylesheet\" href=\"style.css?v=");
   assetVersion(ptr);
-  strcat(ptr, "\"></head>"
-    "<body class=\"owx-cfg\"><form action=\"config.html\" method=\"post\" novalidate>"
-    "<div class=\"modal-dialog modal-lg\"><div class=\"modal-content\">"
+  strcat(ptr, "\"></head>");
+  strcat(ptr, embed ? "<body class=\"owx-cfg owx-embed\">"
+                      "<form action=\"config.html?embed=1\" method=\"post\" novalidate>"
+                    : "<body class=\"owx-cfg\">"
+                      "<form action=\"config.html\" method=\"post\" novalidate>");
+  strcat(ptr, "<div class=\"modal-dialog modal-lg\"><div class=\"modal-content\">");
+  if (!embed) strcat(ptr,
     "<div class=\"modal-header\">"
     "<h5 class=\"modal-title\"><i class=\"bi bi-gear-wide-connected\"></i> Configuration</h5>"
-    "<a class=\"btn-close\" href=\"index.html\" aria-label=\"Close\" onclick=\"return cfClose()\"></a></div>"
+    "<a class=\"btn-close\" href=\"index.html\" aria-label=\"Close\" onclick=\"return cfClose()\"></a></div>");
+  strcat(ptr,
     "<div class=\"modal-body p-0\">"
     "<div id=\"cfgMsg\" class=\"px-3 pt-3\"></div>"
     "<ul class=\"nav nav-tabs px-3 pt-3\" id=\"cfgTabs\" role=\"tablist\"></ul>"
     "<div class=\"tab-content p-3\" id=\"cfgPanes\"></div></div>"
-    "<div class=\"modal-footer\">"
-    "<a class=\"btn btn-secondary\" href=\"index.html\" onclick=\"return cfClose()\">Close</a>"
+    "<div class=\"modal-footer\">");
+  strcat(ptr, embed
+    ? "<a class=\"btn btn-secondary\" href=\"#\" onclick=\"return cfClose(1)\">Close</a>"
+    : "<a class=\"btn btn-secondary\" href=\"index.html\" onclick=\"return cfClose()\">Close</a>");
+  strcat(ptr,
     "<button type=\"submit\" class=\"btn btn-warning text-dark\" onclick=\"return cfSubmit(this)\">"
     "<i class=\"bi bi-save\"></i> Save changes</button></div>"
     "</div></div></form>\n<script>\n");
@@ -1346,13 +1358,15 @@ void SetupAsyncServer() {
   });
 
   server.on("/config.html", HTTP_GET,  [](AsyncWebServerRequest * request) {
-    sendBody(request, "text/html", createConfigForm(0));
+    sendBody(request, "text/html", createConfigForm(0, request->hasParam("embed")));
   });
   server.on("/config.html", HTTP_POST, [](AsyncWebServerRequest * request) {
+    /* the flag rides in the query string, so it survives the POST */
+    int embed = request->hasParam("embed");
     handleConfigPost(request);
     /* re-rendered from the values just re-read by setupConfigData(), and the
        page shows a save confirmation */
-    sendBody(request, "text/html", createConfigForm(1));
+    sendBody(request, "text/html", createConfigForm(1, embed));
   });
 
   server.on("/status.html", HTTP_GET,  [](AsyncWebServerRequest * request) {

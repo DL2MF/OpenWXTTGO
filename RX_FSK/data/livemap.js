@@ -1075,11 +1075,17 @@
   $('#mi-channels').on('click', function () { $('#scanListModal').modal('show'); return false; });
   $('#mi-settings').on('click', function () { loadSettingsForm(); $('#settingsModal').modal('show'); return false; });
   $('#mi-config').on('click', function () {
-    $('#configFrame').attr('src', 'config.html');
+    /* ?embed=1: the config page then renders only the tabs and the form, and
+       its Close asks us to hide the modal rather than navigating this page to
+       index.html - which is what its standalone Close does. */
+    $('#configFrame').attr('src', 'config.html?embed=1');
     $('#configModal').modal('show');
     return false;
   });
   $('#configModal').on('hidden.bs.modal', function () { $('#configFrame').attr('src', ''); });
+  window.addEventListener('message', function (e) {
+    if (e.data === 'owx-cfg-close') $('#configModal').modal('hide');
+  });
 
   /* Start Scanning: release any manual pin, then the same action as a double
      keypress on button 1. */

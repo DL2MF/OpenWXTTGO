@@ -235,7 +235,13 @@ function cffield(f) {
  * config.html is normally loaded into the iframe of the setup shell, so
  * navigating to index.html here would nest the whole interface inside the
  * modal. Hand control back to the parent tab bar instead. */
-function cfClose() {
+function cfClose(embed) {
+  /* Inside the live map's Configuration modal there is nowhere to navigate to:
+   * the map is the shell. Ask it to close the modal and leave the page alone. */
+  if (embed) {
+    try { window.parent.postMessage("owx-cfg-close", "*"); } catch (e) { }
+    return false;
+  }
   /* Reload the shell itself, never this frame: calling the parent's selTab()
    * from in here would tear down the very frame running the call. */
   try {

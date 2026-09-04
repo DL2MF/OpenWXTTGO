@@ -1,11 +1,9 @@
 # Changelog
 
-## 2026-09-04b
-Live map header rebuilt as three buttons. Menu: Enter Frequency (new -
-pins the receiver to one channel and type, like a MySondy app),
-Fixed Channels, Start Scanning, Show Spectrum (new - plots
-/api/spectrum on a canvas). System: Dashboard, Configuration,
-Receiver, Logfile (new - the stored sondes and their track tails),
-Settings. Header shows callsign and short version. New endpoints
-/api/tune and /api/rxcontrol; manual tuning moved to Tune.cpp so the
-map and MySondy share it. SPIFFS 2.47.
+## 2026-09-04c
+Configuration in the live map's System menu no longer embeds the whole
+setup page: config.html?embed=1 renders only the tabs and the form,
+drops its own card and header, keeps the save POST inside the frame,
+and its Close asks the map to hide the modal instead of navigating the
+window to index.html. The modal lost its own footer - the config page
+brings Close and Save changes. SPIFFS 2.48.
