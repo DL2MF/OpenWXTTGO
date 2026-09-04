@@ -242,6 +242,41 @@
       dist + '<br>via: ' + esc(d.gw || lastRxInfo.call || 'this receiver') +
       '</div>';
   }
+  /* Same shape and type size as a live sonde's popup - an imported track is
+     the same data, only older. `pt` is the point the popup hangs on (null for
+     the line itself), `meta` the whole-track summary (null for a waypoint). */
+  function importedPopupHtml(name, fname, meta, pt) {
+    var head = String(name || fname || 'Imported').trim();
+    var rows = '';
+    if (pt) {
+      if (pt.t) rows += fmtLocalTs(pt.t / 1000) + '<br>';
+      rows += fmtLatLon(pt.lat, pt.lon) + '<br>';
+      if (pt.alt != null && isFinite(pt.alt)) rows += 'Alt=' + Math.round(pt.alt) + ' m';
+    }
+    if (meta) {
+      if (rows && !/<br>$/.test(rows)) rows += '<br>';
+      rows += 'Points: ' + meta.points;
+      if (meta.dist) rows += ' | Path: ' + fmtDist(meta.dist);
+      if (meta.maxAlt != null) rows += '<br>Alt range: ' + Math.round(meta.minAlt) +
+        ' &ndash; ' + Math.round(meta.maxAlt) + ' m';
+      if (meta.first && meta.first.t && meta.last && meta.last.t) {
+        rows += '<br>' + fmtLocalTs(meta.first.t / 1000) + ' &rarr; ' +
+          fmtLocalTs(meta.last.t / 1000);
+        var mins = (meta.last.t - meta.first.t) / 60000;
+        if (mins >= 1) rows += ' (' + Math.round(mins) + ' min)';
+      }
+    }
+    var ref = pt || (meta && meta.last);
+    if (lastRx && ref && ref.lat != null) {
+      rows += '<br>Distance: ' + fmtDist(haversine(lastRx[0], lastRx[1], ref.lat, ref.lon)) +
+        ' @ ' + Math.round(bearing(lastRx[0], lastRx[1], ref.lat, ref.lon)) + '&deg;';
+    }
+    return '<div class="std-popup imported-popup">' +
+      '<div class="popup-hdr"><strong>' + esc(head) + '</strong></div>' +
+      rows + '<br>from: ' + esc(fname || 'imported GPX') +
+      '</div>';
+  }
+
   function tooltipHtml(id, d) {
     var freq = d.freq != null ? Number(d.freq).toFixed(3) : '-';
     var alt = d.alt != null ? Number(d.alt).toFixed(0) : '0';
@@ -360,6 +395,9 @@
       /* one bold "TYPE SERIAL" line, one grey detail line - the type is
           omitted rather than shown as a dash when it is not decoded yet */
       var head = h.type ? esc(h.type) + ' ' + esc(h.id) : esc(h.id);
+      /* from flash rather than from this session - the same reception, but
+         worth marking so an old list does not look like live traffic */
+      if (h.stored) head += ' <span class="gw-rx-stored">stored</span>';
       return '<div class="gw-rx"><span class="gw-rx-id">' + head + '</span>' +
              '<span class="gw-rx-line">' + bits.join(' &middot; ') + '</span></div>';
     }).join('') : '<div class="gw-none">Nothing received in the last 8 hours.</div>';
@@ -546,8 +584,42 @@
 
   function loadStored() {
     $.getJSON('api/lastsondes')
-      .done(function (j) { storedSondes = (j && j.sondes) || []; renderStored(); })
+      .done(function (j) {
+        storedSondes = (j && j.sondes) || [];
+        seedRxHistory(storedSondes);
+        renderStored();
+        var gw = lastRxInfo.call || 'TTGO';
+        if (gatewayMarkers[gw]) gatewayMarkers[gw].setPopupContent(gatewayPopupHtml(gw));
+      })
       .fail(function () { /* endpoint missing on an older firmware: ignore */ });
+  }
+
+  /* The gateway popup's "Received (last 8h)" list is built from receptions
+     this page has seen, so after a reload it was empty until the next frame
+     arrived - even though the receiver had a whole night of them in flash.
+     Seed it from the stored sondes, and let a live reception overwrite the
+     entry when one turns up. */
+  function seedRxHistory(rows) {
+    var now = Date.now();
+    (rows || []).forEach(function (r) {
+      if (!r.serial || !r.time) return;
+      var ms = r.time * 1000;
+      if (now - ms > RX_HISTORY_MS) return;
+      var have = rxHistory[r.serial];
+      if (have && have.ms >= ms) return;      /* live data is never older */
+      var lat = r.lat != null ? Number(r.lat) : null;
+      var lon = r.lon != null ? Number(r.lon) : null;
+      var distM = (lastRx && lat != null) ? haversine(lastRx[0], lastRx[1], lat, lon) : null;
+      rxHistory[r.serial] = {
+        id: r.serial, type: (r.type || '').trim(), gw: lastRxInfo.call || 'TTGO',
+        ms: ms, time: r.time, lat: lat, lon: lon,
+        alt: r.alt != null ? Number(r.alt) : null, batt: null,
+        dist: distM,
+        brg: (lastRx && lat != null) ? bearing(lastRx[0], lastRx[1], lat, lon) : null,
+        el: elevation(distM, r.alt, lastRxAlt),
+        stored: true
+      };
+    });
   }
 
   /* The entries that are not currently live above, newest first. */
@@ -746,10 +818,56 @@
     return Object.keys(sondes).filter(function (id) { return now - sondes[id].lastSeen < SONDE_ACTIVE_MS; });
   }
 
+  /* ------------------------------------------------- statistics tiles */
+
+  /* Which metric each switchable tile shows. Kept per browser, because it is
+     a preference about this screen, not about the receiver. */
+  var TILE_KEY = 'owx_livemap_tiles';
+  var tileMetric = { sondes: 'active', frames: 'total' };
+  try {
+    var tm = JSON.parse(localStorage.getItem(TILE_KEY) || '{}');
+    if (tm.sondes) tileMetric.sondes = tm.sondes;
+    if (tm.frames) tileMetric.frames = tm.frames;
+  } catch (e) { }
+
+  /* Frames since 00:00 UTC, counted by the receiver: a page opened at noon
+     cannot know what arrived before it was opened, and a browser-side
+     baseline would read 0 for the rest of the day. Older firmware does not
+     send it, and there the tile falls back to the total. */
+  function todaysFrames() {
+    return lastRxInfo.today != null ? lastRxInfo.today : null;
+  }
+
+  /* Every serial the map knows about: live now, gone quiet, or only in the
+     receiver's flash. */
+  function totalSondeCount() {
+    var seen = {};
+    Object.keys(sondes).forEach(function (id) { seen[id] = 1; });
+    storedSondes.forEach(function (s) { if (s.serial) seen[s.serial] = 1; });
+    return Object.keys(seen).length;
+  }
+
   function renderSystemStats() {
     var ids = activeSondeIds();
-    $('#stat-active-sondes').text(ids.length);
-    $('#stat-total-frames').text(fmtNum(lastRxInfo.frames));
+
+    if (tileMetric.sondes === 'total') {
+      $('#stat-active-sondes').text(totalSondeCount());
+      $('#stat-sondes-label').text('Total Sondes');
+    } else {
+      $('#stat-active-sondes').text(ids.length);
+      $('#stat-sondes-label').text('Active Sondes');
+    }
+
+    if (tileMetric.frames === 'today') {
+      var td = todaysFrames();
+      $('#stat-total-frames').text(td == null ? fmtNum(lastRxInfo.frames) : fmtNum(td));
+      $('#stat-frames-label').text(td == null ? 'Total Frames' : "Today's Frames")
+        .attr('title', td == null ? '' : 'Since 00:00 UTC');
+    } else {
+      $('#stat-total-frames').text(fmtNum(lastRxInfo.frames));
+      $('#stat-frames-label').text('Total Frames').attr('title', 'Since the last reboot');
+    }
+
     var freqs = {};
     ids.forEach(function (id) {
       var f = sondes[id].data.freq;
@@ -757,9 +875,41 @@
     });
     var list = Object.keys(freqs).sort();
     $('#stat-frequencies').html(list.length ? list.map(function (f) { return f + ' MHz'; }).join('<br>') : '&ndash;');
-    var now = Date.now();
-    $('#stat-gateways').text(Object.keys(gwRegistry).filter(function (n) { return now - gwRegistry[n].lastMs < GW_ACTIVE_MS; }).length);
+
+    /* CPU is measured on the receiver from the idle tasks of both cores;
+       memory is the heap, which is what actually runs out on an ESP32. */
+    var cpu = lastRxInfo.cpu, heap = lastRxInfo.heap, hsize = lastRxInfo.heapsize;
+    var parts = [];
+    parts.push('CPU: ' + (cpu != null && cpu >= 0 ? cpu + '%' : '&ndash;'));
+    if (hsize) parts.push('RAM: ' + Math.round(100 - heap * 100 / hsize) + '%');
+    else if (heap != null) parts.push('Heap: ' + Math.round(heap / 1024) + ' kB');
+    $('#stat-load').html(parts.join('<br>'));
   }
+
+  /* --- the three-dot pickers on the two switchable tiles --- */
+  function closeTilePops() { $('.tile-pop').removeClass('open'); }
+  function paintTilePops() {
+    $('.tile-pop a').each(function () {
+      var a = $(this);
+      a.toggleClass('sel', tileMetric[a.data('tile')] === a.data('metric'));
+    });
+  }
+  $(document).on('click', '.tile-dots', function (e) {
+    e.stopPropagation();
+    var pop = $('#tilepop-' + $(this).data('tile'));
+    var wasOpen = pop.hasClass('open');
+    closeTilePops();
+    if (!wasOpen) { paintTilePops(); pop.addClass('open'); }
+  });
+  $(document).on('click', '.tile-pop a', function (e) {
+    e.preventDefault();
+    tileMetric[$(this).data('tile')] = $(this).data('metric');
+    try { localStorage.setItem(TILE_KEY, JSON.stringify(tileMetric)); } catch (x) { }
+    closeTilePops();
+    renderSystemStats();
+    return false;
+  });
+  $(document).on('click', function () { closeTilePops(); });
 
   function renderHealth() {
     var now = Date.now();
@@ -770,13 +920,12 @@
     var activeGw = Object.keys(gwRegistry).filter(function (n) { return now - gwRegistry[n].lastMs < GW_ACTIVE_MS; }).length;
     $('#health-gateways').text(activeGw);
     $('#dot-gateways').attr('class', 'status-indicator ' + (activeGw > 0 ? 'status-healthy' : 'status-error'));
-    $('#health-sondes').text(activeSondeIds().length);
 
     /* MQTT and SondeHub: the row only appears when the feature is built in and
        switched on. rx.mqtt / rx.shub are -1 (off), 0 (configured, not up),
        1 (up). */
     healthRow('mqtt', lastRxInfo.mqtt, 'connected', 'not connected');
-    healthRow('shub', lastRxInfo.shub, 'active', 'idle', lastRxInfo.shubinfo);
+    healthRow('shub', lastRxInfo.shub, 'active', 'offline', lastRxInfo.shubinfo);
 
     if (!lastFrameMs) {
       $('#health-lastframe').text('Never');
@@ -1460,18 +1609,39 @@
       var nameEl = trks[t].getElementsByTagName('name')[0];
       var name = nameEl ? nameEl.textContent : fname.replace(/\.gpx$/i, '');
       var tps = trks[t].getElementsByTagName('trkpt'), pts = [];
+      /* Everything the file can tell us about the flight, so the popup says
+         as much as a live sonde's does instead of just "imported". */
+      var meta = { points: 0, first: null, last: null, maxAlt: null, minAlt: null, dist: 0 };
       for (var i = 0; i < tps.length; i++) {
         var la = parseFloat(tps[i].getAttribute('lat')), lo = parseFloat(tps[i].getAttribute('lon'));
-        if (isFinite(la) && isFinite(lo)) { pts.push([la, lo]); bounds.push([la, lo]); }
+        if (!isFinite(la) || !isFinite(lo)) continue;
+        var eleEl = tps[i].getElementsByTagName('ele')[0];
+        var timEl = tps[i].getElementsByTagName('time')[0];
+        var pt = {
+          lat: la, lon: lo,
+          alt: eleEl ? parseFloat(eleEl.textContent) : null,
+          t: timEl ? Date.parse(timEl.textContent) : null
+        };
+        if (pts.length) {
+          var prev = pts[pts.length - 1];
+          meta.dist += haversine(prev[0], prev[1], la, lo);
+        }
+        if (pt.alt != null && isFinite(pt.alt)) {
+          if (meta.maxAlt == null || pt.alt > meta.maxAlt) meta.maxAlt = pt.alt;
+          if (meta.minAlt == null || pt.alt < meta.minAlt) meta.minAlt = pt.alt;
+        }
+        if (!meta.first) meta.first = pt;
+        meta.last = pt;
+        meta.points++;
+        pts.push([la, lo]); bounds.push([la, lo]);
       }
       if (pts.length < 2) continue;
       var line = L.polyline(pts, { color: '#e8590c', weight: 2.5, opacity: 0.85, dashArray: '2 5' }).addTo(map);
-      line.bindPopup('<b>' + esc(name) + '</b><br><span class="text-muted">imported, ' +
-                     pts.length + ' points</span>');
+      line.bindPopup(importedPopupHtml(name, fname, meta, null), { maxWidth: 340 });
       var end = L.circleMarker(pts[pts.length - 1], {
         radius: 5, color: '#e8590c', fillColor: '#e8590c', fillOpacity: 0.9
       }).addTo(map);
-      end.bindPopup('<b>' + esc(name) + '</b><br>last point of the imported track');
+      end.bindPopup(importedPopupHtml(name, fname, meta, meta.last), { maxWidth: 340 });
       importedTracks.push(line, end);
       n++;
     }
@@ -1481,8 +1651,14 @@
       var wla = parseFloat(wpts[w].getAttribute('lat')), wlo = parseFloat(wpts[w].getAttribute('lon'));
       if (!isFinite(wla) || !isFinite(wlo)) continue;
       var wn = wpts[w].getElementsByTagName('name')[0];
+      var wEle = wpts[w].getElementsByTagName('ele')[0];
+      var wTim = wpts[w].getElementsByTagName('time')[0];
       var m = L.marker([wla, wlo], { icon: storedIcon, zIndexOffset: -150 }).addTo(map);
-      m.bindPopup('<b>' + esc(wn ? wn.textContent : 'imported') + '</b><br>imported waypoint');
+      m.bindPopup(importedPopupHtml(wn ? wn.textContent : 'Imported waypoint', fname, null, {
+        lat: wla, lon: wlo,
+        alt: wEle ? parseFloat(wEle.textContent) : null,
+        t: wTim ? Date.parse(wTim.textContent) : null
+      }), { maxWidth: 340 });
       importedTracks.push(m);
       bounds.push([wla, wlo]);
     }

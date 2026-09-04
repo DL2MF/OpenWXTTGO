@@ -20,6 +20,7 @@
 #include "src/Scanner.h"
 #include "src/SondeStore.h"
 #include "src/Tune.h"
+#include "src/SysLoad.h"
 #include "src/MySondy.h"
 #include "src/geteph.h"
 #include "src/rs92gps.h"
@@ -111,6 +112,13 @@ boolean forceReloadScreenConfig = false;
 
 // Frames decoded successfully since boot (reported in live.json)
 unsigned long totalFrames = 0;
+/* Frames since 00:00 UTC. The receiver's clock is UTC (WifiMgr configures NTP
+   with a zero offset), and so is every other time this project deals with -
+   sonde timestamps, SondeHub, GPX - so the day rolls at UTC midnight. Counted
+   here rather than in the browser because a page opened at noon has no way to
+   know what happened before it was opened. */
+unsigned long framesToday = 0;
+static int framesTodayYday = -1;
 
 
 
@@ -260,6 +268,7 @@ void setup()
   }
 
   Serial.println("Reading initial configuration");
+  sysLoadSetup();       // idle hooks, before anything else creates load
   setupConfigData();    // configuration must be read first due to OLED ports!!!
 
   // 20220927 - DL2MF - from DL9RDZ issue # 315
@@ -735,6 +744,16 @@ void loopDecoder() {
   SondeInfo *s = &sonde.sondeList[rxtask.receiveSonde];
   if ((res & 0xff) == 0) {
     totalFrames++;
+    {
+      time_t now;
+      time(&now);
+      struct tm t;
+      gmtime_r(&now, &t);
+      if (t.tm_year > (2016 - 1900)) {          /* clock set */
+        if (t.tm_yday != framesTodayYday) { framesTodayYday = t.tm_yday; framesToday = 0; }
+        framesToday++;
+      }
+    }
     s->rxCount++;
     /* Keep the last known position of this sonde across a reboot. RAM only
        here; sondeStoreFlush() writes at most once every few minutes. */
@@ -1021,6 +1040,7 @@ void loop() {
   /* Apply a pending manual tune (map dialog or MySondy app command) here, on
      the main loop task, where touching the rx task's state is safe. */
   rxTuneApply();
+  sysLoadTick();
   sondeStoreTick();
   sondeStoreFlush();
   loopWifiBackground();

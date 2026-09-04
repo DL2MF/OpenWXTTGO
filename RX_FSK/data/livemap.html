@@ -46,6 +46,18 @@ html,body{height:100%;margin:0;overflow:hidden;}
 .spec-legend{color:#9aa4b2;font-size:12px;margin:6px 2px 0;display:flex;gap:18px;flex-wrap:wrap;}
 .spec-legend i{font-style:normal;margin-right:5px;}
 #logTable td,#logTable th{font-size:12px;}
+.gw-rx-stored{font-weight:400;font-size:10px;color:#8a94a2;border:1px solid #d6dae0;border-radius:3px;padding:0 4px;margin-left:5px;vertical-align:1px;}
+/* three-dot menu on a statistics tile */
+.stat-card{position:relative;}
+.tile-menu{position:absolute;top:6px;right:8px;}
+.tile-dots{color:#adb5bd;cursor:pointer;padding:2px 5px;font-size:13px;}
+.tile-dots:hover{color:#3f84dd;}
+.tile-pop{display:none;position:absolute;right:0;top:20px;background:#fff;border:1px solid #d6dae0;border-radius:4px;box-shadow:0 6px 18px rgba(0,0,0,.18);padding:4px 0;z-index:1200;min-width:170px;}
+.tile-pop.open{display:block;}
+.tile-pop a{display:block;padding:7px 14px;color:#333;text-decoration:none;font-size:13px;white-space:nowrap;text-transform:none;letter-spacing:0;}
+.tile-pop a:hover{background:#eef4fb;color:#1b62b3;}
+.tile-pop a.sel{font-weight:600;color:#1b62b3;}
+.tile-pop a .fa{width:16px;margin-right:7px;color:#3f84dd;}
 #importedCtl{position:absolute;left:12px;bottom:24px;z-index:1150;background:rgba(232,89,12,.92);color:#fff;padding:6px 12px;border-radius:4px;font-size:12px;box-shadow:0 3px 10px rgba(0,0,0,.25);}
 #importedCtl a{color:#fff;text-decoration:underline;margin-left:6px;}
 #owx-toast{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:24px;z-index:1200;background:rgba(20,28,40,.92);color:#fff;padding:8px 16px;border-radius:4px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.3);}
@@ -242,21 +254,37 @@ load();setInterval(load,5000);})();
     <!-- System Statistics -->
     <div class="section-header"><span><i class="fa fa-line-chart"></i> System Statistics</span></div>
     <div class="stats-grid">
+      <!-- Two of the four tiles show a choice of metric; the three-dot menu
+           picks which, and the choice is remembered per browser. -->
       <div class="stat-card">
+        <div class="tile-menu">
+          <i class="fa fa-ellipsis-v tile-dots" data-tile="sondes"></i>
+          <div class="tile-pop" id="tilepop-sondes">
+            <a href="#" data-tile="sondes" data-metric="active"><i class="fa fa-rss"></i> Active Sondes</a>
+            <a href="#" data-tile="sondes" data-metric="total"><i class="fa fa-rss"></i> Total Sondes</a>
+          </div>
+        </div>
         <div class="stat-value" id="stat-active-sondes">0</div>
-        <div class="stat-label">Active Sondes</div>
+        <div class="stat-label" id="stat-sondes-label">Active Sondes</div>
       </div>
       <div class="stat-card">
+        <div class="tile-menu">
+          <i class="fa fa-ellipsis-v tile-dots" data-tile="frames"></i>
+          <div class="tile-pop" id="tilepop-frames">
+            <a href="#" data-tile="frames" data-metric="total"><i class="fa fa-list-ol"></i> Total Frames</a>
+            <a href="#" data-tile="frames" data-metric="today"><i class="fa fa-calendar"></i> Today's Frames</a>
+          </div>
+        </div>
         <div class="stat-value" id="stat-total-frames">0</div>
-        <div class="stat-label">Frames (session)</div>
+        <div class="stat-label" id="stat-frames-label">Total Frames</div>
       </div>
       <div class="stat-card">
         <div class="stat-value small-font" id="stat-frequencies">&ndash;</div>
         <div class="stat-label">Frequencies</div>
       </div>
       <div class="stat-card">
-        <div class="stat-value" id="stat-gateways">0</div>
-        <div class="stat-label">Gateways</div>
+        <div class="stat-value small-font" id="stat-load">&ndash;</div>
+        <div class="stat-label">CPU / Memory</div>
       </div>
     </div>
     <!-- Active Radiosondes -->
@@ -270,25 +298,21 @@ load();setInterval(load,5000);})();
         <span class="health-label"><span class="status-indicator" id="dot-rx"></span> TTGO Receiver</span>
         <span class="health-value" id="health-rx">Connecting</span>
       </div>
+      <div class="health-item">
+        <span class="health-label"><span class="status-indicator status-error" id="dot-lastframe"></span> Last Frame</span>
+        <span class="health-value" id="health-lastframe">Never</span>
+      </div>
+      <div class="health-item">
+        <span class="health-label"><span class="status-indicator" id="dot-gateways"></span> Active Decoders</span>
+        <span class="health-value" id="health-gateways">0</span>
+      </div>
       <div class="health-item" id="health-mqtt-row" style="display:none;">
-        <span class="health-label"><span class="status-indicator" id="dot-mqtt"></span> MQTT Broker</span>
+        <span class="health-label"><span class="status-indicator" id="dot-mqtt"></span> MQTT</span>
         <span class="health-value" id="health-mqtt">Disabled</span>
       </div>
       <div class="health-item" id="health-shub-row" style="display:none;">
         <span class="health-label"><span class="status-indicator" id="dot-shub"></span> SondeHub Upload</span>
         <span class="health-value" id="health-shub">Disabled</span>
-      </div>
-      <div class="health-item">
-        <span class="health-label"><span class="status-indicator" id="dot-gateways"></span> Active Gateways</span>
-        <span class="health-value" id="health-gateways">0</span>
-      </div>
-      <div class="health-item">
-        <span class="health-label"><i class="fa fa-rss" style="color:#3f84dd;"></i> Active Sondes</span>
-        <span class="health-value" id="health-sondes">0</span>
-      </div>
-      <div class="health-item">
-        <span class="health-label"><span class="status-indicator status-error" id="dot-lastframe"></span> Last Frame</span>
-        <span class="health-value" id="health-lastframe">Never</span>
       </div>
     </div>
     <!-- SDR Gateways -->
@@ -531,6 +555,6 @@ load();setInterval(load,5000);})();
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet-easybutton@2/src/easy-button.js"></script>
 <script src="about.js"></script>
-<script src="livemap.js?v=20260904a"></script>
+<script src="livemap.js?v=20260904b"></script>
 </body>
 </html>

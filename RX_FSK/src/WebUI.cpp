@@ -29,6 +29,7 @@
 #include "FleetApi.h"
 #include "SondeStore.h"
 #include "Tune.h"
+#include "SysLoad.h"
 #include "FEATURE_SONDEHUB.h"
 #include "GPSTask.h"   /* lastnmea[] */
 #include <axp20x.h>
@@ -40,6 +41,7 @@ AsyncWebServer server(80);
 
 /* defined in RX_FSK.ino */
 extern unsigned long totalFrames;
+extern unsigned long framesToday;
 extern boolean forceReloadScreenConfig;
 extern int currentDisplay;
 extern void setCurrentDisplay(int value);
@@ -515,16 +517,22 @@ static int sondehubHealth() {
   return -1;
 #endif
 }
-/* "sent/offered, queued, timeouts" - enough to tell a healthy uploader from
-   one that is dropping frames, without opening the serial console. */
+/* "active, 249/249 sent, no lost, no t/o" - enough to tell a healthy uploader
+   from one that is dropping frames, without opening the serial console. The
+   internal FSM state is not what this row is asking: idle between batches is
+   as healthy as mid-batch, so both read "active". */
 static const char *sondehubDetail() {
-  static char buf[64];
+  static char buf[72];
 #if FEATURE_SONDEHUB
   const struct ShStats *st = sondehubStats();
-  snprintf(buf, sizeof(buf), "%s, %lu/%lu sent, %lu lost, %lu t/o",
-           sondehubStateName(),
-           (unsigned long)st->uploaded, (unsigned long)st->offered,
-           (unsigned long)st->dropped, (unsigned long)st->timeouts);
+  char lost[16], tout[16];
+  if (st->dropped) snprintf(lost, sizeof(lost), "%lu lost", (unsigned long)st->dropped);
+  else             strcpy(lost, "no lost");
+  if (st->timeouts) snprintf(tout, sizeof(tout), "%lu t/o", (unsigned long)st->timeouts);
+  else              strcpy(tout, "no t/o");
+  snprintf(buf, sizeof(buf), "%s, %lu/%lu sent, %s, %s",
+           sondehubState() == 0 /* SH_DISCONNECTED */ ? "offline" : "active",
+           (unsigned long)st->uploaded, (unsigned long)st->offered, lost, tout);
 #else
   buf[0] = 0;
 #endif
@@ -584,7 +592,7 @@ const char *createLiveJson() {
 #elif FEATURE_SONDEHUB
     antenna = sonde.config.sondehub.antenna;
 #endif
-    sprintf(ptr + strlen(ptr), ", \"rx\": {\"name\": \"%s\", \"version\": \"%s\", \"fs\": \"%c%d\", \"call\": \"%s\", \"board\": \"%s\", \"antenna\": \"%s\", \"radio\": \"SX1276/78 FSK\", \"uptime\": %lu, \"heap\": %u, \"ip\": \"%s\", \"ap\": %d, \"wifirssi\": %d, \"nsonde\": %d, \"current\": %d, \"frames\": %lu, \"eph\": \"%s\", \"host\": \"%s\", \"map\": \"%s\", \"batt\": %.2f, \"nmea\": \"%s\", \"sw\": \"%s %d.%d\", \"mqtt\": %d, \"shub\": %d, \"shubinfo\": \"%s\", \"fstotal\": %u, \"fsused\": %u}",
+    sprintf(ptr + strlen(ptr), ", \"rx\": {\"name\": \"%s\", \"version\": \"%s\", \"fs\": \"%c%d\", \"call\": \"%s\", \"board\": \"%s\", \"antenna\": \"%s\", \"radio\": \"SX1276/78 FSK\", \"uptime\": %lu, \"heap\": %u, \"ip\": \"%s\", \"ap\": %d, \"wifirssi\": %d, \"nsonde\": %d, \"current\": %d, \"frames\": %lu, \"eph\": \"%s\", \"host\": \"%s\", \"map\": \"%s\", \"batt\": %.2f, \"nmea\": \"%s\", \"sw\": \"%s %d.%d\", \"mqtt\": %d, \"shub\": %d, \"shubinfo\": \"%s\", \"fstotal\": %u, \"fsused\": %u, \"heapsize\": %u, \"cpu\": %d, \"today\": %lu}",
             version_name, version_id, SPIFFS_MAJOR + 'A' - 1, SPIFFS_MINOR,
             jsonstr(call, jbuf, sizeof(jbuf)),
             jsonstr(board, jbuf2, sizeof(jbuf2)),
@@ -596,7 +604,8 @@ const char *createLiveJson() {
             batt, jsonstr(lastnmea, jbuf5, sizeof(jbuf5)),
             version_name, SPIFFS_MAJOR, SPIFFS_MINOR,
             mqttHealth(), sondehubHealth(), sondehubDetail(),
-            (unsigned)SPIFFS.totalBytes(), (unsigned)SPIFFS.usedBytes());
+            (unsigned)SPIFFS.totalBytes(), (unsigned)SPIFFS.usedBytes(),
+            (unsigned)ESP.getHeapSize(), sysLoadCpuPercent(), framesToday);
   }
 
   /* Full scan list, so the map can show every channel and not just the tuned one */
