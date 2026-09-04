@@ -46,6 +46,8 @@ html,body{height:100%;margin:0;overflow:hidden;}
 .spec-legend{color:#9aa4b2;font-size:12px;margin:6px 2px 0;display:flex;gap:18px;flex-wrap:wrap;}
 .spec-legend i{font-style:normal;margin-right:5px;}
 #logTable td,#logTable th{font-size:12px;}
+#importedCtl{position:absolute;left:12px;bottom:24px;z-index:1150;background:rgba(232,89,12,.92);color:#fff;padding:6px 12px;border-radius:4px;font-size:12px;box-shadow:0 3px 10px rgba(0,0,0,.25);}
+#importedCtl a{color:#fff;text-decoration:underline;margin-left:6px;}
 #owx-toast{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:24px;z-index:1200;background:rgba(20,28,40,.92);color:#fff;padding:8px 16px;border-radius:4px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.3);}
 
 /* ---- OpenWXSDR-style layout: map + right sidebar ---- */
@@ -490,13 +492,18 @@ load();setInterval(load,5000);})();
         <p class="text-muted" style="font-size:13px;">Everything the receiver kept in flash across reboots. Track points are the sampled tail of each flight, one point per 30&nbsp;s.</p>
         <div class="table-responsive">
           <table class="table table-condensed table-striped" id="logTable">
-            <thead><tr><th>Serial</th><th>Type</th><th>Freq</th><th>Last position</th><th>Alt</th><th>Climb</th><th>Frames</th><th>Track</th><th>Last seen</th></tr></thead>
-            <tbody><tr><td colspan="9" class="text-muted text-center">Loading&hellip;</td></tr></tbody>
+            <thead><tr><th>Serial</th><th>Type</th><th>Freq</th><th>Last position</th><th>Alt</th><th>Climb</th><th>Frames</th><th>Track</th><th>Last seen</th><th></th></tr></thead>
+            <tbody><tr><td colspan="10" class="text-muted text-center">Loading&hellip;</td></tr></tbody>
           </table>
         </div>
+        <div id="log-space" class="text-muted" style="font-size:12px;margin-top:6px;"></div>
       </div>
       <div class="modal-footer">
         <span id="log-msg" class="text-muted" style="float:left;font-size:12px;line-height:32px;"></span>
+        <!-- GPX files are read in the browser and drawn on the map; nothing is
+             written to the receiver. -->
+        <input type="file" id="log-import-file" accept=".gpx,application/gpx+xml" multiple style="display:none;">
+        <button type="button" class="btn btn-default" id="log-import"><i class="fa fa-upload"></i> Import GPX</button>
         <button type="button" class="btn btn-default" id="log-refresh"><i class="fa fa-refresh"></i> Refresh</button>
         <button type="button" class="btn btn-primary" data-dismiss="modal">Close</button>
       </div>

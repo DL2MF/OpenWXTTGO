@@ -584,7 +584,7 @@ const char *createLiveJson() {
 #elif FEATURE_SONDEHUB
     antenna = sonde.config.sondehub.antenna;
 #endif
-    sprintf(ptr + strlen(ptr), ", \"rx\": {\"name\": \"%s\", \"version\": \"%s\", \"fs\": \"%c%d\", \"call\": \"%s\", \"board\": \"%s\", \"antenna\": \"%s\", \"radio\": \"SX1276/78 FSK\", \"uptime\": %lu, \"heap\": %u, \"ip\": \"%s\", \"ap\": %d, \"wifirssi\": %d, \"nsonde\": %d, \"current\": %d, \"frames\": %lu, \"eph\": \"%s\", \"host\": \"%s\", \"map\": \"%s\", \"batt\": %.2f, \"nmea\": \"%s\", \"sw\": \"%s %d.%d\", \"mqtt\": %d, \"shub\": %d, \"shubinfo\": \"%s\"}",
+    sprintf(ptr + strlen(ptr), ", \"rx\": {\"name\": \"%s\", \"version\": \"%s\", \"fs\": \"%c%d\", \"call\": \"%s\", \"board\": \"%s\", \"antenna\": \"%s\", \"radio\": \"SX1276/78 FSK\", \"uptime\": %lu, \"heap\": %u, \"ip\": \"%s\", \"ap\": %d, \"wifirssi\": %d, \"nsonde\": %d, \"current\": %d, \"frames\": %lu, \"eph\": \"%s\", \"host\": \"%s\", \"map\": \"%s\", \"batt\": %.2f, \"nmea\": \"%s\", \"sw\": \"%s %d.%d\", \"mqtt\": %d, \"shub\": %d, \"shubinfo\": \"%s\", \"fstotal\": %u, \"fsused\": %u}",
             version_name, version_id, SPIFFS_MAJOR + 'A' - 1, SPIFFS_MINOR,
             jsonstr(call, jbuf, sizeof(jbuf)),
             jsonstr(board, jbuf2, sizeof(jbuf2)),
@@ -595,7 +595,8 @@ const char *createLiveJson() {
             jsonstr(sonde.config.mdnsname, jbuf4, sizeof(jbuf4)), map_name,
             batt, jsonstr(lastnmea, jbuf5, sizeof(jbuf5)),
             version_name, SPIFFS_MAJOR, SPIFFS_MINOR,
-            mqttHealth(), sondehubHealth(), sondehubDetail());
+            mqttHealth(), sondehubHealth(), sondehubDetail(),
+            (unsigned)SPIFFS.totalBytes(), (unsigned)SPIFFS.usedBytes());
   }
 
   /* Full scan list, so the map can show every channel and not just the tuned one */

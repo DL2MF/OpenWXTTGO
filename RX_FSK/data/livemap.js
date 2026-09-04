@@ -1261,16 +1261,20 @@
   /* -------------------------------------------------------- Logfile */
   $('#mi-logfile').on('click', function () { loadLogTable(); $('#logModal').modal('show'); return false; });
   $('#log-refresh').on('click', loadLogTable);
+
+  var logRows = [];        /* the last /api/lastsondes reply, for the GPX export */
+
   function loadLogTable() {
     $('#log-msg').text('');
     $.getJSON('api/lastsondes').done(function (j) {
-      var rows = (j && j.sondes) || [];
-      if (!rows.length) {
-        $('#logTable tbody').html('<tr><td colspan="9" class="text-muted text-center">Nothing stored yet.</td></tr>');
+      logRows = (j && j.sondes) || [];
+      if (!logRows.length) {
+        $('#logTable tbody').html('<tr><td colspan="10" class="text-muted text-center">Nothing stored yet.</td></tr>');
+        showFlashUsage();
         return;
       }
-      rows.sort(function (a, b) { return (b.time || 0) - (a.time || 0); });
-      $('#logTable tbody').html(rows.map(function (r) {
+      logRows.sort(function (a, b) { return (b.time || 0) - (a.time || 0); });
+      $('#logTable tbody').html(logRows.map(function (r, i) {
         var pos = (r.lat != null && r.lon != null)
           ? Number(r.lat).toFixed(4) + ', ' + Number(r.lon).toFixed(4) : '-';
         var n = (r.track || []).length;
@@ -1283,13 +1287,183 @@
           '<td>' + fmtClimb(r.climb) + '</td>' +
           '<td>' + (r.frames || 0) + '</td>' +
           '<td>' + (n ? n + ' pts' : '&ndash;') + '</td>' +
-          '<td>' + fmtLocalTs(r.time) + '</td></tr>';
+          '<td>' + fmtLocalTs(r.time) + '</td>' +
+          '<td class="text-right"><button type="button" class="btn btn-xs btn-default log-gpx" ' +
+            'data-i="' + i + '" title="Download this track as GPX">' +
+            '<i class="fa fa-download"></i> GPX</button></td></tr>';
       }).join(''));
-      $('#log-msg').text(rows.length + ' stored, kept up to ' + (j.max_age_h || 72) + ' h');
+      $('#log-msg').text(logRows.length + ' stored, kept up to ' + (j.max_age_h || 72) + ' h');
+      showFlashUsage();
     }).fail(function () {
-      $('#logTable tbody').html('<tr><td colspan="9" class="text-danger text-center">Receiver did not answer.</td></tr>');
+      $('#logTable tbody').html('<tr><td colspan="10" class="text-danger text-center">Receiver did not answer.</td></tr>');
     });
   }
+
+  /* How much of the receiver's flash filesystem the stored data is using, so
+     the retention settings can be judged against something real. */
+  function showFlashUsage() {
+    var t = lastRxInfo.fstotal, u = lastRxInfo.fsused;
+    if (!t) { $('#log-space').text(''); return; }
+    var kb = function (b) { return (b / 1024).toFixed(0) + ' kB'; };
+    $('#log-space').html('<i class="fa fa-hdd-o"></i> Receiver flash: ' + kb(u) + ' of ' +
+      kb(t) + ' used, <b>' + kb(t - u) + ' free</b> for stored sonde data.');
+  }
+
+  /* ------------------------------------------------- GPX export/import */
+
+  /* One track per sonde, plus a waypoint on the last known position - that is
+     the one a navigation app shows when you go looking for the sonde. */
+  function sondeGpx(r) {
+    var esx = function (v) {
+      return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+      });
+    };
+    var iso = function (t) { return t ? new Date(t * 1000).toISOString() : ''; };
+    var pts = (r.track || []).filter(function (p) {
+      return p && isFinite(p[0]) && isFinite(p[1]) && !(p[0] === 0 && p[1] === 0);
+    }).slice();
+    /* the stored last position is newer than every sampled point */
+    if (r.lat != null && r.lon != null) {
+      var last = pts[pts.length - 1];
+      if (!last || last[0] !== r.lat || last[1] !== r.lon)
+        pts.push([r.lat, r.lon, r.alt, r.time]);
+    }
+    var name = esx(r.serial) + ' ' + esx((r.type || '').trim());
+    var x = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<gpx version="1.1" creator="OpenWXTTGO" xmlns="http://www.topografix.com/GPX/1/1">\n' +
+      '  <metadata><name>' + name + '</name>' +
+      (r.time ? '<time>' + iso(r.time) + '</time>' : '') + '</metadata>\n';
+    if (r.lat != null && r.lon != null) {
+      x += '  <wpt lat="' + Number(r.lat).toFixed(6) + '" lon="' + Number(r.lon).toFixed(6) + '">' +
+        '<name>' + name + ' last</name>' +
+        (r.alt != null ? '<ele>' + Number(r.alt).toFixed(0) + '</ele>' : '') +
+        (r.time ? '<time>' + iso(r.time) + '</time>' : '') +
+        '<desc>Last position received by the TTGO</desc></wpt>\n';
+    }
+    x += '  <trk><name>' + name +
+      (r.freq ? ' ' + Number(r.freq).toFixed(3) + ' MHz' : '') + '</name>\n    <trkseg>\n';
+    pts.forEach(function (p) {
+      x += '      <trkpt lat="' + Number(p[0]).toFixed(6) + '" lon="' + Number(p[1]).toFixed(6) + '">';
+      if (p[2] != null) x += '<ele>' + Number(p[2]).toFixed(0) + '</ele>';
+      if (p[3]) x += '<time>' + iso(p[3]) + '</time>';
+      x += '</trkpt>\n';
+    });
+    return x + '    </trkseg>\n  </trk>\n</gpx>\n';
+  }
+
+  function download(name, text, mime) {
+    var blob = new Blob([text], { type: mime || 'application/octet-stream' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+
+  $('#logTable').on('click', '.log-gpx', function () {
+    var r = logRows[Number($(this).data('i'))];
+    if (!r) return;
+    var d = r.time ? new Date(r.time * 1000) : new Date();
+    var stamp = d.getUTCFullYear() +
+      ('0' + (d.getUTCMonth() + 1)).slice(-2) + ('0' + d.getUTCDate()).slice(-2);
+    download(String(r.serial).replace(/[^A-Za-z0-9_-]/g, '') + '-' + stamp + '.gpx',
+             sondeGpx(r), 'application/gpx+xml');
+    $('#log-msg').text('Exported ' + r.serial + '.gpx');
+  });
+
+  /* Imported tracks are a browser-side overlay: the file is read here and
+     drawn on the map, and nothing is written back to the receiver. */
+  var importedTracks = [];
+
+  $('#log-import').on('click', function () { $('#log-import-file').val('').click(); });
+  $('#log-import-file').on('change', function () {
+    var files = this.files;
+    if (!files || !files.length) return;
+    var done = 0, added = 0, failed = 0;
+    $('#log-msg').text('Reading ' + files.length + ' file(s)\u2026');
+    Array.prototype.forEach.call(files, function (f) {
+      var rd = new FileReader();
+      rd.onload = function () {
+        try { added += drawImportedGpx(rd.result, f.name); }
+        catch (e) { failed++; }
+        if (++done === files.length) finish();
+      };
+      rd.onerror = function () { failed++; if (++done === files.length) finish(); };
+      rd.readAsText(f);
+    });
+    function finish() {
+      $('#log-msg').text(added
+        ? ('Imported ' + added + ' track(s)' + (failed ? ', ' + failed + ' file(s) unreadable' : ''))
+        : 'No tracks found in the selected file(s).');
+      if (added) {
+        $('#logModal').modal('hide');
+        flashBadge('Imported ' + added + ' track(s)');
+        showImportedCtl();
+      }
+    }
+  });
+
+  function drawImportedGpx(text, fname) {
+    var doc = new DOMParser().parseFromString(text, 'application/xml');
+    if (doc.getElementsByTagName('parsererror').length) throw new Error('not XML');
+    var trks = doc.getElementsByTagName('trk'), n = 0, bounds = [];
+    for (var t = 0; t < trks.length; t++) {
+      var nameEl = trks[t].getElementsByTagName('name')[0];
+      var name = nameEl ? nameEl.textContent : fname.replace(/\.gpx$/i, '');
+      var tps = trks[t].getElementsByTagName('trkpt'), pts = [];
+      for (var i = 0; i < tps.length; i++) {
+        var la = parseFloat(tps[i].getAttribute('lat')), lo = parseFloat(tps[i].getAttribute('lon'));
+        if (isFinite(la) && isFinite(lo)) { pts.push([la, lo]); bounds.push([la, lo]); }
+      }
+      if (pts.length < 2) continue;
+      var line = L.polyline(pts, { color: '#e8590c', weight: 2.5, opacity: 0.85, dashArray: '2 5' }).addTo(map);
+      line.bindPopup('<b>' + esc(name) + '</b><br><span class="text-muted">imported, ' +
+                     pts.length + ' points</span>');
+      var end = L.circleMarker(pts[pts.length - 1], {
+        radius: 5, color: '#e8590c', fillColor: '#e8590c', fillOpacity: 0.9
+      }).addTo(map);
+      end.bindPopup('<b>' + esc(name) + '</b><br>last point of the imported track');
+      importedTracks.push(line, end);
+      n++;
+    }
+    /* Waypoints carry the landing position an exported file was made for. */
+    var wpts = doc.getElementsByTagName('wpt');
+    for (var w = 0; w < wpts.length; w++) {
+      var wla = parseFloat(wpts[w].getAttribute('lat')), wlo = parseFloat(wpts[w].getAttribute('lon'));
+      if (!isFinite(wla) || !isFinite(wlo)) continue;
+      var wn = wpts[w].getElementsByTagName('name')[0];
+      var m = L.marker([wla, wlo], { icon: storedIcon, zIndexOffset: -150 }).addTo(map);
+      m.bindPopup('<b>' + esc(wn ? wn.textContent : 'imported') + '</b><br>imported waypoint');
+      importedTracks.push(m);
+      bounds.push([wla, wlo]);
+    }
+    if (bounds.length) { try { map.fitBounds(bounds, { padding: [40, 40] }); } catch (e) { } }
+    return n;
+  }
+
+  /* A badge over the map while imported tracks are shown - without it there
+     is no way to tell them from the receiver's own, or to get rid of them. */
+  function showImportedCtl() {
+    var n = importedTracks.length;
+    if (!n) { $('#importedCtl').remove(); return; }
+    if (!$('#importedCtl').length) {
+      $('<div id="importedCtl"><i class="fa fa-upload"></i> ' +
+        '<span id="importedCount"></span> ' +
+        '<a href="#" onclick="return clearImported()">clear</a></div>').appendTo('.map-pane');
+    }
+    $('#importedCount').text('imported tracks shown');
+  }
+
+  /* Imported tracks are overlay only, so a single control clears them all. */
+  window.clearImported = function () {
+    importedTracks.forEach(function (l) { try { map.removeLayer(l); } catch (e) { } });
+    importedTracks = [];
+    $('#importedCtl').remove();
+    return false;
+  };
 
   /* Edit: swap the live table for the receiver's own QRG page, so the channel
      list can be changed on the fly. The iframe is same-origin (both are served
