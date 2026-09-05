@@ -1,8 +1,20 @@
-rdzTTGOsonde
-============
+OpenWXTTGO
+==========
 
-This a decoder for radiosonde RS41, RS92, DFM06/09/17, M10/M20, and MP3H
-based on a TTGO LoRa ESP32 board.
+This is a decoder for radiosonde RS41, RS92, DFM06/09/17, M10/M20, and MP3H based on a TTGO LoRa ESP32 board.
+
+It started 2022 with a fork of the genious rdzTTGOsonde firmware from Hans Reiser, DL9RDZ after several commits between 2017 and 2022.
+
+Main features of this new firmware are:
+- optimization for OpenWX upload via MQTT
+- persistence of decoded sondes after reboot without SD card 
+- complete WebUI redesign and OpenWXSDR compatibility
+- Sondehub.org upload feature
+- bluetooth and WiFi support for mobile devices
+- compatibility with MySondy BT protocol
+- remove of APRS, that is no more supported by this firmware
+- detailed user guide available
+- all bug fixes from 2022 - 2026 in rdzTTGOsonde included (> 20 commits)
 
 It supports OLED displays (SSD1306, SH1106) and TFT displays (ILI9225, ILI9341/9342).
 
