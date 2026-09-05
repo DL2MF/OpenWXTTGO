@@ -7,7 +7,7 @@ It started 2022 with a fork of the genious rdzTTGOsonde firmware from Hans Reise
 
 Main features of this new firmware are:
 - optimization for OpenWX upload via MQTT
-- persistence of decoded sondes after reboot without SD card 
+- persistence of last 15 decoded sondes after reboot (without SD card !)
 - complete WebUI redesign and OpenWXSDR compatibility
 - Sondehub.org upload feature
 - bluetooth and WiFi support for mobile devices
@@ -17,6 +17,9 @@ Main features of this new firmware are:
 - all bug fixes from 2022 - 2026 in rdzTTGOsonde included (> 20 commits)
 
 It supports OLED displays (SSD1306, SH1106) and TFT displays (ILI9225, ILI9341/9342).
+
+<img width="1624" height="1083" alt="grafik" src="https://github.com/user-attachments/assets/c41e846e-880b-434a-a0e1-a1c930ef6313" />
+
 
 It also supports feeding data to external applications using WiFi (NOT bluetooth):
 - Android app by dl9rdz (see https://github.com/dl9rdz/rdzwx-go for apk download)
@@ -127,6 +130,31 @@ For TTGO boards without configurable button there are some new parameter in conf
 - spectrum=10       // 0=off / 1-99 number of seconds to show spectrum after restart
 - timer=1           // 0=off / 1= show spectrum countdown timer in spectrum display
 - marker=1          // 0=off / 1= show channel edge freq in spectrum display
+
+## External Android/iOS applications
+
+The OpenWXTTGO firmware is supporting all major Android/iOS apps currently
+used by sondehunters in the field:
+- rdwwx-GO from Hansi Reiser, DL9RDZ (WiFi only)
+- MySondyGO from Mirko Dalmonte, IZ4PNN (Bluetooth, Serial-over-USB)
+- TrovaLaSonda from Buttim (Bluetooth)
+- HunterTracker from Giovanni, IN3ISU (WiFi, Bluetooth)
+
+## MySondyGO connected to OpenWXTTGO
+
+<img width="707" height="457" alt="MySondy GO" src="https://github.com/user-attachments/assets/80e14815-a435-4d3b-b83a-e7679cf21932" />
+
+
+## TrovaLaSonda connected to OpenWXTTGO
+
+<img width="427" height="920" alt="TrovaLaSonda" src="https://github.com/user-attachments/assets/532149a5-bc35-4fd2-93e9-7d5e58bea284" />
+
+
+## HunterTracker connected to OpenWXTTGO
+
+<img width="427" height="920" alt="Hunter Tracker" src="https://github.com/user-attachments/assets/0ba61330-d30a-4027-b157-b49d0415ad30" />
+
+
 
 ## Setup
 
