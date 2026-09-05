@@ -52,7 +52,11 @@ const char *ImportAPI::hostTag() {
 }
 
 void ImportAPI::setLabel(int idx, char *id, float lat, float lon) {
-	snprintf(sonde.sondeList[idx].launchsite, 20, "*%s_%s_%d", hostTag(), id,
+	/* launchsite is char[18]; the 20 here wrote two bytes into the struct
+	   padding in front of rssi, and the label is built from a name the import
+	   server chose. */
+	snprintf(sonde.sondeList[idx].launchsite, sizeof(sonde.sondeList[idx].launchsite),
+	         "*%s_%s_%d", hostTag(), id,
 	         (int)(calcLatLonDist(homelat, homelon, lat, lon) / 1000));
 	sonde.sondeList[idx].launchsite[19] = 0;
 }

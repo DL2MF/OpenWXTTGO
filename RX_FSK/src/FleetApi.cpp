@@ -16,7 +16,8 @@
 
 extern unsigned long totalFrames;
 extern const char *ephtxt[];
-extern int ephstate;
+#include "geteph.h"     /* ephstate is uint8_t; a local "extern int" made
+                          ephtxt[ephstate] a 4-byte read of a 1-byte object */
 #if FEATURE_MQTT
 extern boolean mqttEnabled;
 #endif

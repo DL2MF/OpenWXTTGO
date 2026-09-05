@@ -11,7 +11,6 @@ class MQTT
 public:
     WiFiClient mqttWifiClient;
     AsyncMqttClient mqttClient;
-    TimerHandle_t mqttReconnectTimer;
     IPAddress ip;
     uint16_t port;
     const char *username;
@@ -52,7 +51,6 @@ public:
 private:
     /* <prefix><callsign>/<leaf>, with the separators inserted here. */
     void buildTopic(char *buf, size_t len, const char *leaf);
-    void connectToMqtt();
 };
 
 #endif

@@ -15,6 +15,7 @@
 #include <esp_bt.h>
 #include "MySondy.h"
 #include "Tune.h"
+#include "WebUI.h"    /* pendingReboot */
 
 #if FEATURE_MYSONDY
 
@@ -194,30 +195,39 @@ int mysondySettingsLine(char *buf, size_t n, bool serial) {
    BLE writes arrive on the NimBLE host task, and the receiver state belongs to
    the main loop. Record it and let mysondyLoop() apply it - the same deferral
    the spectrum API and the reboot button already use. */
-/* Which transport the frame being handled arrived on; see the "?" command. */
-static bool cmdSerial = true;
-
 /* Per-frame state. "Always first the frequency then the type", and either may
    also arrive alone, so both are collected and applied when the frame ends
-   rather than as each token is seen. */
-static double    frameFreq;
-static int       frameHasFreq;
-static SondeType frameType;
-static int       frameHasType;
+   rather than as each token is seen.
 
-static void oneCommand(const char *k, const char *v, int haveV,
+   These used to be file statics, which was wrong the moment a second
+   transport existed: the serial port is fed from the main loop and BLE from
+   the NimBLE host task, so a BLE "o{f=405.7/tipo=1}o" preempted between
+   parsing and rxTuneRequest() had its frequency cleared by a serial frame
+   arriving in the gap, and cmdSerial could make a BLE "?" answer in the
+   25-field serial dialect the app cannot parse. One set per transport. */
+struct FrameState {
+  bool      cmdSerial;
+  double    freq;
+  int       hasFreq;
+  SondeType type;
+  int       hasType;
+};
+
+static void oneCommand(struct FrameState *fs, const char *k, const char *v, int haveV,
                        char *reply, size_t replyLen) {
   if (!strcmp(k, "f")) {
-    frameFreq = atof(v); frameHasFreq = 1;
+    fs->freq = atof(v); fs->hasFreq = 1;
   } else if (!strcmp(k, "tipo")) {
     SondeType t;
-    if (mysondyTypeFromNum(atoi(v), &t)) { frameType = t; frameHasType = 1; }
+    if (mysondyTypeFromNum(atoi(v), &t)) { fs->type = t; fs->hasType = 1; }
   } else if (!strcmp(k, "?")) {
     /* The serial variant carries four fields the BLE one does not, and an app
        that expects 21 and is handed 25 never finishes parsing. */
-    mysondySettingsLine(reply, replyLen, cmdSerial);
+    mysondySettingsLine(reply, replyLen, fs->cmdSerial);
   } else if (!strcmp(k, "re")) {
-    ESP.restart();
+    /* Deferred: this can arrive on the NimBLE host task, and restarting from
+       inside a stack callback kills the task before it unwinds. */
+    pendingReboot = millis() + 500;
   } else if (!strcmp(k, "freqofs")) {
     int o = atoi(v);
     if (o > -100000 && o < 100000) sonde.config.freqofs = o;
@@ -244,18 +254,19 @@ static void oneCommand(const char *k, const char *v, int haveV,
 }
 
 void mysondyCommand(char *body, char *reply, size_t replyLen, bool serial) {
-  cmdSerial = serial;
+  struct FrameState fs;
+  fs.cmdSerial = serial;
+  fs.freq = 0; fs.hasFreq = 0; fs.type = STYPE_RS41; fs.hasType = 0;
   if (reply && replyLen) reply[0] = 0;
-  frameHasFreq = frameHasType = 0;
   char *save = NULL;
   for (char *tok = strtok_r(body, "/", &save); tok; tok = strtok_r(NULL, "/", &save)) {
     char *eq = strchr(tok, '=');
-    if (eq) { *eq = 0; oneCommand(tok, eq + 1, 1, reply, replyLen); }
-    else oneCommand(tok, "", 0, reply, replyLen);
+    if (eq) { *eq = 0; oneCommand(&fs, tok, eq + 1, 1, reply, replyLen); }
+    else oneCommand(&fs, tok, "", 0, reply, replyLen);
   }
   /* "o{f=404.2}o", "o{tipo=2}o" and "o{f=404.35/tipo=1}o" are all valid. */
-  if (frameHasFreq || frameHasType)
-    rxTuneRequest(frameHasFreq ? frameFreq : sonde.si()->freq, frameHasType, frameType);
+  if (fs.hasFreq || fs.hasType)
+    rxTuneRequest(fs.hasFreq ? fs.freq : sonde.si()->freq, fs.hasType, fs.type);
 }
 
 /* Byte-wise framing: everything between "o{" and "}o". Anything else is

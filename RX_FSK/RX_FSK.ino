@@ -120,6 +120,27 @@ unsigned long totalFrames = 0;
 unsigned long framesToday = 0;
 static int framesTodayYday = -1;
 
+/* Battery voltage, sampled here on the main loop task and read by live.json.
+   The web handler used to call axp.getBattVoltage() itself, from the AsyncTCP
+   task and without axpSemaphore - and an AXP register read is two separate
+   Wire transactions with the bus lock released in between, so a poll landing
+   inside handlePMUirq()'s readIRQ() could hand it a battery ADC byte as an
+   interrupt status and fake a power-button press. */
+float lastBattVoltage = -1;
+extern bool axp192_found;      /* both defined further down this file */
+static void sampleBattery() {
+  static unsigned long last = 0;
+  if (millis() - last < 5000) return;
+  last = millis();
+  if (axp192_found) {
+    xSemaphoreTake(axpSemaphore, portMAX_DELAY);
+    lastBattVoltage = axp.getBattVoltage() * 0.001;
+    xSemaphoreGive(axpSemaphore);
+  } else if (sonde.config.batt_adc >= 0) {
+    lastBattVoltage = (float)(analogRead(sonde.config.batt_adc)) / 4095 * 2 * 3.3 * 1.1;
+  }
+}
+
 
 
 static int lastDisplay = 1;
@@ -797,8 +818,12 @@ void loopDecoder() {
     }
 #endif
   } else {
-#if FEATURE_SONDEAPI
-    sondeapi_finish_data(&apiclient, s, &sonde.config.sondeapi);
+    /* was #if FEATURE_SONDEAPI, a macro nothing defines - features.h calls it
+       FEATURE_API - so the OpenWX uploader's flush-on-idle path never ran and
+       a part-filled batch sat open until the next frame. */
+#if FEATURE_API
+    if (sonde.config.sondeapi.active)
+      sondeapi_finish_data(&apiclient, s, &sonde.config.sondeapi);
 #endif
 #if FEATURE_SONDEHUB
     sondehub_finish_data(&shclient, s, &sonde.config.sondehub);
@@ -1041,6 +1066,7 @@ void loop() {
      the main loop task, where touching the rx task's state is safe. */
   rxTuneApply();
   sysLoadTick();
+  sampleBattery();
   sondeStoreTick();
   sondeStoreFlush();
   loopWifiBackground();

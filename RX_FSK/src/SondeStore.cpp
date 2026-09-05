@@ -179,15 +179,35 @@ void sondeStoreUpdate(const char *ser, const char *type, double lat, double lon,
   dirty = true;
 }
 
+/* The map's Remove action arrives on the AsyncTCP task, and everything else
+   here runs on the main loop. Compacting the array under a concurrent
+   sondeStoreUpdate() let the loop task finish writing into an index that had
+   just shifted - appending one sonde's track points to another sonde's file -
+   and put two tasks inside SPIFFS at once. So the request is only recorded
+   here and carried out by sondeStoreTick(). */
+static char pendingRemove[12];
+static volatile bool haveRemove = false;
+
 int sondeStoreRemove(const char *ser) {
-  int i = findSer(ser);
-  if (i < 0) return 0;
+  if (!ser || !*ser) return 0;
+  if (findSer(ser) < 0) return 0;
+  strncpy(pendingRemove, ser, sizeof(pendingRemove) - 1);
+  pendingRemove[sizeof(pendingRemove) - 1] = 0;
+  haveRemove = true;
+  return 1;
+}
+
+/* Main loop task only. */
+static void applyRemove() {
+  if (!haveRemove) return;
+  haveRemove = false;
+  int i = findSer(pendingRemove);
+  if (i < 0) return;
   trackRemove(store[i].ser);
   for (int k = i; k + 1 < nStore; k++) store[k] = store[k + 1];
   nStore--;
   dirty = true;
   sondeStoreFlush(true);
-  return 1;
 }
 
 void sondeStoreLoad() {
@@ -262,6 +282,7 @@ void sondeStoreFlush(bool force) {
    so they are written out here instead - one extra flash write per flight, at
    the moment the track stops changing. */
 void sondeStoreTick() {
+  applyRemove();
   static unsigned long lastCheck = 0;
   if (millis() - lastCheck < 10000UL) return;
   lastCheck = millis();

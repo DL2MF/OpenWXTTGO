@@ -42,6 +42,7 @@ AsyncWebServer server(80);
 /* defined in RX_FSK.ino */
 extern unsigned long totalFrames;
 extern unsigned long framesToday;
+extern float lastBattVoltage;
 extern boolean forceReloadScreenConfig;
 extern int currentDisplay;
 extern void setCurrentDisplay(int value);
@@ -58,7 +59,9 @@ String readLine(Stream &stream) {
 // Read line from file, without using dynamic memory allocation (String class)
 // returns length line.
 int readLine(Stream &stream, char *buffer, int maxlen) {
-  int n = stream.readBytesUntil('\n', buffer, maxlen);
+  /* readBytesUntil fills up to maxlen bytes, so the terminator needs a byte of
+     its own - a full-length line used to write buffer[maxlen]. */
+  int n = stream.readBytesUntil('\n', buffer, maxlen - 1);
   buffer[n] = 0;
   if (n <= 0) return 0;
   if (buffer[n - 1] == '\r') {
@@ -70,21 +73,6 @@ int readLine(Stream &stream, char *buffer, int maxlen) {
 
 
 
-const String sondeTypeSelect(int activeType) {
-  String sts = "";
-  for (int i = 0; i < NSondeTypes; i++) {
-    sts += "<option value=\"";
-    sts += sondeTypeLongStr[i];
-    sts += "\"";
-    if (activeType == i) {
-      sts += " selected";
-    }
-    sts += ">";
-    sts += sondeTypeLongStr[i];
-    sts += "</option>";
-  }
-  return sts;
-}
 
 
 //trying to work around
@@ -159,9 +147,6 @@ void HTMLBODY(char *ptr, const char *which) {
 }
 void HTMLBODYEND(char *ptr) {
   strcat(ptr, "</div></form></body></html>");
-}
-void HTMLSAVEBUTTON(char *ptr) {
-  strcat(ptr, "</div><div class=\"footer\"><input type=\"submit\" class=\"save\" value=\"Save changes\"/>");
 }
 
 const char *createQRGForm() {
@@ -575,11 +560,9 @@ const char *createLiveJson() {
 
   /* Receiver status, used by the livemap sidebar and the gateway popup */
   {
-    /* Battery voltage, from the PMU when present, else the ADC divider */
-    float batt = -1;
-    if (axp192_found) batt = axp.getBattVoltage() * 0.001;
-    else if (sonde.config.batt_adc >= 0)
-      batt = (float)(analogRead(sonde.config.batt_adc)) / 4095 * 2 * 3.3 * 1.1;
+    /* Sampled by loop() under axpSemaphore; reading the PMU from this task
+       would interleave with the interrupt handler's register reads. */
+    float batt = lastBattVoltage;
 
     const char *call = stationCallsign();
     const char *board = boardName(sonde.fingerprint, fingerprintValue, fingerprintText);
@@ -1141,29 +1124,6 @@ int streamEditForm(int &state, File & file, String filename, char *buffer, size_
 }
 
 // bad idea. prone to buffer overflow. use at your own risk...
-const char *createEditForm(String filename) {
-  Serial.println("Creating edit form");
-  char *ptr = message;
-  File file = SPIFFS.open("/" + filename, "r");
-  if (!file) {
-    Serial.println("There was an error opening the file '/config.txt' for reading");
-    return "<html><head><title>File not found</title></head><body>File not found</body></html>";
-  }
-
-  strcpy(ptr, "<html><head><title>Editor ");
-  strcat(ptr, filename.c_str());
-  strcat(ptr, "</title></head><body><form action=\"edit.html?file=");
-  strcat(ptr, filename.c_str());
-  strcat(ptr, "\" method=\"post\" enctype=\"multipart/form-data\">");
-  strcat(ptr, "<textarea name=\"text\" cols=\"80\" rows=\"40\">");
-  while (file.available()) {
-    String line = readLine(file);  //file.readStringUntil('\n');
-    strcat(ptr, line.c_str()); strcat(ptr, "\n");
-  }
-  strcat(ptr, "</textarea><input type=\"submit\" value=\"Save\"></input></form></body></html>");
-  Serial.printf("Edit form: size=%d bytes\n", strlen(message));
-  return message;
-}
 
 
 const char *handleEditPost(AsyncWebServerRequest * request) {
@@ -1331,7 +1291,6 @@ static void sendBody(AsyncWebServerRequest *request, const char *type, const cha
       }));
 }
 
-const char* PARAM_MESSAGE = "message";
 void SetupAsyncServer() {
   Serial.println("SetupAsyncServer()\n");
   server.reset();
@@ -1589,7 +1548,6 @@ void SetupAsyncServer() {
     // new version:
     // Open file
     // store file object in request->_tempObject
-    //sendBody(request, "text/html", createEditForm(request->getParam(0)->value()));
     if (request->params() < 1) { request->send(400, "text/plain", "missing file name"); return; }
     const String filename = request->getParam(0)->value();
     File file = SPIFFS.open("/" + filename, "r");
@@ -1606,7 +1564,6 @@ void SetupAsyncServer() {
     else {
       String f = request->getParam(0)->value();
       request->redirect("/edit.html?file=" + f);
-      //sendBody(request, "text/html", createEditForm(request->getParam(0)->value()));
     }
   },
   NULL,
@@ -1697,14 +1654,3 @@ const char *fetchWifiPw(int i) {
   return networks[i].pw.c_str();
 }
 
-const char *fetchWifiPw(const char *id) {
-  for (int i = 0; i < nNetworks; i++) {
-    //Serial.print("Comparing '");
-    //Serial.print(id);
-    //Serial.print("' and '");
-    //Serial.print(networks[i].id.c_str());
-    //Serial.println("'");
-    if (strcmp(id, networks[i].id.c_str()) == 0) return networks[i].pw.c_str();
-  }
-  return NULL;
-}

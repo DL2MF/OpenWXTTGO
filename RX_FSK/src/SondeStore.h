@@ -85,8 +85,10 @@ const StoredSonde *sondeStoreEntry(int i);
    must hold at least 32 bytes. */
 const char *sondeTrackPath(const char *ser, char *buf, int buflen);
 
-/* Forget one entry and its track (used by the map's remove action);
-   returns 1 if removed. */
+/* Ask for one entry and its track to be forgotten (the map's remove action).
+   Safe to call from any task: the entry is dropped by the next
+   sondeStoreTick() on the main loop, not here. Returns 1 if the serial was
+   in the store when asked. */
 int  sondeStoreRemove(const char *ser);
 
 #endif

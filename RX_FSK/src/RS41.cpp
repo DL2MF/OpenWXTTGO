@@ -502,6 +502,16 @@ static uint32_t rs41date(const uint8_t f[])
 void ProcessSubframe( byte *subframeBytes, int subframeNumber ) {
    // the total subframe consists of 51 rows, each row 16 bytes
    // based on https://github.com/bazjo/RS41_Decoding/tree/master/RS41-SGP#Subframe 
+   /* subframeNumber is a raw byte out of the received frame (data[p+23]), so it
+      can be anything 0..255 no matter what a real sonde sends. Unchecked, row
+      255 memcpy'd 16 bytes to rawData+4080 - about 3.3 kB past an 824 byte heap
+      block, at an offset chosen by whoever is transmitting - and the 1<<n below
+      is undefined for n>=64. The block CRC is no protection: a transmitter
+      computes that itself. */
+   if( subframeNumber < 0 || subframeNumber > 50 ) {
+      Serial.printf("ProcessSubframe: bad row %d, ignored\n", subframeNumber);
+      return;
+   }
    struct subframeBuffer *s = (struct subframeBuffer *)sonde.si()->extra;
    // Allocate on demand
    if(!s) {

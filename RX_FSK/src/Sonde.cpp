@@ -439,7 +439,8 @@ void Sonde::addSonde(float frequency, SondeType type, int active, char *launchsi
 	    clearAllData(sondeList+nSonde);
 	}
 	sondeList[nSonde].active = active;
-	strncpy(sondeList[nSonde].launchsite, launchsite, 20);	
+	strncpy(sondeList[nSonde].launchsite, launchsite, sizeof(sondeList[nSonde].launchsite)-1);
+	sondeList[nSonde].launchsite[sizeof(sondeList[nSonde].launchsite)-1] = 0;
 	nSonde++;
 }
 
@@ -767,29 +768,11 @@ void Sonde::clearAllData(SondeInfo *si) {
 	si->d.temperature = si->d.tempRHSensor = si->d.relativeHumidity = si->d.pressure = si->d.batteryVoltage = NAN;
 }
 
-void Sonde::updateDisplayPos() {
-	disp.updateDisplayPos();
-}
 
-void Sonde::updateDisplayPos2() {
-	disp.updateDisplayPos2();
-}
 
-void Sonde::updateDisplayID() {
-	disp.updateDisplayID();
-}
 	
-void Sonde::updateDisplayRSSI() {
-	disp.updateDisplayRSSI();
-}
 
-void Sonde::updateStat() {
-	disp.updateStat();
-}
 
-void Sonde::updateDisplayRXConfig() {
-	disp.updateDisplayRXConfig();
-}
 
 void Sonde::updateDisplayIP() {
 	disp.updateDisplayIP();

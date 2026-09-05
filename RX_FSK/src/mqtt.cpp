@@ -15,17 +15,7 @@ extern unsigned long totalFrames;
 #include "RS41.h"
 #include "DFM.h"   /* enum DFMSubtype, dfmSubtypeLong[] */
 
-TimerHandle_t mqttReconnectTimer;
 
-void mqttCallback(char* topic, byte* payload, unsigned int length) {
-  Serial.print("Message arrived [");
-  Serial.print(topic);
-  Serial.print("] ");
-  for (int i=0;i<length;i++) {
-    Serial.print((char)payload[i]);
-  }
-  Serial.println();
-}
 
 static char buffer[21];
 void MQTT::init(const char* host, uint16_t port, const char* id, const char *username, const char *password, const char *prefix)
@@ -46,10 +36,6 @@ void MQTT::init(const char* host, uint16_t port, const char* id, const char *use
     }
 }
 
-void MQTT::connectToMqtt() {
-  Serial.println("Connecting to MQTT...");
-  mqttClient.connect();
-}
 
 /* Gateway heartbeat, byte-compatible with the OpenWXSDR status topic:
  * {"gateway_id":..,"online":true,"last_seen":..,"receiver":..,"antenna":..,

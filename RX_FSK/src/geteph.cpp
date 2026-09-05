@@ -162,40 +162,52 @@ void geteph() {
 
 	disp.rdis->drawString(0,4*dispys,"Decompressing...");
 	// decompression
-	tinfl_decompressor *decomp = (tinfl_decompressor *)malloc(sizeof(tinfl_decompressor));
+	/* One exit for the whole decompression block. Each of the early returns
+	   below used to leak the 10.6 kB decompressor, and this runs on every
+	   WiFi connect while an RS92 channel is configured - a full SPIFFS was
+	   enough to lose 10 kB of heap per attempt. */
+	tinfl_decompressor *decomp = NULL;
+	char *obuf = NULL, *ibuf = NULL;
+	File file, ofile;
+	int opos = 0;
+	int total = 0;
+	char flags;
+	decomp = (tinfl_decompressor *)malloc(sizeof(tinfl_decompressor));
+	if(!decomp) { Serial.println("ephemeris: out of memory"); goto ephdone; }
 	tinfl_init(decomp);
-	File file = SPIFFS.open("/brdc.gz","r");
+	file = SPIFFS.open("/brdc.gz","r");
 	if(!file) {	
 		Serial.println("cannot open file\n");
-		return;
+		goto ephdone;
 	}
-	File ofile = SPIFFS.open("/brdc", "w");
+	ofile = SPIFFS.open("/brdc", "w");
 	if(!ofile) {
 		Serial.println("cannot open file /brdc for writing");
-		return;
+		goto ephdone;
 	}
 	file.readBytes(buf, 10);  // skip gzip header
-	char flags = buf[3];
+	flags = buf[3];
 	if(flags&0x07) {
 		Serial.println("Unsupported flags in gzip header, may or may not cause a problem");
 	}
 	if(flags&0x08) { // skip file name extra header
 		do {
 			int res=file.readBytes(buf, 1);
-			if(res!=1) return;
+			if(res!=1) goto ephdone;
 		} while(*buf);
 	}
 	if(flags&0x10) { // skip file name extra header
 		do {
 			int res=file.readBytes(buf, 1);
-			if(res!=1) return;
+			if(res!=1) goto ephdone;
 		} while(*buf);
 	}
-	int opos = 0;
-	int total = 0;
 	Serial.println("Decompressing ephemeris data...\n");
-	char *obuf =(char *)malloc(32768);
-	char *ibuf =(char *)malloc(8192);
+	/* 32 kB contiguous on a board running WiFi is not a given; the old code
+	   read straight through a NULL return. */
+	obuf =(char *)malloc(32768);
+	ibuf =(char *)malloc(8192);
+	if(!obuf || !ibuf) { Serial.println("ephemeris: out of memory"); goto ephdone; }
 	while(file.available()) {
 		size_t len = file.readBytes(ibuf, 8192);
 		size_t inofs = 0;
@@ -232,9 +244,10 @@ void geteph() {
 	ephstate = EPH_GOOD;
 	delay(1000);
 
+ephdone:
 	free(obuf);
 	free(ibuf);
 	free(decomp);
-	file.close();
-	ofile.close();
+	if(file) file.close();
+	if(ofile) ofile.close();
 }

@@ -191,14 +191,8 @@ public:
 	static void drawText(DispEntry *de);
 	static void drawBatt(DispEntry *de);
 	static void drawString(DispEntry *de, const char *str);
-	void clearIP();
 	void setIP(const char *ip, bool AP);
-	void updateDisplayPos();
-	void updateDisplayPos2();
-	void updateDisplayID();
 	void updateDisplayRSSI();
-	void updateStat();
-	void updateDisplayRXConfig();
 	void updateDisplayIP();
 	void updateDisplay();
 	void drawLinkIcons();

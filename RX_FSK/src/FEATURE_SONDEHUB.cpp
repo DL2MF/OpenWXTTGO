@@ -58,9 +58,15 @@ static void sondehub_send_last(WiFiClient *client, SondeInfo *s, struct st_sonde
 */
 /* which_pos: 0=none, 1=fixed, 2=gps */
 void sondehub_station_update(WiFiClient * client, struct st_sondehub * conf) {
-#define STATION_DATA_LEN 300
+/* callsign, email and antenna are 63 characters each, software 23 and
+   swversion 15; with the JSON around them the worst case is a little over
+   400 bytes. At 300 a wordy antenna description plus a normal email
+   overflowed this - on the main loop task's stack, once an hour. */
+#define STATION_DATA_LEN 512
   char data[STATION_DATA_LEN];
   char *w;
+  /* bytes still free after w, for the snprintf calls below */
+#define STATION_LEFT() (int)(STATION_DATA_LEN - (w - data))
 
   // If there is no connection to some WiFi AP, we cannot upload any data at all....
   if ( wifi_state != WIFI_CONNECTED ) return;
@@ -95,7 +101,7 @@ void sondehub_station_update(WiFiClient * client, struct st_sondehub * conf) {
   // not necessary...  memset(w, 0, STATION_DATA_LEN);
 
 
-  sprintf(w,
+  snprintf(w, STATION_LEFT(),
           "{"
           "\"software_name\": \"%s\","
           "\"software_version\": \"%s\","
@@ -105,25 +111,25 @@ void sondehub_station_update(WiFiClient * client, struct st_sondehub * conf) {
 
   // Only send email if provided
   if (strlen(conf->email) != 0) {
-    sprintf(w, "\"uploader_contact_email\": \"%s\",", conf->email);
+    snprintf(w, STATION_LEFT(), "\"uploader_contact_email\": \"%s\",", conf->email);
     w += strlen(w);
   }
 
   // Only send antenna if provided
   if (strlen(conf->antenna) != 0) {
-    sprintf(w, "\"uploader_antenna\": \"%s\",", conf->antenna);
+    snprintf(w, STATION_LEFT(), "\"uploader_antenna\": \"%s\",", conf->antenna);
     w += strlen(w);
   }
 
   // We send GPS position: (a) in CHASE mode, (b) in AUTO mode if no fixed location has been specified in config
   if (chase == SH_LOC_CHASE) {
     if (gpsPos.valid) {
-      sprintf(w,
+      snprintf(w, STATION_LEFT(),
               "\"uploader_position\": [%.6f,%.6f,%d],"
               "\"mobile\": true",
               gpsPos.lat, gpsPos.lon, gpsPos.alt);
     } else {
-      sprintf(w, "\"uploader_position\": [null,null,null]");
+      snprintf(w, STATION_LEFT(), "\"uploader_position\": [null,null,null]");
     }
     w += strlen(w);
   }
@@ -131,20 +137,20 @@ void sondehub_station_update(WiFiClient * client, struct st_sondehub * conf) {
   else if (chase == SH_LOC_FIXED) {
     if ((!isnan(sonde.config.rxlat)) && (!isnan(sonde.config.rxlon))) {
       if (isnan(sonde.config.rxalt))
-        sprintf(w, "\"uploader_position\": [%.6f,%.6f,null]", sonde.config.rxlat, sonde.config.rxlon);
+        snprintf(w, STATION_LEFT(), "\"uploader_position\": [%.6f,%.6f,null]", sonde.config.rxlat, sonde.config.rxlon);
       else
-        sprintf(w, "\"uploader_position\": [%.6f,%.6f,%d]", sonde.config.rxlat, sonde.config.rxlon, (int)sonde.config.rxalt);
+        snprintf(w, STATION_LEFT(), "\"uploader_position\": [%.6f,%.6f,%d]", sonde.config.rxlat, sonde.config.rxlon, (int)sonde.config.rxalt);
     } else {
-      sprintf(w, "\"uploader_position\": [null,null,null]");
+      snprintf(w, STATION_LEFT(), "\"uploader_position\": [null,null,null]");
     }
     w += strlen(w);
   } else {
-    sprintf(w, "\"uploader_position\": [null,null,null]");
+    snprintf(w, STATION_LEFT(), "\"uploader_position\": [null,null,null]");
     w += strlen(w);
   }
 
   // otherwise (in SH_LOC_NONE mode) we dont include any position info
-  sprintf(w, "}");
+  snprintf(w, STATION_LEFT(), "}");
 
   client->println("PUT /listeners HTTP/1.1");
   client->print("Host: ");

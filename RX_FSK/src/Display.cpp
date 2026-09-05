@@ -307,6 +307,12 @@ void U8x8Display::getDispSize(uint8_t *height, uint8_t *width, uint8_t *lineskip
 void U8x8Display::drawString(uint16_t x, uint16_t y, const char *s, int16_t width, uint16_t fg, uint16_t bg) {
 	char buf[50];
 	utf2latin15(s, buf, 50);
+	/* width is the third field of an element line in screens*.txt, taken
+	   verbatim on an OLED (the xscale scaling only runs for the TFT types), so
+	   it is whatever the file says. Clamp it: "0,0,900=xHi" used to pad and
+	   terminate through buf[900], 850 bytes down the stack. */
+	if(width > (int16_t)sizeof(buf)-1) width = sizeof(buf)-1;
+	if(width < -((int16_t)sizeof(buf)-1)) width = -(sizeof(buf)-1);
 	if(width!=WIDTH_AUTO && width>0) {
 		for(int l = strlen(buf); l<width; l++) {
 			buf[l] = ' ';
@@ -314,10 +320,16 @@ void U8x8Display::drawString(uint16_t x, uint16_t y, const char *s, int16_t widt
 		buf[width] = 0;
 	}
 	if(width<0) {
+		/* right-align: pad with -width-l spaces, then re-render after them.
+		   There used to be a memset(buf,' ',width-l) on the line above this
+		   one - a negative count, converted to size_t, so a multi-gigabyte
+		   memset and an immediate crash the first time a layout asked for a
+		   right-aligned field. */
 		int l = strlen(buf);
-		memset(buf, ' ', width-l);
-		memset(buf, ' ', -width-l);		
-		utf2latin15(s, buf+l, 50-l);
+		if(-width > l) {
+			memset(buf, ' ', -width-l);
+			utf2latin15(s, buf-width-l, sizeof(buf)+width+l);
+		}
 	}
 	u8x8->drawString(x, y, buf);
 }
@@ -991,7 +1003,18 @@ void Display::replaceLayouts(DispInfo *newlayouts, int nnew) {
 	// and release memory not used any more
 	if(old==staticLayouts) return;
 	for(int i=0; i<MAXSCREENS; i++) {
-		if(old[i].de) free(old[i].de);
+		/* Each element's `extra` and each screen's `label` are separate
+		   allocations made by initFromFile(); freeing only the de[] block
+		   leaked about 1 kB for screens1.txt and 3.3 kB for screens4.txt on
+		   every save of a screens file, in dozens of small blocks that
+		   fragment the heap worse than the byte count suggests. */
+		if(old[i].de) {
+			for(DispEntry *e = old[i].de; e->func; e++) {
+				if(e->extra) { free((void *)e->extra); e->extra = NULL; }
+			}
+			free(old[i].de);
+		}
+		if(old[i].label) { free((void *)old[i].label); old[i].label = NULL; }
 	}
 	free(old);
 }
@@ -1261,6 +1284,13 @@ void Display::initFromFile(int index) {
 				Serial.printf("Illegal start of screen: %s\n", s);
 				continue;
 			}
+			/* newlayouts holds MAXSCREENS entries; a file with more '@' lines
+			   than that used to write 20 bytes per extra screen past the end
+			   of the block and then publish nLayouts beyond it. */
+			if(idx+1 >= MAXSCREENS) {
+				Serial.printf("Only %d screens supported, ignoring the rest\n", MAXSCREENS);
+				break;
+			}
 			char *label = strdup(s+1);
 			entrysize = countEntries(d);
 			DebugPrintf(DEBUG_SPARSER,"Reading entry with %d elements\n", entrysize);
@@ -1268,6 +1298,8 @@ void Display::initFromFile(int index) {
 			int res = allocDispInfo(entrysize, &newlayouts[idx], label);
 			if(res<0) {
 				Serial.println("Error allocating memory for disp info");
+				free(label);
+				idx--;
 				continue;
 			}
 			what = 0;
@@ -1921,43 +1953,13 @@ void Display::drawText(DispEntry *de) {
 	drawString(de, de->extra);
 }
 
-void Display::updateDisplayPos() {
-	for(DispEntry *di=layout->de; di->func != NULL; di++) {
-		if(di->func != disp.drawLat && di->func != disp.drawLon) continue;
-		di->func(di);
-	}
-}
-void Display::updateDisplayPos2() {
-	for(DispEntry *di=layout->de; di->func != NULL; di++) {
-		if(di->func != disp.drawAlt && di->func != disp.drawHS && di->func != disp.drawVS) continue;
-		di->func(di);
-	}
-}
-void Display::updateDisplayID() {
-	for(DispEntry *di=layout->de; di->func != NULL; di++) {
-		if(di->func != disp.drawID) continue;
-		di->func(di);
-	}
-}
 void Display::updateDisplayRSSI() {
 	for(DispEntry *di=layout->de; di->func != NULL; di++) {
 		if(di->func != disp.drawRSSI) continue;
 		di->func(di);
 	}
 }
-void Display::updateStat() {
-	for(DispEntry *di=layout->de; di->func != NULL; di++) {
-		if(di->func != disp.drawQS) continue;
-		di->func(di);
-	}
-}
 
-void Display::updateDisplayRXConfig() {
-       for(DispEntry *di=layout->de; di->func != NULL; di++) {
-                if(di->func != disp.drawQS && di->func != disp.drawAFC) continue;
-                di->func(di);
-        }
-}
 
 void Display::updateDisplayIP() {
        for(DispEntry *di=layout->de; di->func != NULL; di++) {

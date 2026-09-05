@@ -57,6 +57,5 @@ extern unsigned long pendingReboot;
 int fetchWifiIndex(const char *id);
 const char *fetchWifiSSID(int i);
 const char *fetchWifiPw(int i);
-const char *fetchWifiPw(const char *id);
 
 #endif
