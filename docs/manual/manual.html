@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenWXTTGO &ndash; User Manual</title>
+<style>
+:root{
+  --owx-blue:#3f84dd; --owx-blue-dark:#1b62b3; --owx-cyan:#4DA6FF;
+  --ink:#212529; --muted:#6c757d; --line:#e2e8f0; --bg:#f8f9fa;
+  --nav:#222222; --warn:#d9822b; --ok:#28a745; --bad:#dc3545;
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;scroll-padding-top:74px;}
+body{margin:0;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;
+     font-size:15px;line-height:1.62;color:var(--ink);background:#fff;}
+
+/* ---------- top bar, same wordmark as the receiver's own pages ---------- */
+.owx-navbar{position:fixed;top:0;left:0;right:0;z-index:100;background:var(--nav);
+  padding:12px 22px;display:flex;align-items:center;justify-content:space-between;
+  box-shadow:0 2px 8px rgba(0,0,0,.18);}
+.owx-brand{font-size:22px;font-weight:700;letter-spacing:.2px;}
+.openwx-open{color:var(--owx-cyan);} .openwx-wx{color:#fff;}
+.navbar-text-owx{color:rgba(255,255,255,.45);font-size:14px;white-space:nowrap;}
+.owx-navbar a{color:#9ad0ff;text-decoration:none;font-size:14px;margin-left:18px;}
+.owx-navbar a:hover{color:#fff;}
+
+.wrap{max-width:1080px;margin:0 auto;padding:96px 24px 80px;}
+
+/* ---------- headings ---------- */
+h1{font-size:30px;font-weight:700;margin:0 0 6px;}
+.subtitle{color:var(--muted);margin:0 0 28px;font-size:16px;}
+h2{font-size:23px;font-weight:700;margin:52px 0 14px;padding-bottom:8px;
+   border-bottom:2px solid var(--owx-blue);}
+h2 .num{color:var(--owx-blue);margin-right:10px;}
+h3{font-size:18px;font-weight:600;margin:30px 0 10px;color:#2d3748;}
+h4{font-size:15px;font-weight:600;margin:20px 0 6px;color:#4a5568;
+   text-transform:uppercase;letter-spacing:.04em;}
+p{margin:10px 0;} ul,ol{margin:10px 0 10px 22px;padding:0;} li{margin:5px 0;}
+
+/* ---------- table of contents ---------- */
+.toc{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:18px 24px;margin:26px 0 10px;}
+.toc h2{border:0;margin:0 0 10px;font-size:17px;padding:0;}
+.toc ol{columns:2;column-gap:36px;margin-left:18px;}
+@media(max-width:720px){.toc ol{columns:1;}}
+.toc a{color:var(--owx-blue-dark);text-decoration:none;}
+.toc a:hover{text-decoration:underline;}
+
+/* ---------- tables ---------- */
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px;}
+th{background:var(--bg);text-align:left;font-weight:600;color:#495057;
+   padding:9px 12px;border-bottom:2px solid var(--line);}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;}
+tbody tr:hover td{background:#fbfcfd;}
+td.k{white-space:nowrap;font-weight:600;width:1%;}
+code,.mono{font-family:'Consolas','Menlo',monospace;font-size:13px;
+  background:#eef2f7;color:#1b4b82;padding:1px 5px;border-radius:3px;}
+pre{background:#0e1621;color:#d6e4f0;padding:14px 16px;border-radius:6px;
+    overflow-x:auto;font-family:'Consolas','Menlo',monospace;font-size:13px;line-height:1.5;}
+pre code{background:none;color:inherit;padding:0;}
+
+/* ---------- callouts ---------- */
+.note,.tip,.warn{border-left:4px solid;border-radius:0 6px 6px 0;padding:11px 16px;margin:16px 0;font-size:14px;}
+.note{background:#eef4fb;border-color:var(--owx-blue);}
+.tip{background:#eefaf1;border-color:var(--ok);}
+.warn{background:#fdf5e9;border-color:var(--warn);}
+.note b,.tip b,.warn b{display:inline;}
+
+/* ---------- misc ---------- */
+.pill{display:inline-block;background:var(--owx-blue);color:#fff;border-radius:11px;
+      padding:1px 9px;font-size:12px;font-weight:600;}
+.pill.grey{background:var(--muted);}
+.kbd{display:inline-block;border:1px solid #c6ccd4;border-bottom-width:2px;border-radius:4px;
+     background:#fbfcfd;padding:0 6px;font-size:12px;font-family:'Consolas',monospace;}
+.idx{background:var(--bg);border:1px solid var(--line);border-radius:8px;
+     padding:16px 20px;font-size:13.5px;line-height:2.05;color:#41505f;}
+.idx b{color:var(--ink);}
+footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);
+       color:var(--muted);font-size:13px;}
+footer a{color:var(--owx-blue-dark);}
+</style>
+</head>
+<body>
+
+<nav class="owx-navbar">
+  <span class="owx-brand"><span class="openwx-open">Open</span><span class="openwx-wx">WX</span>
+    <span class="openwx-open">TTGO</span></span>
+  <span>
+    <a href="#toc">Contents</a>
+    <a href="#index">Index</a>
+    <span class="navbar-text-owx" style="margin-left:18px;">User Manual &ndash; firmware 2.54</span>
+  </span>
+</nav>
+
+<div class="wrap">
+<h1>OpenWXTTGO &ndash; User Manual</h1>
+<p class="subtitle">Radiosonde receiver firmware for the TTGO LoRa32 / T-Beam family.
+Covers firmware 2.54 and the web interface shipped with it.</p>
+<div class="toc" id="toc">
+<h2>Contents</h2>
+<ol>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#architecture">Architecture</a></li>
+<li><a href="#features">Main features</a></li>
+<li><a href="#firstrun">First run</a></li>
+<li><a href="#device">The receiver itself</a></li>
+<li><a href="#livemap">Live map</a></li>
+<li><a href="#menu">Menu: receiver control</a></li>
+<li><a href="#system">System menu</a></li>
+<li><a href="#sidebar">Sidebar panels</a></li>
+<li><a href="#setup">Setup pages</a></li>
+<li><a href="#config">Configuration reference</a></li>
+<li><a href="#tracks">Flight track storage</a></li>
+<li><a href="#gpx">GPX export and import</a></li>
+<li><a href="#uploads">Uploads: SondeHub, OpenWX, MQTT</a></li>
+<li><a href="#bluetooth">Bluetooth and phone apps</a></li>
+<li><a href="#import">Channel Import API</a></li>
+<li><a href="#http">HTTP API reference</a></li>
+<li><a href="#files">Files on the receiver</a></li>
+<li><a href="#trouble">Troubleshooting</a></li>
+<li><a href="#index">Keyword index</a></li>
+</ol>
+</div>
+
+<h2 id="overview"><span class="num">1</span>Overview</h2>
+
+<p>OpenWXTTGO turns a TTGO LoRa32 or T&#8209;Beam board into a standalone radiosonde
+receiver. The SX1276/78 transceiver is driven in FSK packet mode across the
+400&ndash;406&nbsp;MHz meteorological band; decoded telemetry is shown on the board's own
+display, served over WiFi as a live map, and forwarded to SondeHub, to an MQTT broker,
+to the OpenWX import server, and to phone apps over Bluetooth.</p>
+
+<p>The firmware is a fork of <a href="https://github.com/dl9rdz/rdz_ttgo_sonde">dl9rdz/rdz_ttgo_sonde</a>.
+It keeps that project's decoders and screen system and adds the OpenWX web interface,
+flight&#8209;track storage, GPX import and export, manual tuning from the browser, and the
+MySondy Bluetooth transport.</p>
+
+<h4>Supported sonde types</h4>
+<table>
+<tr><th>Type</th><th>Notes</th></tr>
+<tr><td class="k">RS41</td><td>Vaisala. Subtype (RS41&#8209;SG, &#8209;SGP, &#8209;SGM) is decoded and reported. Burst&#8209;timer value is read and uploaded.</td></tr>
+<tr><td class="k">RS92</td><td>Vaisala. Needs a RINEX ephemeris download for a position fix &mdash; see <a href="#config">Configuration &rarr; General</a>.</td></tr>
+<tr><td class="k">DFM</td><td>Graw, all variants. The subtype (DFM&#8209;06, &#8209;09, &#8209;17&hellip;) is detected during decoding.</td></tr>
+<tr><td class="k">M10 / M20</td><td>Meteomodem. A channel set to <span class="mono">M10/M20</span> decodes both and reports whichever was actually received.</td></tr>
+<tr><td class="k">MP3&#8209;H1</td><td>Meteo&#8209;Radiy.</td></tr>
+</table>
+
+<h2 id="architecture"><span class="num">2</span>Architecture</h2>
+
+<p>Three things run at once on the ESP32's two cores, and knowing which is which
+explains most of the behaviour described later.</p>
+
+<table>
+<tr><th>Part</th><th>What it does</th></tr>
+<tr><td class="k">Radio task</td><td>Owns the SX1278. Tunes a channel, waits for a frame, hands it to the decoder for that channel's type, and moves on when nothing is heard for the no&#8209;RX timeout.</td></tr>
+<tr><td class="k">Main loop</td><td>Draws the display, reads the buttons, runs the uploaders, writes the track files, and answers the front&#8209;panel actions.</td></tr>
+<tr><td class="k">Web server</td><td>Serves the setup pages, the live map and the JSON API on port 80, asynchronously, so a browser polling once a second does not interrupt decoding.</td></tr>
+</table>
+
+<p>The channel list is the centre of it all. Up to 50 channels &mdash; frequency plus
+expected sonde type &mdash; are held in <code>qrg.txt</code>; the radio walks that list,
+dwelling on a channel while a sonde is being heard and stepping on when it goes quiet.
+Everything else in the interface is a view of that list or of what came off it.</p>
+
+<div class="note"><b>Note:</b> the receiver hears one channel at a time. Five sondes in
+the list means the radio is time&#8209;sharing between them, so each gets a fraction of
+its frames. That is normal, and it is why the frame counts on the map are lower than a
+multi&#8209;channel SDR gateway's.</div>
+
+<h4>WiFi and Bluetooth</h4>
+<p>Both stacks do not fit in this ESP32's RAM at the same time. WiFi runs by default.
+If Bluetooth is enabled, the network is shut down and BLE started with the whole heap
+to itself; turning Bluetooth off from the map's header switch brings WiFi back.
+See <a href="#bluetooth">Bluetooth and phone apps</a>.</p>
+
+<h2 id="features"><span class="num">3</span>Main features</h2>
+
+<table>
+<tr><th>Feature</th><th>Where</th></tr>
+<tr><td class="k">Live map</td><td>Sondes, tracks, the receiver's own position, and a sidebar of statistics and health. <a href="#livemap">&sect;6</a></td></tr>
+<tr><td class="k">Manual tuning</td><td>Hold the receiver on one frequency and sonde type from the browser or from a phone app. <a href="#menu">&sect;7.1</a></td></tr>
+<tr><td class="k">Spectrum</td><td>A sweep of 400&ndash;406&nbsp;MHz on the device display and in the browser. <a href="#menu">&sect;7.4</a></td></tr>
+<tr><td class="k">Flight tracks</td><td>The whole flight, sampled by phase, kept in flash across a reboot. <a href="#tracks">&sect;12</a></td></tr>
+<tr><td class="k">GPX</td><td>Export a stored flight for a navigation app; import one back onto the map. <a href="#gpx">&sect;13</a></td></tr>
+<tr><td class="k">SondeHub</td><td>Telemetry upload to the SondeHub v2 tracker. <a href="#uploads">&sect;14.1</a></td></tr>
+<tr><td class="k">OpenWX upload</td><td>Telemetry to an OpenWX server, over the same connection as the channel import. <a href="#uploads">&sect;14.2</a></td></tr>
+<tr><td class="k">MQTT</td><td>Frames and a station heartbeat published to a broker. <a href="#uploads">&sect;14.3</a></td></tr>
+<tr><td class="k">Bluetooth</td><td>MySondy&nbsp;GO and Trova&nbsp;la&nbsp;Sonda speak to the receiver over BLE. <a href="#bluetooth">&sect;15</a></td></tr>
+<tr><td class="k">Channel import</td><td>Nearby sondes fetched from an API and assigned to free channels. <a href="#import">&sect;16</a></td></tr>
+</table>
+
+<h2 id="firstrun"><span class="num">4</span>First run</h2>
+
+<ol>
+<li>Flash the firmware and the SPIFFS image. Both are needed: the web interface lives
+in SPIFFS, and a firmware update without a matching data image leaves the pages stale.</li>
+<li>On first boot the receiver has no WiFi credentials, so it opens an access point.
+Connect to it and browse to <span class="mono">http://192.168.4.1</span>.</li>
+<li>Open the <b>WiFi</b> tab, add your network's SSID and password, and save.</li>
+<li>Reboot. The receiver joins your network; the display shows the address it got.
+It is also reachable as <span class="mono">http://&lt;mDNS name&gt;.local</span>.</li>
+<li>Open <b>Config &rarr; Station</b> and set the <b>Gateway callsign</b> and the
+<b>fixed receiver position</b>. The callsign names this station on the map, in the MQTT
+topic and in <span class="mono">/live.json</span>; the position is used by all of those
+and by SondeHub. SondeHub uploads under its own <b>Callsign</b> field on the Sondehub
+tab, so set that one too if you upload there.</li>
+<li>Open the <b>QRG</b> tab and enter the frequencies you want scanned, with the
+sonde type for each.</li>
+</ol>
+
+<div class="warn"><b>Important:</b> the <b>Hardware</b> tab describes the board itself &mdash;
+display type, button pins, the SX1278's SPI pins. A wrong value there can leave the
+receiver with no display or no radio, and the only way back is a serial console or a
+re&#8209;flash. Change it only against your board's documentation.</div>
+
+<h2 id="device"><span class="num">5</span>The receiver itself</h2>
+
+<h3>Display</h3>
+<p>The board shows one <em>screen</em> at a time from the active <em>screen set</em>.
+A screen set is a text file in SPIFFS &mdash; <code>screens1.txt</code> to
+<code>screens5.txt</code> &mdash; that defines what each screen draws and what the
+buttons do on it. The set is chosen in <b>Config &rarr; Display &rarr; Screen set</b>,
+and which of its screens are in the rotation is the <b>Screen sequence</b> below it.</p>
+
+<p>The five sets are one per display controller and orientation, and
+<b>Automatic</b> picks between them:</p>
+<table>
+<tr><th>Set</th><th>For</th></tr>
+<tr><td class="k">1</td><td>OLED (SSD1306 / SH1106). Screens: Scanner, Legacy, Field, Field2, GPSDIST, BatteryOLED, Meteo, GPS&#8209;Data.</td></tr>
+<tr><td class="k">2</td><td>ILI9225 TFT, landscape. ScannerTFT, MainTFT, PeilungTFT, GPSdataTFT, BatteryTFT, plus contributed designs.</td></tr>
+<tr><td class="k">3</td><td>ILI9225 TFT, portrait.</td></tr>
+<tr><td class="k">4</td><td>ILI9341 / ILI9342 TFT, landscape.</td></tr>
+<tr><td class="k">5</td><td>ILI9341 / ILI9342 TFT, portrait.</td></tr>
+</table>
+
+<h3>Buttons</h3>
+<p>Each screen maps the two buttons itself, so what a press does depends on which
+screen is showing. The actions a screen can bind are:</p>
+
+<table>
+<tr><th>Code</th><th>Action</th></tr>
+<tr><td class="k">D</td><td>Go to the default (decoder) screen</td></tr>
+<tr><td class="k">F</td><td>Show the spectrum</td></tr>
+<tr><td class="k">W</td><td>WiFi scan / reconnect</td></tr>
+<tr><td class="k">+</td><td>Next channel in the scan list</td></tr>
+<tr><td class="k">&gt;</td><td>Next screen</td></tr>
+<tr><td class="k">0&ndash;9</td><td>Jump to that screen number</td></tr>
+<tr><td class="k">#</td><td>Nothing</td></tr>
+<tr><td class="k">a&ndash;z</td><td>Jump forward that many channels (<span class="mono">a</span>&nbsp;=&nbsp;2)</td></tr>
+</table>
+
+<p>Four press lengths are distinguished per button &mdash; short, double, medium and
+long. All eight, plus Reboot, are available over HTTP from the <b>Control</b> tab.
+<a href="#http"><code>/api/rxcontrol</code></a> exposes a subset &mdash; three of
+button&nbsp;1's press lengths and Reboot &mdash; and is what the live map's
+<b>Start Scanning</b> uses.</p>
+
+<div class="tip"><b>Pro tip:</b> if a board has only one usable button, set
+<b>AXP192 PWR as button 2</b> in the Hardware tab on a T&#8209;Beam &mdash; the power
+button then acts as the second button.</div>
+<h2 id="livemap"><span class="num">6</span>Live map</h2>
+
+<p>The live map at <span class="mono">http://&lt;receiver&gt;/livemap.html</span> is the
+main screen. It has a map on the left, a sidebar of panels on the right, and three
+buttons in the header.</p>
+
+<table>
+<tr><th>Header</th><th>Contents</th></tr>
+<tr><td class="k">Menu</td><td>What the receiver <em>does</em>: Enter Frequency, Fixed Channels, Start Scanning, Show Spectrum.</td></tr>
+<tr><td class="k">System</td><td>What the receiver <em>is</em>: System Dashboard, Configuration, Receiver, Logfile, Settings, and a link back to the setup pages.</td></tr>
+<tr><td class="k">About</td><td>Version, licence and credits. The same dialog on every page.</td></tr>
+<tr><td class="k">BLE switch</td><td>Turns the MySondy Bluetooth stack on and off at runtime. Only appears on a build that has it. See <a href="#bluetooth">&sect;15</a>.</td></tr>
+<tr><td class="k">Station line</td><td>Callsign and short firmware version, e.g. <span class="mono">DL2MF-7 &ndash; v2.54</span>.</td></tr>
+</table>
+
+<h3>What is drawn on the map</h3>
+<table>
+<tr><th>Marker</th><th>Meaning</th></tr>
+<tr><td class="k">Balloon</td><td>Climb rate 0 or above &mdash; ascending, level, or not yet known.</td></tr>
+<tr><td class="k">Parachute</td><td>Climb rate below 0 &mdash; descending.</td></tr>
+<tr><td class="k">Receiver pin</td><td>This station, at its fixed or GPS position. Click it for the gateway popup.</td></tr>
+<tr><td class="k">Solid track</td><td>A sonde being received now.</td></tr>
+<tr><td class="k">Dimmed, dashed</td><td>A sonde that has gone quiet, or a flight loaded from flash after a reboot.</td></tr>
+<tr><td class="k">Orange, dashed</td><td>An imported GPX track. A badge at the bottom left clears them.</td></tr>
+</table>
+
+<p>Clicking a sonde opens a popup with the serial, frequency and type, the frame's
+timestamp, position, altitude and frame number, temperature, humidity and pressure
+where the sonde sends them, and the distance and bearing from the receiver.</p>
+
+<p>The receiver pin's popup adds a <b>Received (last 8h)</b> list &mdash; the last
+eight sondes heard, with distance, elevation angle, bearing and altitude. After a
+page reload that list is rebuilt from the receiver's stored sondes, so it is not
+empty until the next frame arrives; entries that came from flash rather than from
+this browser session are marked <span class="pill grey">stored</span>.</p>
+
+<h2 id="menu"><span class="num">7</span>Menu: receiver control</h2>
+
+<h3>7.1&ensp;Enter Frequency</h3>
+<p>Holds the receiver on one frequency and sonde type instead of letting it walk the
+channel list. This is the same mechanism a MySondy app uses, reachable from the
+browser.</p>
+<ul>
+<li>Type a frequency between 400 and 406&nbsp;MHz and pick a type, or click one of the
+channels already in the scan list, offered as buttons.</li>
+<li><b>Tune</b> pins the receiver. The dialog then reports <em>Held on &hellip;</em>.</li>
+<li><b>Release</b> hands it back to the scanner. So does <b>Start Scanning</b>.</li>
+</ul>
+<p>While pinned, a receive timeout no longer advances to the next channel &mdash; but a
+real keypress on the device still does, so you can always take the receiver back by
+hand. The pinned channel is written to a slot past the ones in <code>qrg.txt</code>,
+so a manual tune does not overwrite one of your own frequencies &mdash; unless the scan
+list is completely full, in which case it falls back to the last slot and replaces that
+channel, labelling it <span class="mono">Manual</span>.</p>
+
+<h3>7.2&ensp;Fixed Channels</h3>
+<p>Opens the dialog titled <b>Scan list</b>: the channel list, live. One row per channel: number, frequency, type, launch site,
+sonde ID, altitude, RSSI, time since the last frame, and state. The tuned channel is
+highlighted blue and one that is decoding green.</p>
+<p><b>Edit</b> swaps the table for the receiver's own QRG page in a frame, so channels
+can be changed without leaving the map; saving there applies the list.
+<b>Scan</b> restarts the scanner.</p>
+
+<h3>7.3&ensp;Start Scanning</h3>
+<p>Releases any manual tune and restarts the channel scan &mdash; the same action as a
+double keypress on button&nbsp;1.</p>
+
+<h3>7.4&ensp;Show Spectrum</h3>
+<p>Plots a sweep of the band: the power trace, the detection threshold, and the
+strongest peak the scanner found, labelled with its frequency. <b>New sweep</b> asks
+the receiver for a fresh one; the result appears on the next poll, a second or two
+later.</p>
+<div class="note"><b>Note:</b> the receiver has one number, <b>Noise floor</b> in
+Config&nbsp;&rarr;&nbsp;Display, that serves as both the noise reference and the
+detection threshold, so the plot has one dashed line where a multi&#8209;channel SDR
+gateway shows two.</div>
+
+<h2 id="system"><span class="num">8</span>System menu</h2>
+
+<h3>8.1&ensp;System Dashboard</h3>
+<p>A separate page of larger statistics tiles and per&#8209;sonde detail, for a wall
+display or a second monitor.</p>
+
+<h3>8.2&ensp;Configuration</h3>
+<p>Opens the receiver's configuration dialog inside the map, with the same tabs as the
+setup page's Config tab. Settings are written to <code>config.txt</code>; those marked
+as needing a reboot take effect after a restart. Full reference in
+<a href="#config">&sect;11</a>.</p>
+
+<h3>8.3&ensp;Receiver</h3>
+<p>A three&#8209;column monitor: the receiver (state, station, firmware, filesystem,
+board, uptime, free heap, IP, WiFi RSSI, ephemeris state), the tuned channel
+(channel number, frequency, type, launch site, sonde ID, RSSI, frame, last decode
+result), and the receiver's position (source, latitude, longitude, altitude,
+satellites, HDOP, and the distance and bearing to the tuned sonde).</p>
+
+<h3>8.4&ensp;Logfile</h3>
+<p>What the receiver keeps in flash across reboots: one row per stored sonde with
+serial, type, frequency, last position, altitude, climb rate, frame count, the number
+of stored track points, and when it was last seen. The footer shows how much of the
+receiver's flash filesystem is free for stored sonde data.</p>
+<p>Each row has a <b>GPX</b> button, and <b>Import GPX</b> sits next to Refresh &mdash;
+see <a href="#gpx">&sect;13</a>.</p>
+
+<h3>8.5&ensp;Settings</h3>
+<p>Browser&#8209;side map preferences, stored in that browser and not on the receiver.</p>
+<table>
+<tr><th>Setting</th><th>Effect</th></tr>
+<tr><td class="k">Follow the tuned sonde</td><td>Pans the map to keep the currently tuned sonde centred.</td></tr>
+<tr><td class="k">Show permanent labels</td><td>A two-line label beside each marker without hovering: serial, frequency and type, then altitude, climb and speed.</td></tr>
+<tr><td class="k">Track retention</td><td>Minutes of track to keep on screen; 0 keeps everything.</td></tr>
+<tr><td class="k">Also show sondes from an MQTT broker</td><td>Also plot sondes published by other gateways. Needs a broker with a WebSocket listener; sondes the receiver hears itself are always shown.</td></tr>
+<tr><td class="k">Broker WebSocket URL / Topics</td><td>Where to subscribe, and which topics.</td></tr>
+</table>
+
+<h2 id="sidebar"><span class="num">9</span>Sidebar panels</h2>
+
+<h3>9.1&ensp;System Statistics</h3>
+<p>Four tiles. The first two have a three&#8209;dot menu that switches what they count;
+the choice is remembered in that browser.</p>
+<table>
+<tr><th>Tile</th><th>Options</th></tr>
+<tr><td class="k">Sondes</td><td><b>Active Sondes</b> &mdash; heard in the last five minutes. <b>Total Sondes</b> &mdash; every serial the map knows, live or stored.</td></tr>
+<tr><td class="k">Frames</td><td><b>Total Frames</b> &mdash; since the last reboot. <b>Today's Frames</b> &mdash; since 00:00&nbsp;UTC, counted on the receiver.</td></tr>
+<tr><td class="k">Frequencies</td><td>The channels currently carrying an active sonde.</td></tr>
+<tr><td class="k">CPU / Memory</td><td>The mean load of the two cores as one figure, and heap in use as a percentage.</td></tr>
+</table>
+<div class="note"><b>Note:</b> the receiver's clock is UTC, so <b>Today's Frames</b>
+rolls at UTC midnight, not local midnight. CPU load is measured from the idle tasks of
+both cores and needs a few seconds after boot before it reports anything.</div>
+
+<h3>9.2&ensp;Active Radiosondes</h3>
+<p>A card per sonde received recently: serial, timestamp, type, frequency, climb rate,
+horizontal speed, altitude, frame number, the age of the last frame, and the gateway that
+heard it. Below them, <b>Recently received</b> lists sondes from flash that are no longer
+being heard &mdash; the same six values, with the last position in place of the age.</p>
+<p>The three&#8209;dot menu on a card has two entries: <b>Centre on map</b>, and then
+either <b>Remove</b> (a live card &mdash; drops it from this browser's view only) or
+<b>Forget</b> (a stored card &mdash; deletes it and its track from the receiver).</p>
+
+<h3>9.3&ensp;System Health</h3>
+<table>
+<tr><th>Row</th><th>Meaning</th></tr>
+<tr><td class="k">TTGO Receiver</td><td>Whether this browser is getting data from the receiver.</td></tr>
+<tr><td class="k">Last Frame</td><td>Age of the newest decoded frame. Green under a minute, amber under three, red beyond.</td></tr>
+<tr><td class="k">Active Decoders</td><td>Gateways heard from in the last five minutes &mdash; this receiver, plus any seen over MQTT.</td></tr>
+<tr><td class="k">MQTT</td><td>Broker connection. Shown when the receiver's MQTT is enabled, and also when <b>Also show sondes from an MQTT broker</b> is on in Settings &mdash; in that case it reports the browser's own connection.</td></tr>
+<tr><td class="k">SondeHub Upload</td><td>State plus counters, e.g. <span class="mono">active, 249/249 sent, no lost, no t/o</span>. Only shown when SondeHub is enabled.</td></tr>
+</table>
+<div class="tip"><b>Pro tip:</b> in the SondeHub row, <em>sent</em> counts frames written
+into a request against frames offered; <em>lost</em> means the queue overflowed or there
+was no connection; <em>t/o</em> counts batches the server never acknowledged. Healthy is
+the two numbers close together with no lost and no t/o.</div>
+
+<h3>9.4&ensp;SDR Gateways</h3>
+<p>Every gateway the map has seen, with its sonde and frame counts, status and last
+contact. With MQTT display switched off in Settings this is just the receiver itself.</p>
+<h2 id="setup"><span class="num">10</span>Setup pages</h2>
+
+<p>The receiver's root page, <span class="mono">http://&lt;receiver&gt;/</span>, is a
+tabbed shell around the individual setup pages.</p>
+
+<table>
+<tr><th>Tab</th><th>Purpose</th></tr>
+<tr><td class="k">QRG</td><td>The channel list, five columns: CH, On, Frequency, Launchsite, Decode. (The underlying <code>qrg.txt</code> stores frequency, type, active flag and launch site &mdash; see <a href="#files">&sect;18</a>.) Names beginning with <span class="mono">*</span> were written by the Import API and may be replaced by it; names you type yourself are never overwritten.</td></tr>
+<tr><td class="k">Data</td><td>One card per active channel with its decoder values, refreshing itself every 5&nbsp;s with a meta refresh. Needs no JavaScript, so it is the fallback when the map will not load.</td></tr>
+<tr><td class="k">Map</td><td>The simple map, kept for older browsers. The live map is the richer one.</td></tr>
+<tr><td class="k">LiveMap</td><td>Opens the live map.</td></tr>
+<tr><td class="k">Dashboard</td><td>Opens the dashboard.</td></tr>
+<tr><td class="k">Control</td><td>The front&#8209;panel actions over HTTP: the four press lengths of each button, and Reboot.</td></tr>
+<tr><td class="k">Config</td><td>The configuration dialog. Same content as System&nbsp;&rarr;&nbsp;Configuration on the map.</td></tr>
+<tr><td class="k">WiFi</td><td>Known networks. Several may be listed; the receiver picks the strongest it can see at boot.</td></tr>
+<tr><td class="k">About</td><td>Version and credits.</td></tr>
+</table>
+
+<p>Two more pages are reachable directly rather than from a tab:
+<span class="mono">/edit.html</span> edits any file in SPIFFS &mdash; the screen sets,
+<code>qrg.txt</code>, <code>config.txt</code> &mdash; and <span class="mono">/status.html</span>
+is a plain status dump.</p>
+
+<div class="warn"><b>Important:</b> editing <code>config.txt</code> by hand in
+<span class="mono">/edit.html</span> bypasses the validation the Config dialog applies.
+Prefer the dialog; use the editor to recover from a setting that stops the dialog
+loading.</div>
+
+<h2 id="config"><span class="num">11</span>Configuration reference</h2>
+
+<p>Every setting the Config dialog exposes, tab by tab. The dialog only shows settings
+the firmware was built with, so a tab may be shorter than what is listed here.</p>
+
+<h3>11.1&ensp;General</h3>
+<table>
+<tr><th>Setting</th><th>Meaning</th></tr>
+<tr><td class="k">WiFi mode</td><td>Off, Client, Access point, or <em>Client, access point on failure</em> &mdash; the usual choice, since it stays reachable if the network is down.</td></tr>
+<tr><td class="k">mDNS name</td><td>Reachable as <span class="mono">http://&lt;name&gt;.local</span>.</td></tr>
+<tr><td class="k">Scan list size</td><td>Number of channels on the QRG page, up to 50.</td></tr>
+<tr><td class="k">Debug mode</td><td>Verbose output on the serial console.</td></tr>
+<tr><td class="k">RINEX FTP server</td><td>Where RS92 ephemeris data is fetched from. Only used by the RS92 decoder; the URL contains printf placeholders for year, day and two&#8209;digit year and must keep them.</td></tr>
+</table>
+
+<h3>11.2&ensp;Station</h3>
+<table>
+<tr><th>Setting</th><th>Meaning</th></tr>
+<tr><td class="k">Gateway callsign</td><td>How this station names itself on the map header, in the MQTT topic and <span class="mono">gateway_id</span>, and in <span class="mono">/live.json</span>. Set this first. SondeHub has its own Callsign field on its own tab.</td></tr>
+<tr><td class="k">Use GPS position</td><td>On: a valid GPS fix is reported instead of the fixed position, which falls back when there is no fix. Off: always the fixed position. A rooftop receiver whose GPS is there for the clock wants this off, or the station marker wanders.</td></tr>
+<tr><td class="k">Latitude / Longitude / Altitude</td><td>The fixed receiver position. Used for the station report, for the distance and bearing shown on the map, and by the Import API to decide what is nearby.</td></tr>
+<tr><td class="k">Antenna</td><td>Free text, shown next to the receiver on the map and sent with the station report.</td></tr>
+<tr><td class="k">Enable OpenWX upload</td><td colspan="1"><b>Not implemented in this firmware.</b> The setting is stored but no code sends anything to <span class="mono">openwx.host</span>. To upload to an OpenWX server, use <b>Upload to this server</b> on the Import API tab. Only <b>Antenna</b> above is read, for the station description.</td></tr>
+<tr><td class="k">OpenWX server / Login password / Admin e-mail / Station report</td><td>Stored, but inert for the same reason.</td></tr>
+</table>
+
+<h3>11.3&ensp;Import API</h3>
+<table>
+<tr><th>Setting</th><th>Meaning</th></tr>
+<tr><td class="k">Enable Import API</td><td>Detect nearby sondes from an external API and put them in free scan&#8209;list slots.</td></tr>
+<tr><td class="k">API Base URL</td><td><span class="mono">api.opnwx.de</span>, <span class="mono">api.v2.sondehub.org</span> or <span class="mono">api.wettersonde.net</span>.</td></tr>
+<tr><td class="k">Check Interval</td><td>Minutes between polls; minimum 5.</td></tr>
+<tr><td class="k">Max. Distance</td><td>Kilometres from the receiver position, capped at 199.</td></tr>
+<tr><td class="k">Time Range</td><td>Import sondes active within this many hours, up to 24.</td></tr>
+<tr><td class="k">Upload to this server</td><td>Also send telemetry to the import server.</td></tr>
+</table>
+
+<h3>11.4&ensp;TTGO-SDR</h3>
+<table>
+<tr><th>Setting</th><th>Meaning</th></tr>
+<tr><td class="k">RX frequency offset</td><td>Hertz added to every tuned frequency, to correct the crystal.</td></tr>
+<tr><td class="k">LNA gain</td><td>SX1278 low&#8209;noise&#8209;amplifier gain.</td></tr>
+<tr><td class="k">Per&#8209;type AGC and RX bandwidth</td><td>An AGC and an RX value for RS41, DFM, M10/M20 and MP3H, in Hz, rounded to the nearest value the SX1278 supports. RS92 has a single figure used for both. The defaults suit normal sondes; widen only if you know why.</td></tr>
+<tr><td class="k">RS92 2D altitude</td><td>Altitude assumed for an RS92 two&#8209;dimensional fix.</td></tr>
+</table>
+
+<h3>11.5&ensp;Bluetooth</h3>
+<table>
+<tr><th>Setting</th><th>Meaning</th></tr>
+<tr><td class="k">Serial protocol on the USB port</td><td>Speak the MySondy&nbsp;GO protocol on the USB serial port. This takes the port over, so the firmware's own console output stops.</td></tr>
+<tr><td class="k">Also serve it over BLE</td><td>Start the Bluetooth stack. Because WiFi and BLE do not fit together, this shuts the network down &mdash; see <a href="#bluetooth">&sect;15</a>.</td></tr>
+<tr><td class="k">MYCALL</td><td>The name the apps show for this receiver.</td></tr>
+</table>
+
+<h3>11.6&ensp;MQTT</h3>
+<table>
+<tr><th>Setting</th><th>Meaning</th></tr>
+<tr><td class="k">Enable MQTT</td><td>Publish decoded frames and a station heartbeat. Needs a reboot.</td></tr>
+<tr><td class="k">Broker host / Port</td><td>Where to connect.</td></tr>
+<tr><td class="k">Topic prefix</td><td>The tree this station publishes under. A trailing <span class="mono">/</span> is added unless the prefix already ends with <span class="mono">/</span> or <span class="mono">:</span> &mdash; the shipped default is <span class="mono">owx_ttgo:</span>, which publishes to <span class="mono">owx_ttgo:&lt;callsign&gt;/data</span>.</td></tr>
+<tr><td class="k">Gateway callsign</td><td>Shown read&#8209;only; it comes from the Station tab and is appended to the prefix. The dialog previews the resulting topics as you type.</td></tr>
+<tr><td class="k">Client ID</td><td>Identifies the connection to the broker. Not part of the topic.</td></tr>
+<tr><td class="k">Username / Password</td><td>Broker credentials.</td></tr>
+</table>
+<p>The AWTRIX / IoT display block below publishes sonde alerts to an AWTRIX matrix
+display: host, port, credentials and topic prefix, the icon to show and how it behaves,
+a latitude/longitude box defining the area of interest, and the altitudes at which an
+info and an alarm message are sent.</p>
+
+<h3>11.7&ensp;Display</h3>
+<table>
+<tr><th>Setting</th><th>Meaning</th></tr>
+<tr><td class="k">Screen set</td><td>Which <code>screens&lt;n&gt;.txt</code> to use; Automatic picks by board.</td></tr>
+<tr><td class="k">No-RX timeout</td><td>Seconds without a frame before the receiver moves to the next channel. &minus;1 disables it, so the receiver stays on the channel.</td></tr>
+<tr><td class="k">TFT orientation</td><td>Rotation of a TFT display; on an OLED, 3 flips the panel. With <b>Screen set</b> on Automatic it also decides whether the landscape or the portrait screen file is loaded.</td></tr>
+<tr><td class="k">Screen sequence</td><td>The first entry is the scanner screen the receiver returns to (double keypress, and the No&#8209;RX timeout); the second is the screen shown while a sonde decodes; the rest are cycled by a double press of button&nbsp;2.</td></tr>
+<tr><td class="k">Show on start</td><td>Seconds of spectrum at boot. &minus;1 disables it, 0 shows it until a key is pressed.</td></tr>
+<tr><td class="k">Start frequency / Bandwidth</td><td>The window the spectrum sweeps.</td></tr>
+<tr><td class="k">MHz marker</td><td>Draw frequency markers on the spectrum.</td></tr>
+<tr><td class="k">Noise floor</td><td>The bottom of the spectrum plot's scale on the device display, and the level a bin must beat before <span class="mono">/api/spectrum</span> reports it as a peak &mdash; the dashed line on the browser's plot. It does not gate decoding or channel selection.</td></tr>
+</table>
+
+<h3>11.8&ensp;Sondehub</h3>
+<table>
+<tr><th>Setting</th><th>Meaning</th></tr>
+<tr><td class="k">Enable SondeHub upload</td><td>Upload telemetry to the SondeHub v2 tracker.</td></tr>
+<tr><td class="k">Location reporting</td><td>Off, Fixed station, Chase / GPS, or Auto. Chase reports the GPS position every 30&nbsp;s; a fixed station reports hourly.</td></tr>
+<tr><td class="k">SondeHub host</td><td>Normally <span class="mono">api.v2.sondehub.org</span>.</td></tr>
+<tr><td class="k">Callsign / E-mail / Antenna</td><td>Your uploader identity on the SondeHub map.</td></tr>
+</table>
+<p>Channel import from SondeHub is not configured here &mdash; select
+<span class="mono">api.v2.sondehub.org</span> in the Import API tab.</p>
+
+<h3>11.9&ensp;Hardware</h3>
+<p>Display type and its pins, the TFT's SPI clock and control pins, the two button pins
+(each with a touch option), the touch threshold, the AXP192 power button as button 2,
+the power&#8209;control and LED pins, the GPS serial pins, the battery ADC pin, and the
+SX1278's SS, MISO, MOSI and SCK. Every change here needs a reboot.</p>
+<h2 id="tracks"><span class="num">12</span>Flight track storage</h2>
+
+<p>The receiver keeps the flight path of every sonde it hears, in flash, so a reboot
+in the field does not lose the descent you were following.</p>
+
+<h3>Sampling</h3>
+<p>A point every second for two hours of climb would be a great deal of data saying
+very little, and one point a minute during the last 250&nbsp;m would say nothing at
+all. The rate follows what the sonde is doing:</p>
+
+<table>
+<tr><th>Phase</th><th>One point every</th></tr>
+<tr><td class="k">Climbing (or level)</td><td>60&nbsp;s</td></tr>
+<tr><td class="k">Descending above 2000&nbsp;m</td><td>60&nbsp;s</td></tr>
+<tr><td class="k">Descending 2000&ndash;1000&nbsp;m</td><td>30&nbsp;s</td></tr>
+<tr><td class="k">Descending 1000&ndash;500&nbsp;m</td><td>15&nbsp;s</td></tr>
+<tr><td class="k">Descending 500&ndash;250&nbsp;m</td><td>5&nbsp;s</td></tr>
+<tr><td class="k">Descending below 250&nbsp;m</td><td>1&nbsp;s</td></tr>
+</table>
+
+<p>A typical RS41 flight &mdash; 5&nbsp;m/s up to about 35&nbsp;km, then down &mdash;
+produces roughly 220 points, about 7.6&nbsp;kB. Five sondes a day is some 38&nbsp;kB;
+at the 72&#8209;hour retention the store holds 15 sondes in about 115&nbsp;kB. The
+Logfile footer shows how much of the filesystem is actually free.</p>
+
+<div class="note"><b>Note:</b> the receiver only samples while it is tuned to that
+sonde. With several channels in the list, each flight's track is thinner than the table
+above suggests &mdash; the rates are ceilings, not guarantees.</div>
+
+<h3>Files and retention</h3>
+<table>
+<tr><th>File</th><th>Contents</th></tr>
+<tr><td class="k">/lastsondes.txt</td><td>The index: one line per sonde with its last position, frequency, climb and horizontal speed, frame count and point count. Rewritten at most every five minutes.</td></tr>
+<tr><td class="k">/trk_&lt;serial&gt;.csv</td><td>One flight, <span class="mono">lat,lon,alt,unixtime</span> per line. Appended ten points at a time, so about 22 writes per flight.</td></tr>
+</table>
+
+<p>Sixteen sondes are kept at once and entries older than 72&nbsp;hours are dropped,
+together with their track file. A track file is capped at 500 points &mdash; twice a
+normal flight &mdash; so a sonde heard for days cannot fill the partition. At boot the
+receiver deletes track files that have no entry left, and a serial reappearing in a
+slot starts a fresh file rather than continuing the old flight.</p>
+
+<p>When a sonde has been silent for two minutes its track is final, and the points
+still buffered in RAM are written out then rather than waiting for the buffer to
+fill.</p>
+
+<h2 id="gpx"><span class="num">13</span>GPX export and import</h2>
+
+<h3>Export</h3>
+<p>Every row in <b>System&nbsp;&rarr;&nbsp;Logfile</b> has a <b>GPX</b> button. The file
+it downloads contains:</p>
+<ul>
+<li>a <b>track</b> of every stored point, with elevation and timestamp;</li>
+<li>the stored last position appended as the newest track point;</li>
+<li>a <b>waypoint</b> on that last position, named
+<span class="mono">&lt;serial&gt; &lt;type&gt; last</span>.</li>
+</ul>
+<p>The waypoint is the part that matters in the field: a navigation app shows it as a
+destination, where a bare track is just a line on the screen. The file is named
+<span class="mono">&lt;serial&gt;-&lt;YYYYMMDD&gt;.gpx</span>.</p>
+
+<pre><code>&lt;wpt lat="53.702200" lon="16.244500"&gt;
+  &lt;name&gt;X3452000 RS41 last&lt;/name&gt;
+  &lt;ele&gt;0&lt;/ele&gt;&lt;time&gt;2026-09-04T16:12:48.000Z&lt;/time&gt;
+  &lt;desc&gt;Last position received by the TTGO&lt;/desc&gt;
+&lt;/wpt&gt;</code></pre>
+
+<h3>Import</h3>
+<p><b>Import GPX</b>, next to Refresh in the Logfile dialog, reads one or more GPX
+files and draws them on the map in orange. The map zooms to fit what was loaded, and a
+badge at the bottom left says imported tracks are shown and clears them again.</p>
+
+<p>An imported track's popup carries what the file actually contains: point count, path
+length, altitude range, the time span with its duration, and the distance and bearing
+from the receiver. The whole&#8209;track summary is on the line; point detail is on the
+end marker and on any waypoints.</p>
+
+<div class="note"><b>Note:</b> import is a view, not a restore. The files are read in
+your browser and nothing is written back to the receiver, so an import cannot cost a
+flash write or push a live sonde out of the store. Reloading the page clears imported
+tracks.</div>
+
+<h2 id="uploads"><span class="num">14</span>Uploads</h2>
+
+<h3>14.1&ensp;SondeHub</h3>
+<p>Frames are collected for 15 seconds and sent as one chunked HTTP request, then the
+next batch opens. Frames that arrive while a batch is being acknowledged are queued
+and go out with the next one rather than being dropped. If no acknowledgement arrives
+within 15 seconds the connection is dropped and re&#8209;established, so a lost reply
+costs one batch instead of the rest of the session.</p>
+<p>A frame is not uploaded without a serial number, without a position, above
+50&nbsp;km, with fewer than four satellites (except M20, which does not report
+satellite count), or if its timestamp is more than three hours from the receiver's
+clock.</p>
+<p>The station itself is reported hourly, or every 30 seconds in chase mode.</p>
+<p>Progress is visible in the <b>SondeHub Upload</b> row of System Health.</p>
+
+<h3>14.2&ensp;OpenWX</h3>
+<p>Telemetry goes to an OpenWX server through the <b>Import API</b> tab, not through the
+Station tab: set <b>API Base URL</b> to <span class="mono">api.opnwx.de</span> and turn on
+<b>Upload to this server</b>. The same connection then both imports nearby channels and
+uploads what this receiver decodes.</p>
+<div class="warn"><b>Important:</b> the <em>Enable OpenWX upload</em> block on the Station
+tab (server, password, admin e&#8209;mail, station report) is stored in
+<code>config.txt</code> but not implemented &mdash; no code reads it. Only the
+<b>Antenna</b> field there is used, as the station description in the MQTT heartbeat and
+in <span class="mono">/live.json</span>.</div>
+
+<h3>14.3&ensp;MQTT</h3>
+<p>Two topics, both built as
+<span class="mono">&lt;prefix&gt;&lt;callsign&gt;/&lt;leaf&gt;</span>:</p>
+<table>
+<tr><th>Topic</th><th>Payload</th></tr>
+<tr><td class="k">&hellip;/data</td><td>One message per decoded frame: serial, type, frequency, position, altitude, climb and speed, RSSI, frame number and the gateway id.</td></tr>
+<tr><td class="k">&hellip;/status</td><td>A retained station heartbeat: <span class="mono">gateway_id</span>, online flag, last seen, receiver and antenna description, position, total frames, active sondes, hardware and firmware version.</td></tr>
+</table>
+<p>With prefix <span class="mono">OPENWXTTGO/</span> and callsign
+<span class="mono">DL2MF-7</span> that is
+<span class="mono">OPENWXTTGO/DL2MF-7/data</span> and
+<span class="mono">OPENWXTTGO/DL2MF-7/status</span>. The separators are inserted by the
+firmware, and a prefix that already ends with the callsign has it stripped, so an older
+configuration migrates by itself.</p>
+
+<h2 id="bluetooth"><span class="num">15</span>Bluetooth and phone apps</h2>
+
+<p>The receiver speaks the MySondy&nbsp;GO v4.1 protocol, so
+<b>MySondy&nbsp;GO</b> and <b>Trova&nbsp;la&nbsp;Sonda</b> connect to it as they would
+to a MySondy receiver. It advertises as
+<span class="mono">MySondyGO-&lt;chip id&gt;</span>.</p>
+
+<p>The protocol is transport independent: the same commands work on the USB serial
+port (<b>Serial protocol on the USB port</b>) and over BLE (<b>Also serve it over
+BLE</b>). An app can read the receiver's settings, change the frequency and sonde
+type, and receive live sonde data.</p>
+
+<div class="warn"><b>Important:</b> WiFi and Bluetooth do not fit in this ESP32's RAM
+at the same time. When Bluetooth is enabled the receiver runs the web interface for a
+short delay after boot &mdash; long enough to change your mind &mdash; and then shuts
+the network down and starts BLE. The switch in the live map's header turns BLE off
+again and brings WiFi back, without a reboot.</div>
+
+<p>A frequency set from an app pins the receiver exactly as
+<a href="#menu">Enter Frequency</a> does: the channel scan stops advancing until the
+pin is released or a key is pressed on the device.</p>
+
+<h2 id="import"><span class="num">16</span>Channel Import API</h2>
+
+<p>Instead of maintaining the scan list by hand, the receiver can ask a server which
+sondes are currently flying near it and put them into free channel slots.</p>
+
+<p>Configure the server, poll interval, maximum distance and time range on the
+<b>Import API</b> tab. Imported channels are labelled with the server's tag &mdash;
+<span class="mono">*OWX_</span>, <span class="mono">*SH_</span> or
+<span class="mono">*WS_</span> &mdash; followed by the sonde id and its distance in
+kilometres. Channels you named yourself in the QRG page are never overwritten.</p>
+
+<div class="tip"><b>Pro tip:</b> leave a few unnamed slots at the end of the QRG list
+for the importer to use, and name the frequencies you always want scanned. That way
+the fixed channels stay and the rest follows what is in the air.</div>
+<h2 id="http"><span class="num">17</span>HTTP API reference</h2>
+
+<p>Everything the web interface does goes through these, and they are equally usable
+from a script.</p>
+
+<h4>Reading</h4>
+<table>
+<tr><th>Endpoint</th><th>Returns</th></tr>
+<tr><td class="k">/live.json</td><td>Everything the map polls: the tuned sonde, the receiver block (station, firmware, uptime, heap, IP, WiFi RSSI, frames, today's frames, CPU, filesystem use, MQTT and SondeHub health), the GPS position, and the full scan list.</td></tr>
+<tr><td class="k">/api/sondes</td><td>The scan list as JSON.</td></tr>
+<tr><td class="k">/api/lastsondes</td><td>Stored sondes: serial, type, position, altitude, frequency, climb, speed, frame count, stored point count and last&#8209;seen time.</td></tr>
+<tr><td class="k">/api/track?ser=&lt;serial&gt;</td><td>That sonde's flight track as CSV, <span class="mono">lat,lon,alt,unixtime</span> per line, streamed straight from flash.</td></tr>
+<tr><td class="k">/api/spectrum</td><td>The last band sweep: frequency and power arrays, noise floor, age, and the detected peak. <span class="mono">?scan=1</span> also asks for a fresh sweep.</td></tr>
+<tr><td class="k">/api/frequency_repository</td><td>The scan list in the record shape the gateway monitor reads.</td></tr>
+<tr><td class="k">/api/status</td>&nbsp;<td>Receiver status.</td></tr>
+<tr><td class="k">/api/health</td><td>Health summary.</td></tr>
+<tr><td class="k">/api/devices</td><td>Known gateways.</td></tr>
+<tr><td class="k">/live.kml</td><td>The file to open in Google Earth: a NetworkLink that reloads <span class="mono">/dynamic.kml</span> every 10&nbsp;s.</td></tr>
+<tr><td class="k">/dynamic.kml</td><td>The current sondes as placemarks.</td></tr>
+<tr><td class="k">/&lt;channel&gt;.gpx</td><td>A one-waypoint GPX for that channel's current position, e.g. <span class="mono">/0.gpx</span>. Separate from the Logfile's GPX export, which is built in the browser.</td></tr>
+<tr><td class="k">/file?name=&hellip;</td><td>Raw read of a file in SPIFFS (POST writes one).</td></tr>
+</table>
+
+<h4>Acting</h4>
+<table>
+<tr><th>Endpoint</th><th>Effect</th></tr>
+<tr><td class="k">/api/tune?f=405.700&amp;type=RS41</td><td>Pin the receiver to that frequency and type. The type may be a name or an index.</td></tr>
+<tr><td class="k">/api/tune?release=1</td><td>Release the pin; the scanner takes over again.</td></tr>
+<tr><td class="k">/api/tune</td><td>With no parameter, reports whether a pin is held and on what.</td></tr>
+<tr><td class="k">/api/rxcontrol?do=scan</td><td>Release any pin and restart the scanner.</td></tr>
+<tr><td class="k">/api/rxcontrol?do=rx|spectrum|reboot</td><td>A short, medium or long&hellip; more precisely: <span class="mono">rx</span> sends a short press of button&nbsp;1, <span class="mono">spectrum</span> a medium press, <span class="mono">reboot</span> restarts. What a short press does depends on the active screen &mdash; on the decoder screen it advances a channel, on the scanner screen it returns to the default display.</td></tr>
+<tr><td class="k">/api/ble</td><td>Reports the Bluetooth state; <span class="mono">?set=0|1</span> turns it off or on at runtime.</td></tr>
+<tr><td class="k">POST /api/lastsondes</td><td><span class="mono">del=&lt;serial&gt;</span> forgets a stored sonde and deletes its track.</td></tr>
+</table>
+
+<div class="note"><b>Note:</b> there is no authentication. The receiver is meant for a
+trusted home network; do not expose it to the internet.</div>
+
+<h2 id="files"><span class="num">18</span>Files on the receiver</h2>
+
+<table>
+<tr><th>File</th><th>Purpose</th></tr>
+<tr><td class="k">config.txt</td><td>Every setting from the Config dialog, one <span class="mono">key=value</span> per line.</td></tr>
+<tr><td class="k">qrg.txt</td><td>The channel list: frequency, type, active flag, launch site.</td></tr>
+<tr><td class="k">networks.txt</td><td>Known WiFi networks.</td></tr>
+<tr><td class="k">screens1&hellip;5.txt</td><td>Screen sets for the device display.</td></tr>
+<tr><td class="k">lastsondes.txt</td><td>The stored&#8209;sonde index. See <a href="#tracks">&sect;12</a>.</td></tr>
+<tr><td class="k">trk_&lt;serial&gt;.csv</td><td>One stored flight track each.</td></tr>
+<tr><td class="k">brdc, brdc.gz, brdc.time</td><td>RS92 ephemeris data and the time it was fetched.</td></tr>
+</table>
+
+<p>All of them can be viewed and edited at <span class="mono">/edit.html</span>.</p>
+
+<h2 id="trouble"><span class="num">19</span>Troubleshooting</h2>
+
+<table>
+<tr><th>Symptom</th><th>Where to look</th></tr>
+<tr><td class="k">Web pages look stale or broken after an update</td><td>The SPIFFS image was not flashed with the firmware. Flash both.</td></tr>
+<tr><td class="k">No sondes decoded</td><td>Check the QRG list has the right frequencies and types; check <b>Last Frame</b> in System Health; try <b>Show Spectrum</b> to see whether anything is on the band at all.</td></tr>
+<tr><td class="k">Decoding but nothing on SondeHub</td><td>Open System Health. <em>offline</em> means no connection; a growing <em>lost</em> or <em>t/o</em> means the uploads are being rejected or unanswered. Check that the callsign and e&#8209;mail are set.</td></tr>
+<tr><td class="k">Frames counted but the map is empty</td><td>The sonde has no position fix yet, or fewer than four satellites. The Receiver dialog shows the tuned channel's decode result.</td></tr>
+<tr><td class="k">Receiver unreachable after a config change</td><td>If WiFi mode was set to <em>Client</em> and the network is gone, there is no fallback access point. Set <em>Client, access point on failure</em> instead.</td></tr>
+<tr><td class="k">Web interface gone, receiver still decoding</td><td>Bluetooth took over. Turn it off with the header switch, or set <span class="mono">mysondy.ble=0</span> and reboot.</td></tr>
+<tr><td class="k">Station marker wanders</td><td>Turn off <b>Use GPS position</b> on the Station tab; the fixed position is then always reported.</td></tr>
+<tr><td class="k">MQTT topics look wrong</td><td>The Config dialog previews the resulting topics under the prefix field. The callsign comes from the Station tab, not from the prefix.</td></tr>
+<tr><td class="k">Display blank or garbled</td><td>A wrong Hardware tab. Recover by editing <code>config.txt</code> at <span class="mono">/edit.html</span>, or re&#8209;flash the data image.</td></tr>
+<tr><td class="k">Track has few points</td><td>Expected with several channels in the list &mdash; the receiver only samples the sonde it is tuned to.</td></tr>
+</table>
+
+<h2 id="index"><span class="num">20</span>Keyword index</h2>
+
+<div class="idx">
+<b>About</b> &middot; <b>Access point</b> &middot; <b>Active Decoders</b> &middot;
+<b>Active Radiosondes</b> &middot; <b>Active Sondes</b> &middot; <b>AGC bandwidth</b> &middot;
+<b>Altitude</b> &middot; <b>Antenna</b> &middot; <b>API</b> &middot; <b>Ascent</b> &middot;
+<b>AWTRIX</b> &middot; <b>AXP192</b> &middot; <b>Bandwidth</b> &middot; <b>Battery</b> &middot;
+<b>Bearing</b> &middot; <b>BLE</b> &middot; <b>Bluetooth</b> &middot; <b>Board</b> &middot;
+<b>Broker</b> &middot; <b>Burst timer</b> &middot; <b>Buttons</b> &middot; <b>Callsign</b> &middot;
+<b>Channel</b> &middot; <b>Channel import</b> &middot; <b>Chase mode</b> &middot;
+<b>Climb rate</b> &middot; <b>Client ID</b> &middot; <b>config.txt</b> &middot;
+<b>Configuration</b> &middot; <b>Control tab</b> &middot; <b>CPU load</b> &middot;
+<b>Dashboard</b> &middot; <b>Data tab</b> &middot; <b>Debug mode</b> &middot;
+<b>Decoder</b> &middot; <b>Descent</b> &middot; <b>DFM</b> &middot; <b>Display type</b> &middot;
+<b>Distance</b> &middot; <b>Edit</b> &middot; <b>Ephemeris</b> &middot; <b>Enter Frequency</b> &middot;
+<b>Export</b> &middot; <b>Firmware version</b> &middot; <b>Fixed Channels</b> &middot;
+<b>Fixed position</b> &middot; <b>Flash</b> &middot; <b>Follow</b> &middot; <b>Frames</b> &middot;
+<b>Frequency</b> &middot; <b>Frequency offset</b> &middot; <b>Gateway</b> &middot;
+<b>gateway_id</b> &middot; <b>GPS</b> &middot; <b>GPX</b> &middot; <b>Hardware tab</b> &middot;
+<b>Heap</b> &middot; <b>Humidity</b> &middot; <b>Import</b> &middot; <b>Import API</b> &middot;
+<b>Index</b> &middot; <b>IoT display</b> &middot; <b>KML</b> &middot; <b>Landing</b> &middot;
+<b>lastsondes.txt</b> &middot; <b>Last Frame</b> &middot; <b>Launch site</b> &middot;
+<b>Live map</b> &middot; <b>LNA gain</b> &middot; <b>Logfile</b> &middot; <b>M10</b> &middot;
+<b>M20</b> &middot; <b>Manual tuning</b> &middot; <b>Map settings</b> &middot;
+<b>Marker</b> &middot; <b>mDNS</b> &middot; <b>Memory</b> &middot; <b>Menu</b> &middot;
+<b>MP3-H1</b> &middot; <b>MQTT</b> &middot; <b>MYCALL</b> &middot; <b>MySondy GO</b> &middot;
+<b>networks.txt</b> &middot; <b>No-RX timeout</b> &middot; <b>Noise floor</b> &middot;
+<b>OpenWX upload</b> &middot; <b>Parachute</b> &middot; <b>Pin</b> &middot;
+<b>Popup</b> &middot; <b>Position</b> &middot; <b>Pressure</b> &middot; <b>QRG</b> &middot;
+<b>qrg.txt</b> &middot; <b>Radiosonde</b> &middot; <b>Reboot</b> &middot; <b>Receiver</b> &middot;
+<b>Received (last 8h)</b> &middot; <b>Recently received</b> &middot; <b>Release</b> &middot;
+<b>Retention</b> &middot; <b>RINEX</b> &middot; <b>RS41</b> &middot; <b>RS92</b> &middot;
+<b>RSSI</b> &middot; <b>Scan list</b> &middot; <b>Scanner</b> &middot; <b>Screen set</b> &middot;
+<b>Screen sequence</b> &middot; <b>screens.txt</b> &middot; <b>SDR Gateways</b> &middot;
+<b>Serial number</b> &middot; <b>Settings</b> &middot; <b>SondeHub</b> &middot;
+<b>Sonde type</b> &middot; <b>Spectrum</b> &middot; <b>SPIFFS</b> &middot;
+<b>Start Scanning</b> &middot; <b>Station</b> &middot; <b>Station report</b> &middot;
+<b>Statistics</b> &middot; <b>Subtype</b> &middot; <b>SX1278</b> &middot;
+<b>System Health</b> &middot; <b>System menu</b> &middot; <b>Telemetry</b> &middot;
+<b>Temperature</b> &middot; <b>TFT</b> &middot; <b>Today's Frames</b> &middot;
+<b>Topic prefix</b> &middot; <b>Total Sondes</b> &middot; <b>Touch</b> &middot;
+<b>Track</b> &middot; <b>Track retention</b> &middot; <b>trk_*.csv</b> &middot;
+<b>Trova la Sonda</b> &middot; <b>TTGO</b> &middot; <b>Tune</b> &middot; <b>UTC</b> &middot;
+<b>Waypoint</b> &middot; <b>WiFi</b> &middot; <b>WiFi mode</b>
+</div>
+
+<h3>Common questions</h3>
+<table>
+<tr><th>I want to&hellip;</th><th>Go to</th></tr>
+<tr><td class="k">&hellip;listen to one frequency only</td><td><a href="#menu">Menu &rarr; Enter Frequency</a></td></tr>
+<tr><td class="k">&hellip;change which frequencies are scanned</td><td><a href="#setup">QRG tab</a>, or Menu &rarr; Fixed Channels &rarr; Edit</td></tr>
+<tr><td class="k">&hellip;get a landing position into my navigation app</td><td><a href="#gpx">Logfile &rarr; GPX</a></td></tr>
+<tr><td class="k">&hellip;see a flight I received yesterday</td><td><a href="#system">System &rarr; Logfile</a>; the track is drawn on the map too</td></tr>
+<tr><td class="k">&hellip;check whether SondeHub uploads work</td><td><a href="#sidebar">System Health &rarr; SondeHub Upload</a></td></tr>
+<tr><td class="k">&hellip;use MySondy GO with this receiver</td><td><a href="#bluetooth">Config &rarr; Bluetooth</a></td></tr>
+<tr><td class="k">&hellip;find out what is on the band</td><td><a href="#menu">Menu &rarr; Show Spectrum</a></td></tr>
+<tr><td class="k">&hellip;get the receiver back on WiFi after enabling BLE</td><td>The BLE switch in the map header</td></tr>
+<tr><td class="k">&hellip;know how much storage is left</td><td>The footer of <a href="#system">System &rarr; Logfile</a></td></tr>
+<tr><td class="k">&hellip;script against the receiver</td><td><a href="#http">HTTP API reference</a></td></tr>
+</table>
+
+<footer>
+<p><b>OpenWXTTGO</b> &mdash; firmware 2.54. Based on
+<a href="https://github.com/dl9rdz/rdz_ttgo_sonde">rdz_ttgo_sonde</a> by DL9RDZ.
+Licensed under the GPL&#8209;2.0+.</p>
+<p>This manual describes the firmware as built; where the interface and this text
+disagree, the interface is right and the manual is a bug.</p>
+</footer>
+
+</div>
+</body>
+</html>

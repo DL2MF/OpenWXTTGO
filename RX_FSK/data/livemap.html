@@ -519,7 +519,7 @@ load();setInterval(load,5000);})();
     <div class="modal-content">
       <div class="modal-header"><button type="button" class="close" data-dismiss="modal">&times;</button><h4 class="modal-title"><i class="fa fa-file-text-o"></i> Logfile &ndash; stored sondes</h4></div>
       <div class="modal-body">
-        <p class="text-muted" style="font-size:13px;">Everything the receiver kept in flash across reboots. Track points are the sampled tail of each flight, one point per 30&nbsp;s.</p>
+        <p class="text-muted" style="font-size:13px;">Everything the receiver kept in flash across reboots. Track points are sampled by flight phase: one a minute climbing, down to one a second below 250&nbsp;m.</p>
         <div class="table-responsive">
           <table class="table table-condensed table-striped" id="logTable">
             <thead><tr><th>Serial</th><th>Type</th><th>Freq</th><th>Last position</th><th>Alt</th><th>Climb</th><th>Frames</th><th>Track</th><th>Last seen</th><th></th></tr></thead>
