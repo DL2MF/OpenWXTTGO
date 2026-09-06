@@ -96,6 +96,12 @@ bool mysondyBleActive();
 /* Runtime on/off from the WebUI header. Turning it off also stops the stack
    and brings WiFi back if BLE had already taken over. */
 void mysondyBleSetEnabled(bool on);
+
+/* True once the boot-time release of the Bluetooth controller DRAM has run,
+   which happens when mysondy.ble was 0 at boot. The release is one-way, so
+   from then on BLE cannot start until the next reboot however the setting is
+   changed. */
+extern bool btMemReleased;
 #else
 #define mysondyBleSetup() do {} while (0)
 #define mysondyBleLoop() do {} while (0)

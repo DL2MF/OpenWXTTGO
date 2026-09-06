@@ -233,6 +233,16 @@ static ChrCB chrcb;
 
 void mysondyBleSetup() {
   if (!sonde.config.mysondy.ble) return;
+  /* mysondy.ble was 0 at boot, so setup() handed the Bluetooth controller's
+     DRAM back to the heap. That is one-way: esp_bt_controller_init() now
+     fails with ESP_ERR_NO_MEM whatever the free heap says. Switching the
+     setting on in the WebUI therefore only takes effect after a reboot. */
+  if (btMemReleased) {
+    Serial.println("MySondy BLE: not starting - the Bluetooth controller memory was "
+                   "released at boot because mysondy.ble was 0 then.");
+    Serial.println("MySondy BLE: the setting is saved; reboot the receiver to activate BLE.");
+    return;
+  }
   size_t heap = ESP.getFreeHeap();
   if (heap < MYSONDY_BLE_MINHEAP) {
     Serial.printf("MySondy BLE: only %u bytes of heap free, need %u; not starting\n",
@@ -348,11 +358,38 @@ void mysondyBleSetEnabled(bool on) {
   if (!on && started) { mysondyBleStop(); restartNetworkAfterBle(); }
 }
 
+/* Set once a start attempt has failed. Without it the one-shot path retried
+   every loop and the live path retried on every decoded sonde, each time
+   tearing WiFi down first - so a receiver that cannot start BLE ended up with
+   neither radio. Cleared only by a reboot, which is what the failure needs. */
+static bool bleGaveUp = false;
+
+/* Bring the network back after a failed start and stop trying. */
+static void bleGiveUp(const char *why) {
+  bleGaveUp = true;
+  Serial.printf("MySondy BLE: %s - giving up until the next reboot\n", why);
+  restartNetworkAfterBle();
+}
+
 void mysondyBleTakeover() {
   static bool announced = false;
   static unsigned long lastLive = 0;
 
   if (!sonde.config.mysondy.ble) { if (started) { mysondyBleStop(); restartNetworkAfterBle(); } return; }
+  if (bleGaveUp) return;
+
+  /* Known-hopeless case: check it before touching WiFi, so the WebUI stays up
+     and can show why nothing happened. */
+  if (btMemReleased) {
+    if (!announced) {
+      announced = true;
+      Serial.println("MySondy BLE: enabled, but the controller memory was released at "
+                     "boot (mysondy.ble was 0 then). Reboot to activate BLE; "
+                     "WiFi is left running.");
+    }
+    bleGaveUp = true;
+    return;
+  }
 
   /* --- live swap: WiFi is the normal state, BLE runs while a sonde does --- */
   if (sonde.config.mysondy.blelive) {
@@ -368,7 +405,7 @@ void mysondyBleTakeover() {
       if (live) {
         shutdownNetworkForBle();
         mysondyBleSetup();
-        if (!started) restartNetworkAfterBle();   /* refused: do not strand WiFi */
+        if (!started) bleGiveUp("the stack refused to start even with WiFi down");
       }
       return;
     }
@@ -398,7 +435,7 @@ void mysondyBleTakeover() {
   shutdownNetworkForBle();
   mysondyBleSetup();
   if (!started)
-    Serial.println("MySondy BLE: did not start even with WiFi down - see the heap figure above");
+    bleGiveUp("did not start even with WiFi down - see the reason above");
 }
 
 void mysondyBleLoop() {

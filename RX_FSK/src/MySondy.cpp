@@ -295,6 +295,8 @@ const char *mysondyFeed(struct MySondyRx *ctx, char c) {
    Releasing is one-way until the next reboot, which costs nothing here because
    turning BLE on already requires a reboot. Called before mysondyBleSetup(),
    so the enabled path keeps its memory. */
+bool btMemReleased = false;
+
 void mysondyBleReleaseUnusedMemory() {
 #if FEATURE_MYSONDY_BLE
   if (sonde.config.mysondy.ble) return;      /* BLE will start; it needs this */
@@ -302,9 +304,11 @@ void mysondyBleReleaseUnusedMemory() {
   size_t before = ESP.getFreeHeap();
   esp_err_t r = esp_bt_controller_mem_release(ESP_BT_MODE_BTDM);
   size_t after = ESP.getFreeHeap();
-  if (r == ESP_OK)
+  if (r == ESP_OK) {
+    btMemReleased = true;
     Serial.printf("BLE off: released the Bluetooth controller memory, heap %u -> %u\n",
                   (unsigned)before, (unsigned)after);
+  }
 }
 
 /* ------------------------------------------------------ serial transport */
