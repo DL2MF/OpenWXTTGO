@@ -66,6 +66,13 @@ pre code{background:none;color:inherit;padding:0;}
 .warn{background:#fdf5e9;border-color:var(--warn);}
 .note b,.tip b,.warn b{display:inline;}
 
+/* ---------- figures ---------- */
+figure{margin:20px 0;}
+figure img{max-width:100%;height:auto;display:block;border:1px solid var(--line);
+  border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.07);}
+figcaption{color:var(--muted);font-size:13px;margin-top:7px;}
+figcaption b{color:#495057;}
+
 /* ---------- misc ---------- */
 .pill{display:inline-block;background:var(--owx-blue);color:#fff;border-radius:11px;
       padding:1px 9px;font-size:12px;font-weight:600;}
@@ -88,14 +95,14 @@ footer a{color:var(--owx-blue-dark);}
   <span>
     <a href="#toc">Contents</a>
     <a href="#index">Index</a>
-    <span class="navbar-text-owx" style="margin-left:18px;">User Manual &ndash; firmware 2.54</span>
+    <span class="navbar-text-owx" style="margin-left:18px;">User Manual &ndash; firmware 2.57</span>
   </span>
 </nav>
 
 <div class="wrap">
 <h1>OpenWXTTGO &ndash; User Manual</h1>
 <p class="subtitle">Radiosonde receiver firmware for the TTGO LoRa32 / T-Beam family.
-Covers firmware 2.54 and the web interface shipped with it.</p>
+Covers firmware 2.57 and the web interface shipped with it.</p>
 <div class="toc" id="toc">
 <h2>Contents</h2>
 <ol>
@@ -124,8 +131,8 @@ Covers firmware 2.54 and the web interface shipped with it.</p>
 
 <h2 id="overview"><span class="num">1</span>Overview</h2>
 
-<p>OpenWXTTGO turns a TTGO LoRa32 or T&#8209;Beam board into a standalone radiosonde
-receiver. The SX1276/78 transceiver is driven in FSK packet mode across the
+<p>OpenWXTTGO turns a TTGO LoRa32, T&#8209;Beam or M5Stack Core board into a standalone
+radiosonde receiver. The SX1276/78 transceiver is driven in FSK packet mode across the
 400&ndash;406&nbsp;MHz meteorological band; decoded telemetry is shown on the board's own
 display, served over WiFi as a live map, and forwarded to SondeHub, to an MQTT broker,
 to the OpenWX import server, and to phone apps over Bluetooth.</p>
@@ -134,6 +141,22 @@ to the OpenWX import server, and to phone apps over Bluetooth.</p>
 It keeps that project's decoders and screen system and adds the OpenWX web interface,
 flight&#8209;track storage, GPX import and export, manual tuning from the browser, and the
 MySondy Bluetooth transport.</p>
+
+<h4>Supported boards</h4>
+<p>The board is normally identified at boot from the level of its GPIO pins and, where
+that is not enough, by probing the I&sup2;C bus. If it guesses wrong, the
+<b>Board</b> selector on the <a href="#config">Hardware</a> tab overrides it.</p>
+<table>
+<tr><th>Board</th><th>Notes</th></tr>
+<tr><td class="k">TTGO LoRa32 v1 / v2.1</td><td>OLED or ILI9225 TFT. The default.</td></tr>
+<tr><td class="k">Heltec v1 / v2</td><td>OLED. Display power on GPIO&nbsp;21.</td></tr>
+<tr><td class="k">T&#8209;Beam v0.7 / v1.0 / v1.1</td><td>OLED or a large TFT; AXP192 power management on v1.x.</td></tr>
+<tr><td class="k">M5Stack Core2</td><td>ILI9342 TFT. Display and SX1278 share the VSPI bus; the backlight comes from the AXP192. Detected by its BM8563 clock at I&sup2;C&nbsp;0x51.</td></tr>
+<tr><td class="k">M5Stack Core Basic / Gray</td><td>ILI9342 TFT, no power&#8209;management chip. The backlight is GPIO&nbsp;32 and the SX1278's reset is GPIO&nbsp;26. Detected by its BMM150 magnetometer at I&sup2;C&nbsp;0x10, or by the GPIO fingerprint when the LoRa module is absent.</td></tr>
+</table>
+<p>M5 support is a compile&#8209;time option: <span class="mono">FEATURE_M5</span> in
+<code>features.h</code>. Leaving it on costs a TTGO build 840&nbsp;bytes of flash and
+16&nbsp;bytes of RAM; setting it to 0 builds a TTGO&#8209;only firmware.</p>
 
 <h4>Supported sonde types</h4>
 <table>
@@ -270,7 +293,7 @@ buttons in the header.</p>
 <tr><td class="k">System</td><td>What the receiver <em>is</em>: System Dashboard, Configuration, Receiver, Logfile, Settings, and a link back to the setup pages.</td></tr>
 <tr><td class="k">About</td><td>Version, licence and credits. The same dialog on every page.</td></tr>
 <tr><td class="k">BLE switch</td><td>Turns the MySondy Bluetooth stack on and off at runtime. Only appears on a build that has it. See <a href="#bluetooth">&sect;15</a>.</td></tr>
-<tr><td class="k">Station line</td><td>Callsign and short firmware version, e.g. <span class="mono">DL2MF-7 &ndash; v2.54</span>.</td></tr>
+<tr><td class="k">Station line</td><td>Callsign and short firmware version, e.g. <span class="mono">DL2MF-7 &ndash; v2.57</span>.</td></tr>
 </table>
 
 <h3>What is drawn on the map</h3>
@@ -490,11 +513,18 @@ the firmware was built with, so a tab may be shorter than what is listed here.</
 </table>
 
 <h3>11.5&ensp;Bluetooth</h3>
+<figure>
+  <img src="images/cfg_bluetooth.png" alt="The Bluetooth tab of the Configuration dialog">
+  <figcaption><b>Config &rarr; Bluetooth.</b> Both transports speak the same MySondy&nbsp;GO
+  protocol; the delay is the window you have to change your mind before the receiver
+  reboots into BLE.</figcaption>
+</figure>
 <table>
 <tr><th>Setting</th><th>Meaning</th></tr>
-<tr><td class="k">Serial protocol on the USB port</td><td>Speak the MySondy&nbsp;GO protocol on the USB serial port. This takes the port over, so the firmware's own console output stops.</td></tr>
-<tr><td class="k">Also serve it over BLE</td><td>Start the Bluetooth stack. Because WiFi and BLE do not fit together, this shuts the network down &mdash; see <a href="#bluetooth">&sect;15</a>.</td></tr>
-<tr><td class="k">MYCALL</td><td>The name the apps show for this receiver.</td></tr>
+<tr><td class="k">Serial protocol on the USB port</td><td>Speak the MySondy&nbsp;GO protocol on the USB serial port at 9600&nbsp;8N1. This takes the port over, so the firmware's own console output stops. Needs a reboot.</td></tr>
+<tr><td class="k">Also serve it over BLE</td><td>Serve the same protocol over Bluetooth Low Energy. WiFi and BLE cannot run at the same time, so the receiver reboots into BLE after the delay below &mdash; see <a href="#bluetooth">&sect;15</a>. Switching it <em>on</em> always needs a reboot.</td></tr>
+<tr><td class="k">Seconds before switching to BLE</td><td>How long WiFi and the web interface stay up after boot before the receiver reboots into BLE. The shipped default is 60. This is the only window in which you can turn BLE off again from the browser.</td></tr>
+<tr><td class="k">MYCALL</td><td>The name the apps show for this receiver, up to 8 characters. It is a protocol field, not the BLE device name &mdash; that is always <span class="mono">MySondyGO&#8209;&lt;chip&nbsp;id&gt;</span>.</td></tr>
 </table>
 
 <h3>11.6&ensp;MQTT</h3>
@@ -541,6 +571,30 @@ info and an alarm message are sent.</p>
 (each with a touch option), the touch threshold, the AXP192 power button as button 2,
 the power&#8209;control and LED pins, the GPS serial pins, the battery ADC pin, and the
 SX1278's SS, MISO, MOSI and SCK. Every change here needs a reboot.</p>
+
+<h4>Board</h4>
+<p>The first field overrides the boot&#8209;time board detection. Leave it on
+<b>Autodetect</b> unless the receiver comes up wrong; the two M5 entries load that
+board's complete pinout &mdash; display, buttons, backlight, GPS and SX1278 &mdash;
+and take precedence over the individual pin fields below and over whatever
+<code>config.txt</code> already held.</p>
+<figure>
+  <img src="images/cfg_board.png" alt="The Board selector on the Hardware tab, showing Autodetect, M5Stack Core2 and M5Stack Core Basic/Gray">
+  <figcaption><b>Config &rarr; Hardware &rarr; Board</b>, set to M5Stack Core&nbsp;Basic/Gray.
+  The pin fields below it show the values that entry applies: ILI9342 on RS&nbsp;27 / CS&nbsp;14,
+  reset&nbsp;33, buttons on GPIO&nbsp;39 and&nbsp;38.</figcaption>
+</figure>
+<table>
+<tr><th>Value</th><th>Meaning</th></tr>
+<tr><td class="k">Autodetect</td><td>Identify the board from its GPIO levels at boot and by probing the I&sup2;C bus. Correct for every supported board unless the wiring is unusual.</td></tr>
+<tr><td class="k">M5Stack Core2</td><td>Force the Core2 pinout. Display and radio on the shared VSPI bus, backlight from the AXP192, buttons handled by the PMU.</td></tr>
+<tr><td class="k">M5Stack Core Basic/Gray</td><td>Force the Core Basic pinout. Backlight on GPIO&nbsp;32, SX1278 reset pulsed on GPIO&nbsp;26 at startup, buttons on GPIO&nbsp;39 and&nbsp;38.</td></tr>
+</table>
+<div class="note"><b>If the screen stays dark after flashing:</b> the detection matched the
+wrong board. Reach the receiver over WiFi &mdash; it is running even with a dead display
+&mdash; and set <b>Board</b> here, then reboot. If WiFi is not up either, put
+<span class="mono">board=2</span> into <code>config.txt</code> and upload the data image
+again.</div>
 <h2 id="tracks"><span class="num">12</span>Flight track storage</h2>
 
 <p>The receiver keeps the flight path of every sonde it hears, in flash, so a reboot
@@ -676,11 +730,61 @@ port (<b>Serial protocol on the USB port</b>) and over BLE (<b>Also serve it ove
 BLE</b>). An app can read the receiver's settings, change the frequency and sonde
 type, and receive live sonde data.</p>
 
-<div class="warn"><b>Important:</b> WiFi and Bluetooth do not fit in this ESP32's RAM
-at the same time. When Bluetooth is enabled the receiver runs the web interface for a
-short delay after boot &mdash; long enough to change your mind &mdash; and then shuts
-the network down and starts BLE. The switch in the live map's header turns BLE off
-again and brings WiFi back, without a reboot.</div>
+<h3>15.1&ensp;How the switch to BLE works</h3>
+
+<p>WiFi and Bluetooth cannot run at the same time on this ESP32, and the two do not
+simply trade memory: what the BLE stack needs is one <em>large contiguous block</em>,
+and once WiFi, lwIP, the async web server and an HTTPS upload have run, the heap is in
+small pieces. Stopping WiFi hands the bytes back but not the contiguity, and it gets
+worse the longer the receiver has been up. Measured on an M5&nbsp;Core&nbsp;Basic
+immediately after shutting the whole network down: 54.7&nbsp;kB free, but the largest
+single block only 21.5&nbsp;kB &mdash; and 10.2&nbsp;kB when the same test ran
+45&nbsp;seconds later.</p>
+
+<p>So BLE is not swapped in while the receiver runs. It is started at boot, before the
+WiFi driver has ever been initialised:</p>
+
+<ol>
+<li>The receiver boots normally. WiFi, the web interface, MQTT and the SondeHub
+uploader all come up, and stay up for <b>Seconds before switching to BLE</b>.</li>
+<li>When that delay expires the receiver <b>reboots</b>.</li>
+<li>On that boot it starts BLE straight away, on a heap that is still whole, and never
+brings WiFi up. Decoding, the display and the flight&#8209;track files carry on as
+normal; SondeHub, MQTT and the live map are gone until WiFi is back.</li>
+</ol>
+
+<div class="tip"><b>Getting the web interface back:</b> power&#8209;cycle the receiver.
+The flag that says &ldquo;boot into BLE&rdquo; lives in RTC memory and is only honoured
+after a software restart, so removing power clears it and the receiver comes back with
+WiFi and the full delay window. A reset button is not enough &mdash; it has to be a real
+power cycle.</div>
+
+<p>Inside the delay window the BLE switch in the live map's header still works: turning
+it off there cancels the pending reboot and the receiver simply stays on WiFi. Once the
+reboot has happened there is no web interface to turn it off from.</p>
+
+<div class="note"><b>Enabling BLE always needs a reboot.</b> When the setting is off at
+boot the firmware hands the Bluetooth controller's ~50&nbsp;kB of reserved memory back to
+the heap, and that cannot be undone while running. Ticking the box saves the setting; the
+reboot is what activates it.</div>
+
+<div class="note"><b>Reading the free&#8209;heap figures.</b> With BLE enabled, that same
+~50&nbsp;kB is reserved before the heap is even set up, so it never appears in the free
+heap. A receiver with BLE on always looks about 50&nbsp;kB poorer than the same board
+with it off. A low figure there is normal and is not a sign that BLE has no room.</div>
+
+<p>If the stack still refuses to start, the receiver does not strip itself of both
+radios: it brings WiFi back, says so on the serial console, and stops trying until the
+next reboot. The console names the reason &mdash; the free heap and the largest block it
+found, or that the controller memory had already been released.</p>
+
+<h3>15.2&ensp;Live mode</h3>
+<p>The <span class="mono">mysondy.blelive</span> option inverts the relationship: WiFi is
+the normal state and BLE is started only while a sonde is actually being decoded, then
+handed back after <span class="mono">mysondy.bleidle</span> seconds with no sonde and no
+connected phone. This is a live swap, so it is subject to exactly the fragmentation
+described above and will not start on every board or at every moment. It has no field in
+the configuration dialog; set it in <code>config.txt</code>.</p>
 
 <p>A frequency set from an app pins the receiver exactly as
 <a href="#menu">Enter Frequency</a> does: the channel scan stops advancing until the
@@ -762,10 +866,13 @@ trusted home network; do not expose it to the internet.</div>
 <tr><td class="k">Decoding but nothing on SondeHub</td><td>Open System Health. <em>offline</em> means no connection; a growing <em>lost</em> or <em>t/o</em> means the uploads are being rejected or unanswered. Check that the callsign and e&#8209;mail are set.</td></tr>
 <tr><td class="k">Frames counted but the map is empty</td><td>The sonde has no position fix yet, or fewer than four satellites. The Receiver dialog shows the tuned channel's decode result.</td></tr>
 <tr><td class="k">Receiver unreachable after a config change</td><td>If WiFi mode was set to <em>Client</em> and the network is gone, there is no fallback access point. Set <em>Client, access point on failure</em> instead.</td></tr>
-<tr><td class="k">Web interface gone, receiver still decoding</td><td>Bluetooth took over. Turn it off with the header switch, or set <span class="mono">mysondy.ble=0</span> and reboot.</td></tr>
+<tr><td class="k">Web interface gone, receiver still decoding</td><td>Bluetooth took over &mdash; expected when <b>Also serve it over BLE</b> is on. <b>Power&#8209;cycle</b> the receiver to get WiFi back for the delay window; a reset button will not do it. Then turn BLE off, or set <span class="mono">mysondy.ble=0</span>.</td></tr>
+<tr><td class="k">BLE enabled but the receiver is not discoverable</td><td>Watch the serial console. <em>the Bluetooth controller memory was released at boot</em> means the setting was switched on while running &mdash; reboot. A <em>largest block</em> figure well under 26&nbsp;kB means the stack was started by a live swap rather than at boot; see <a href="#bluetooth">&sect;15.1</a>.</td></tr>
+<tr><td class="k">Receiver reboots about a minute after every start</td><td>Not a fault: that is the switch to BLE. Raise or lower <b>Seconds before switching to BLE</b>, or turn BLE off.</td></tr>
+<tr><td class="k">Nothing on the display after flashing a new board</td><td>Board detection matched the wrong hardware. Set <b>Board</b> on the Hardware tab and reboot &mdash; see <a href="#config">&sect;11.9</a>.</td></tr>
 <tr><td class="k">Station marker wanders</td><td>Turn off <b>Use GPS position</b> on the Station tab; the fixed position is then always reported.</td></tr>
 <tr><td class="k">MQTT topics look wrong</td><td>The Config dialog previews the resulting topics under the prefix field. The callsign comes from the Station tab, not from the prefix.</td></tr>
-<tr><td class="k">Display blank or garbled</td><td>A wrong Hardware tab. Recover by editing <code>config.txt</code> at <span class="mono">/edit.html</span>, or re&#8209;flash the data image.</td></tr>
+<tr><td class="k">Display blank or garbled</td><td>Wrong values on the Hardware tab. Try the <b>Board</b> selector first; otherwise recover by editing <code>config.txt</code> at <span class="mono">/edit.html</span>, or re&#8209;flash the data image.</td></tr>
 <tr><td class="k">Track has few points</td><td>Expected with several channels in the list &mdash; the receiver only samples the sonde it is tuned to.</td></tr>
 </table>
 
@@ -831,7 +938,7 @@ trusted home network; do not expose it to the internet.</div>
 </table>
 
 <footer>
-<p><b>OpenWXTTGO</b> &mdash; firmware 2.54. Based on
+<p><b>OpenWXTTGO</b> &mdash; firmware 2.57. Based on
 <a href="https://github.com/dl9rdz/rdz_ttgo_sonde">rdz_ttgo_sonde</a> by DL9RDZ.
 Licensed under the GPL&#8209;2.0+.</p>
 <p>This manual describes the firmware as built; where the interface and this text

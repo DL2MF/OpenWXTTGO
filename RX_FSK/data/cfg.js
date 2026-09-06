@@ -84,7 +84,9 @@ var CFG = [
   ["mysondy.active", "Serial protocol on the USB port", "sw", 0,
    "Speaks MySondy Go v4.1 at 9600 8N1 over the USB cable, for the phone app's serial mode and for desktop tools. <b>This takes the USB port away from the debug log</b> - the firmware's serial output stops when it is on. Needs a reboot.", 12],
   ["mysondy.ble", "Also serve it over BLE", "sw", 0,
-   "Nordic UART service, for the MySondy app over Bluetooth Low Energy. Only has an effect on a build with FEATURE_MYSONDY_BLE=1 and the NimBLE-Arduino library. Refuses to start below 60 kB of free heap. <b>Switching this on always needs a reboot</b> - when it is off at boot the firmware hands the Bluetooth controller's memory back to the heap, and that cannot be undone while running.", 12],
+   "Nordic UART service, for the MySondy app over Bluetooth Low Energy. Only has an effect on a build with FEATURE_MYSONDY_BLE=1 and the NimBLE-Arduino library. <b>WiFi and BLE cannot run together.</b> With this on, the receiver keeps WiFi and the WebUI up for the delay below, then <b>reboots</b> and comes back with BLE on and WiFi off - BLE only gets the contiguous memory it needs on a freshly booted heap. Power-cycle the receiver to get the WebUI back.", 12],
+  ["mysondy.bledelay", "Seconds before switching to BLE", "num", 0,
+   "How long WiFi and the WebUI stay up after boot before the receiver reboots into BLE. Your window to turn BLE off again if you changed your mind.", 6],
   ["mysondy.call", "MYCALL", "txt", 0, "Shown by the app, max 8 characters. The BLE device name is separate (MySondyGO-&lt;chip id&gt;).", 6],
   ["!", "An app command that sets a frequency pins the receiver to it and stops the channel scan; a keypress on the device takes it back.", 0, 0, 0, 12]
 ]],
