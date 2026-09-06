@@ -67,9 +67,24 @@ Or set FEATURE_MYSONDY_BLE back to 0 in features.h to build without BLE."
 #define NUS_RX  "6E400002-B5A3-F393-E0A9-E50E24DCCA9E"
 #define NUS_TX  "6E400003-B5A3-F393-E0A9-E50E24DCCA9E"
 
-/* Refuse to start below this much free heap. NimBLE needs roughly 25-30 kB;
-   the margin leaves room for the web server and an MQTT TLS session. */
-#define MYSONDY_BLE_MINHEAP 60000
+/* What actually decides whether the stack comes up is the largest CONTIGUOUS
+   block, not the total: NimBLE's host allocation is one big request and the
+   heap is fragmented by then. Gating on the total was measuring the wrong
+   number - an M5 with 54.8 kB free, comfortably enough, was refused by a
+   60 kB total gate.
+
+   Note the ~50 kB of Bluetooth controller DRAM does not appear in these
+   figures at all when mysondy.ble=1: it is reserved before the heap is set
+   up, so a receiver with BLE enabled always looks poorer than the same board
+   with it off. Do not read a low total here as "no room for BLE". */
+#define MYSONDY_BLE_MINHEAP  45000   /* total free */
+#define MYSONDY_BLE_MINBLOCK 26000   /* largest contiguous block */
+
+/* A failed start is recoverable now (WiFi comes straight back), so a marginal
+   heap is worth one more try a little later rather than an immediate
+   lockout until reboot. */
+#define MYSONDY_BLE_TRIES     2
+#define MYSONDY_BLE_RETRY_MS  45000UL
 
 static NimBLEServer *srv = NULL;
 static NimBLECharacteristic *mysTx = NULL, *mysRx = NULL, *nusTx = NULL;
@@ -243,10 +258,13 @@ void mysondyBleSetup() {
     Serial.println("MySondy BLE: the setting is saved; reboot the receiver to activate BLE.");
     return;
   }
-  size_t heap = ESP.getFreeHeap();
-  if (heap < MYSONDY_BLE_MINHEAP) {
-    Serial.printf("MySondy BLE: only %u bytes of heap free, need %u; not starting\n",
-                  (unsigned)heap, (unsigned)MYSONDY_BLE_MINHEAP);
+  size_t heap  = ESP.getFreeHeap();
+  size_t block = ESP.getMaxAllocHeap();     /* largest contiguous block */
+  Serial.printf("MySondy BLE: heap %u free, largest block %u (need %u / %u)\n",
+                (unsigned)heap, (unsigned)block,
+                (unsigned)MYSONDY_BLE_MINHEAP, (unsigned)MYSONDY_BLE_MINBLOCK);
+  if (heap < MYSONDY_BLE_MINHEAP || block < MYSONDY_BLE_MINBLOCK) {
+    Serial.println("MySondy BLE: not enough room; not starting");
     return;
   }
 
@@ -358,17 +376,26 @@ void mysondyBleSetEnabled(bool on) {
   if (!on && started) { mysondyBleStop(); restartNetworkAfterBle(); }
 }
 
-/* Set once a start attempt has failed. Without it the one-shot path retried
-   every loop and the live path retried on every decoded sonde, each time
-   tearing WiFi down first - so a receiver that cannot start BLE ended up with
-   neither radio. Cleared only by a reboot, which is what the failure needs. */
+/* Without this the one-shot path retried every loop and the live path retried
+   on every decoded sonde, each time tearing WiFi down first - so a receiver
+   that cannot start BLE ended up with neither radio, permanently. */
 static bool bleGaveUp = false;
+static int  bleTries = 0;
+static unsigned long bleNextTry = 0;
 
-/* Bring the network back after a failed start and stop trying. */
-static void bleGiveUp(const char *why) {
-  bleGaveUp = true;
-  Serial.printf("MySondy BLE: %s - giving up until the next reboot\n", why);
+/* Bring the network back after a failed start. Retry once more later in case
+   the heap was momentarily tight (a SondeHub upload, a web client); after
+   that stop trying until the next reboot. */
+static void bleFailed(const char *why) {
   restartNetworkAfterBle();
+  if (++bleTries >= MYSONDY_BLE_TRIES) {
+    bleGaveUp = true;
+    Serial.printf("MySondy BLE: %s - giving up until the next reboot\n", why);
+  } else {
+    bleNextTry = millis() + MYSONDY_BLE_RETRY_MS;
+    Serial.printf("MySondy BLE: %s - WiFi is back, trying once more in %lu s\n",
+                  why, MYSONDY_BLE_RETRY_MS / 1000UL);
+  }
 }
 
 void mysondyBleTakeover() {
@@ -377,6 +404,7 @@ void mysondyBleTakeover() {
 
   if (!sonde.config.mysondy.ble) { if (started) { mysondyBleStop(); restartNetworkAfterBle(); } return; }
   if (bleGaveUp) return;
+  if (bleTries && !started && millis() < bleNextTry) return;   /* waiting to retry */
 
   /* Known-hopeless case: check it before touching WiFi, so the WebUI stays up
      and can show why nothing happened. */
@@ -405,7 +433,7 @@ void mysondyBleTakeover() {
       if (live) {
         shutdownNetworkForBle();
         mysondyBleSetup();
-        if (!started) bleGiveUp("the stack refused to start even with WiFi down");
+        if (!started) bleFailed("the stack refused to start even with WiFi down");
       }
       return;
     }
@@ -435,7 +463,7 @@ void mysondyBleTakeover() {
   shutdownNetworkForBle();
   mysondyBleSetup();
   if (!started)
-    bleGiveUp("did not start even with WiFi down - see the reason above");
+    bleFailed("did not start even with WiFi down - see the reason above");
 }
 
 void mysondyBleLoop() {

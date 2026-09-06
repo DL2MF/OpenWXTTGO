@@ -11,3 +11,6 @@ A failed BLE start no longer strands the receiver: the takeover checks
 the released-controller-memory case before stopping WiFi, brings WiFi
 back if the stack still refuses, and stops retrying. Enabling
 mysondy.ble at runtime needs a reboot; the log and the WebUI say so.
+The start gate now measures the largest contiguous block (26k) plus a
+45k total instead of a 60k total, which wrongly refused an M5 with
+54.8k free, and retries once before giving up.
