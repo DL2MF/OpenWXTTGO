@@ -586,10 +586,14 @@ void ILI9225Display::begin() {
 	calc_gfx_offsets();
 	// On the M5, the display and the Lora chip are on the same SPI interface (VSPI default pins),
 	// we must use the same SPI bus with correct locking 
+#if FEATURE_M5
 	if(sonde.config.type == TYPE_M5_CORE2) {
+		/* display and SX1278 share VSPI on the M5; MISO must match the radio's */
 		bus = new Arduino_ESP32SPI( sonde.config.tft_rs, sonde.config.tft_cs,
 			sonde.config.oled_scl, sonde.config.oled_sda, 38, VSPI);
-	} else {
+	} else
+#endif
+	{
 		bus = new Arduino_ESP32SPI( sonde.config.tft_rs, sonde.config.tft_cs,
 			sonde.config.oled_scl, sonde.config.oled_sda, -1, HSPI);
 	}
@@ -604,8 +608,10 @@ void ILI9225Display::begin() {
         tft->fillScreen(BLACK);
 	tft->setRotation(sonde.config.tft_orient);
 	tft->setTextWrap(false);
+#if FEATURE_M5
 	if(sonde.config.type == TYPE_M5_CORE2) 
 		tft->invertDisplay(true);
+#endif
 }
 
 void ILI9225Display::clear() {
@@ -1922,19 +1928,17 @@ void Display::drawBatt(DispEntry *de) {
 		snprintf(buf, 30, "%.2f%s", val, de->extra+1);
 		break;
 	case 'U':
-		if(sonde.config.type == TYPE_M5_CORE2) {
-		  val = axp.getAcinVoltage();
-		} else {
-		  val = axp.getVbusVoltage();
-		}
+#if FEATURE_M5
+		if(sonde.config.type == TYPE_M5_CORE2) val = axp.getAcinVoltage(); else
+#endif
+		val = axp.getVbusVoltage();
 		snprintf(buf, 30, "%.2f%s", val/1000, de->extra+1);
 		break;
 	case 'I':
-		if(sonde.config.type == TYPE_M5_CORE2) {
-		  val = axp.getAcinCurrent();
-		} else {
-		  val = axp.getVbusCurrent();
-		}
+#if FEATURE_M5
+		if(sonde.config.type == TYPE_M5_CORE2) val = axp.getAcinCurrent(); else
+#endif
+		val = axp.getVbusCurrent();
 		snprintf(buf, 30, "%.2f%s", val, de->extra+1);
 		break;
 	case 'T':

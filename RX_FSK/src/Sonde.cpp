@@ -161,6 +161,7 @@ void Sonde::defaultConfig() {
 				  Wire.beginTransmission(BM8563_ADDRESS);
 				  err = Wire.endTransmission();
 				}
+#if FEATURE_M5
 				if(err==0) {
 					Serial.println("M5stack Core2 board detected\n");
 					config.type = TYPE_M5_CORE2;
@@ -180,7 +181,9 @@ void Sonde::defaultConfig() {
 					config.sx1278_miso = 38;
 					config.sx1278_mosi = 23; //MOSI;
 					config.sx1278_sck = 18; // SCK;
-				} else { // some t-beam...
+				} else
+#endif
+				{ // some t-beam...
 				    config.button_pin = 38;
 				    config.button2_pin = 15 + 128; //T4 + 128;  // T4 = GPIO13
 				    // Maybe in future use as default only PWR as button2?

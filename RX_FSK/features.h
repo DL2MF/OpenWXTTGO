@@ -32,6 +32,10 @@
 
 #define FEATURE_RS92 1
 
+/* M5Stack Core2 board support: autodetection, its VSPI wiring, the AXP192
+   backlight rail and the inverted panel. 0 builds a TTGO-only firmware. */
+#define FEATURE_M5 1
+
 /* Most recent version support fonts in a dedicated flash parition "fonts".
    This is incomabtible (in terms of code and flash layout) to previous versions.
    If LEGACY_FONTS_IN_CODEBIN is sets, fonts are also included in the bin image.

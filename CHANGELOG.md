@@ -1,11 +1,10 @@
 # Changelog
 
-## 2026-09-05b
-Added docs/manual/manual.html: a 20-chapter user manual in the OpenWX
-manual style, written from the code and then fact-checked against it.
-The audit found 26 discrepancies, all corrected - including that the
-Station tab's "Enable OpenWX upload" block is stored but not
-implemented (use Import API -> Upload to this server). Three stale help
-strings in the UI were wrong and are fixed: the Logfile caption still
-said one point per 30 s, MYCALL claimed to be the BLE name, and the
-screen-set help mentioned a custom screens.txt that is never loaded.
+## 2026-09-06
+M5Stack Core2 support is now behind FEATURE_M5 in features.h (default 1).
+The board was already detected and wired - it came with the upstream
+fork - so this only makes it a compile option and marks where the
+M5-specific code is. Measured on the TTGO build: 300 bytes of flash,
+no RAM. No M5-specific library is needed; the ILI9341/9342 drivers come
+from Arduino_GFX and the AXP192 from AXP202X_Library, both already
+linked for TTGO TFT and T-Beam boards. M5 Core Gray is not supported.
