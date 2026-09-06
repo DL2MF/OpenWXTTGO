@@ -18,18 +18,20 @@
 # No specification in config file: try autodetection (gpio4 pin level at startup)
 #
 # disptype: 0=OLED, 1=ILI9225
-disptype=1
+disptype=0
+# boardtype: 0=TTGO, 1=M5 Core, 2=M5 Basic
+board=2
 #oled_sda=4
 #oled_scl=21
 #oled_rst=22
-tft_rs=2
-tft_cs=0
+#tft_rs=2
+#tft_cs=0
 call=NOCALL-12
-rxgps=0
+rxgps=1
 rxlat=52.00
 rxlon=10.00
 rxalt=59
-tft_orient=3
+tft_orient=2
 tft_spifreq=40000000
 #gps_rxd=-1
 #gps_txd=-1
@@ -44,7 +46,7 @@ debug=0
 wifi=3
 # which screens file to use (0: automated selection based on display type and orientation, i>0: screens${i}.txt
 # predefined: 1: for OLED, 2: for ILI9225; 3: for ILI9225 (portrait mode); 4: for ILI9431; 5: for ILI9431 (portrait mode)
-screenfile=2
+screenfile=4
 # display configuration. List of "displays"
 # first entry: "Scanner" display
 # second entry: default "Receiver" display
@@ -126,7 +128,7 @@ shfimp.maxage=6
 # does not have it, and an app that walks the whole GATT table may not expect
 # a service that is not there on the real hardware.
 mysondy.active=0
-mysondy.ble=0
+mysondy.ble=1
 mysondy.nus=0
 # mysondy.blegen changes the BLE address, so phones see a device they have
 # never met. Android caches a device's GATT table per address and never
@@ -139,7 +141,7 @@ mysondy.blegen=0
 # using, so the two cannot run together on this board; the delay leaves a
 # window to open the WebUI and set mysondy.ble=0 again. A reboot always brings
 # the network back. Only used when mysondy.ble=1.
-mysondy.bledelay=10
+mysondy.bledelay=60
 mysondy.call=OWXTTGO
 # mysondy.ver is the VER field of every protocol line. The apps read it as the
 # firmware version they are talking to and may change behaviour on it, so it is

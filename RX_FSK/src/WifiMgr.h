@@ -28,6 +28,10 @@ void enableNetwork(bool enable);
    background state machine stays out, and a reboot brings the network back. */
 void shutdownNetworkForBle();
 
+/* Keep the WiFi driver from ever starting, for the boot-time BLE start.
+   restartNetworkAfterBle() undoes this one too. */
+void suppressNetworkForBle();
+
 /* Undo it. config.wifi is restored from what shutdownNetworkForBle() saved and
    the background state machine is put back into WIFI_DISABLED, from which it
    rescans and reconnects on its own; enableNetwork(true) then runs as usual

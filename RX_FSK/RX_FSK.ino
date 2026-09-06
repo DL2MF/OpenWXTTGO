@@ -602,6 +602,12 @@ void setup()
   initGPS();
 
   WiFi.onEvent(WiFiEvent);
+
+  /* Last thing in setup(), and deliberately before loopWifiBackground() can
+     bring the WiFi driver up: BLE needs one large contiguous block and only
+     gets it while the heap is still whole. */
+  mysondyBleBootDirect();
+
   getKeyPress();    // clear key buffer
 }
 

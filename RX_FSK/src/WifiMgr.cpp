@@ -91,6 +91,17 @@ void restartNetworkAfterBle() {
 	Serial.printf("BLE handback: heap %u -> %u\n", before, (unsigned)ESP.getFreeHeap());
 }
 
+/* Like shutdownNetworkForBle(), but for use BEFORE the WiFi driver has ever
+   been brought up: it only stops loopWifiBackground() from starting it. That
+   matters because initialising and tearing the driver down is itself what
+   chops the heap into pieces - the very thing BLE cannot survive. */
+void suppressNetworkForBle() {
+	if(savedWifiMode < 0) savedWifiMode = sonde.config.wifi;
+	sonde.config.wifi = 0;
+	wifi_state = WIFI_DISABLED;
+	Serial.println("BLE direct start: leaving WiFi off, the heap stays unfragmented");
+}
+
 void shutdownNetworkForBle() {
 	if(savedWifiMode < 0) savedWifiMode = sonde.config.wifi;
 	unsigned before = ESP.getFreeHeap();

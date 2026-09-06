@@ -376,6 +376,32 @@ void mysondyBleSetEnabled(bool on) {
   if (!on && started) { mysondyBleStop(); restartNetworkAfterBle(); }
 }
 
+/* ---------------------------------------------------------------- boot path
+
+   Free heap is not what decides whether NimBLE comes up - the largest
+   contiguous block is, and once the WiFi driver, lwIP, AsyncTCP and an HTTPS
+   session have run, the heap is confetti. Measured on an M5 Core Basic:
+
+     after shutting the whole network down again:  54756 free, largest 21492
+     45 s later, same board:                       54740 free, largest 10228
+
+   Stopping WiFi hands the bytes back but not the contiguity, and it gets
+   worse the longer the receiver has been up. So a live swap into BLE cannot
+   be made to work by lowering a threshold: BLE has to start before WiFi has
+   ever run.
+
+   That fights the bledelay window, which exists so a receiver that boots
+   into BLE can still be reached over the WebUI to turn it off again. Both are
+   kept by rebooting: the window runs as before with WiFi up, and when it
+   expires the firmware sets an RTC flag and restarts. On that next boot BLE
+   starts in setup(), on a whole heap, and WiFi is never brought up.
+
+   RTC_NOINIT_ATTR survives a software reset but not a power cycle, and the
+   flag is only honoured on ESP_RST_SW, so pulling the plug is the escape
+   hatch: the receiver comes back with WiFi and the WebUI. */
+#define BLE_DIRECT_MAGIC 0x5B1EC0DEUL
+RTC_NOINIT_ATTR static uint32_t bleDirectFlag;
+
 /* Without this the one-shot path retried every loop and the live path retried
    on every decoded sonde, each time tearing WiFi down first - so a receiver
    that cannot start BLE ended up with neither radio, permanently. */
@@ -396,6 +422,36 @@ static void bleFailed(const char *why) {
     Serial.printf("MySondy BLE: %s - WiFi is back, trying once more in %lu s\n",
                   why, MYSONDY_BLE_RETRY_MS / 1000UL);
   }
+}
+
+void mysondyBleBootDirect() {
+  if (!sonde.config.mysondy.ble || sonde.config.mysondy.blelive) return;
+  /* Only a restart we asked for. A power-on leaves this RTC word undefined,
+     and the reset-reason test keeps a reset button from counting either. */
+  if (esp_reset_reason() != ESP_RST_SW) return;
+  if (bleDirectFlag != BLE_DIRECT_MAGIC) return;
+  bleDirectFlag = 0;                       /* one boot only */
+
+  Serial.println("MySondy BLE: rebooted to start BLE on an unfragmented heap");
+  suppressNetworkForBle();
+  mysondyBleSetup();
+  if (!started) {
+    /* Do not reboot into this again - that would be a loop. */
+    bleGaveUp = true;
+    Serial.println("MySondy BLE: even a fresh heap was not enough; bringing WiFi up instead");
+    restartNetworkAfterBle();
+  }
+}
+
+/* The one-shot delay has expired. Ask for the reboot described above rather
+   than swapping in place, which the heap cannot support. */
+static void bleRebootIntoBle() {
+  bleDirectFlag = BLE_DIRECT_MAGIC;
+  Serial.println("MySondy BLE: restarting to start BLE with the whole heap available.");
+  Serial.println("MySondy BLE: WiFi will stay off; power-cycle the receiver to get the WebUI back.");
+  Serial.flush();
+  delay(200);
+  ESP.restart();
 }
 
 void mysondyBleTakeover() {
@@ -455,15 +511,13 @@ void mysondyBleTakeover() {
   unsigned long due = (unsigned long)sonde.config.mysondy.bledelay * 1000UL;
   if (!announced) {
     announced = true;
-    Serial.printf("MySondy BLE: holding off for %d s so the WebUI stays usable; "
-                  "set mysondy.ble=0 there if you want to keep WiFi\n",
+    Serial.printf("MySondy BLE: WiFi and the WebUI stay up for %d s, then the "
+                  "receiver reboots into BLE; set mysondy.ble=0 there if you "
+                  "want to keep WiFi\n",
                   sonde.config.mysondy.bledelay);
   }
   if (millis() < due) return;
-  shutdownNetworkForBle();
-  mysondyBleSetup();
-  if (!started)
-    bleFailed("did not start even with WiFi down - see the reason above");
+  bleRebootIntoBle();
 }
 
 void mysondyBleLoop() {

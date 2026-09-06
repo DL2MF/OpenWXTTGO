@@ -97,6 +97,11 @@ bool mysondyBleActive();
    and brings WiFi back if BLE had already taken over. */
 void mysondyBleSetEnabled(bool on);
 
+/* Called from setup() before anything brings WiFi up. Starts BLE straight
+   away, on a pristine heap, if the previous run rebooted specifically to do
+   that. See MySondyBLE.cpp for why the reboot is needed. */
+void mysondyBleBootDirect();
+
 /* True once the boot-time release of the Bluetooth controller DRAM has run,
    which happens when mysondy.ble was 0 at boot. The release is one-way, so
    from then on BLE cannot start until the next reboot however the setting is
@@ -108,6 +113,7 @@ extern bool btMemReleased;
 #define mysondyBleTakeover() do {} while (0)
 #define mysondyBleActive() false
 #define mysondyBleSetEnabled(x) do {} while (0)
+#define mysondyBleBootDirect() do {} while (0)
 #endif
 
 #endif
