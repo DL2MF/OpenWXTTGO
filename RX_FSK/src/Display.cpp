@@ -587,10 +587,12 @@ void ILI9225Display::begin() {
 	// On the M5, the display and the Lora chip are on the same SPI interface (VSPI default pins),
 	// we must use the same SPI bus with correct locking 
 #if FEATURE_M5
-	if(sonde.config.type == TYPE_M5_CORE2) {
-		/* display and SX1278 share VSPI on the M5; MISO must match the radio's */
+	if(sonde.config.type == TYPE_M5_CORE2 || sonde.config.type == TYPE_M5_CORE) {
+		/* display and SX1278 share VSPI on the M5; MISO must match the radio's
+		   (38 on the Core2, 19 on the Core Basic/Gray) */
 		bus = new Arduino_ESP32SPI( sonde.config.tft_rs, sonde.config.tft_cs,
-			sonde.config.oled_scl, sonde.config.oled_sda, 38, VSPI);
+			sonde.config.oled_scl, sonde.config.oled_sda,
+			sonde.config.sx1278_miso, VSPI);
 	} else
 #endif
 	{
@@ -609,7 +611,7 @@ void ILI9225Display::begin() {
 	tft->setRotation(sonde.config.tft_orient);
 	tft->setTextWrap(false);
 #if FEATURE_M5
-	if(sonde.config.type == TYPE_M5_CORE2) 
+	if(sonde.config.type == TYPE_M5_CORE2 || sonde.config.type == TYPE_M5_CORE)
 		tft->invertDisplay(true);
 #endif
 }

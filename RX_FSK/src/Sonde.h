@@ -274,10 +274,16 @@ struct st_sondehub {
 };
 
 // to be extended
-enum { TYPE_TTGO, TYPE_M5_CORE2 };
+enum { TYPE_TTGO, TYPE_M5_CORE2, TYPE_M5_CORE };
 
 typedef struct st_rdzconfig {
-	int type;			// autodetected type, TTGO or M5_CORE2
+	int type;			// autodetected type, TTGO / M5_CORE2 / M5_CORE
+	/* Manual board override, used when the GPIO fingerprint autodetection
+	   picks the wrong board (symptom: blank display after flashing).
+	   0 = autodetect, 1 = M5Stack Core2, 2 = M5Stack Core Basic/Gray.
+	   Applied in checkConfig(), i.e. after config.txt has been read, so it
+	   overrides every pin the autodetection had guessed. */
+	int board;
 	// hardware configuration
 	int button_pin;			// PIN port number menu button (+128 for touch mode)
 	int button2_pin;		// PIN port number menu button (+128 for touch mode)
@@ -373,6 +379,9 @@ public:
 
 	Sonde();
 	void defaultConfig();
+	/* Board pin sets; defined only when FEATURE_M5 is enabled. */
+	void applyM5Core2Config();
+	void applyM5CoreGrayConfig();
 	void checkConfig();
 	void setConfig(const char *str);
 

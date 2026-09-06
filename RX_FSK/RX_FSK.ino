@@ -494,6 +494,15 @@ void setup()
      NSS line - so the bus grabbed NSS, and tearing it down again left NSS as a
      floating input. sx1278.setup() opens the bus on the configured sx1278_*
      pins, which is correct for every board type including the M5 Core2. */
+#if FEATURE_M5
+  if (sonde.config.type == TYPE_M5_CORE) {
+    /* Core Basic/Gray: the LoRa module's reset is wired to GPIO26 and the chip
+       does not answer on SPI until it has been pulsed. */
+    pinMode(26, OUTPUT);
+    digitalWrite(26, 0); delay(5);
+    digitalWrite(26, 1); delay(5);
+  }
+#endif
   sx1278.setup(globalLock);
 
   int i = 0;

@@ -81,6 +81,56 @@ Sonde::Sonde() {
   	}
 }
 
+#if FEATURE_M5
+/* Pin sets for the two supported M5Stack boards. Kept as functions so both
+   the GPIO autodetection below and the manual "board" override in
+   checkConfig() apply exactly the same values. */
+void Sonde::applyM5Core2Config() {
+	config.type = TYPE_M5_CORE2;
+	config.button_pin = 255;
+	config.button2_pin = 255;
+	config.button2_axp = 1;
+	config.disptype = 4;  // ILI9342
+	config.oled_sda = 23;
+	config.oled_scl = 18;
+	config.oled_rst = -1;
+	config.tft_rs = 15;
+	config.tft_cs = 5;
+	config.power_pout = -1;   // backlight comes from the AXP192, not a GPIO
+	config.screenfile = 4;
+	config.gps_rxd = 13;
+	config.gps_txd = -1;  // 14
+	config.sx1278_ss = 33;
+	config.sx1278_miso = 38;
+	config.sx1278_mosi = 23;
+	config.sx1278_sck = 18;
+}
+
+/* M5Stack Core Basic / Core Gray. No PMU (an IP5306 sits at 0x75 and needs no
+   driver), so the TFT backlight is a plain GPIO32 that must be driven high,
+   and the SX1278 reset line is GPIO26 (pulsed in setup()). */
+void Sonde::applyM5CoreGrayConfig() {
+	config.type = TYPE_M5_CORE;
+	config.button_pin = 39;
+	config.button2_pin = 38;
+	config.button2_axp = 0;
+	config.disptype = 4;  // ILI9342
+	config.oled_sda = 23;
+	config.oled_scl = 18;
+	config.oled_rst = 33;
+	config.tft_rs = 27;
+	config.tft_cs = 14;
+	config.power_pout = 32 + 128;   // GPIO32 = TFT backlight, active high
+	config.screenfile = 4;
+	config.gps_rxd = 16;
+	config.gps_txd = -1;  // 17
+	config.sx1278_ss = 5;
+	config.sx1278_miso = 19;
+	config.sx1278_mosi = 23;
+	config.sx1278_sck = 18;
+}
+#endif
+
 void Sonde::defaultConfig() {
 	fingerprint = initlevels[4];
 	fingerprint = (fingerprint<<1) | initlevels[12];
@@ -107,6 +157,7 @@ void Sonde::defaultConfig() {
 	config.spectrum=10;
 	// Try autodetecting board type
 	config.type = TYPE_TTGO;
+	config.board = 0;		// 0 = autodetect (see checkConfig)
   	// Seems like on startup, GPIO4 is 1 on v1 boards, 0 on v2.1 boards?
 	config.gps_rxd = -1;
 	config.gps_txd = -1;
@@ -132,6 +183,15 @@ void Sonde::defaultConfig() {
 	config.tft_rs = -1;
 	config.tft_cs = -1;
 	if(initlevels[16]==0) {
+#if FEATURE_M5
+		/* A plain M5 Core Gray without the LoRa/GPS module attached (71), or
+		   right after a flash-tool reboot (79), lands here too. */
+		if(fingerprint == 79 || fingerprint == 71) {
+			Serial.println("Autoconfig: looks like an M5Stack Core Basic/Gray board");
+			applyM5CoreGrayConfig();
+		} else
+#endif
+		{
 		config.oled_sda = 4;
 		config.oled_scl = 15;
 		config.button_pin = 0;
@@ -139,6 +199,7 @@ void Sonde::defaultConfig() {
 		config.power_pout = 21;		   // for Heltec v2
 		config.led_pout = 2;	
 		Serial.println("Autoconfig: looks like TTGO v1 / Heltec v1/V2 board");
+		}
 	} else {
 		config.oled_sda = 21;
 		config.oled_scl = 22;
@@ -164,23 +225,7 @@ void Sonde::defaultConfig() {
 #if FEATURE_M5
 				if(err==0) {
 					Serial.println("M5stack Core2 board detected\n");
-					config.type = TYPE_M5_CORE2;
-					config.button_pin = 255;
-					config.button2_pin = 255;
-					config.button2_axp = 1;
-					config.disptype = 4;  // ILI9342
-					config.oled_sda = 23;
-					config.oled_scl = 18;
-					config.oled_rst = -1;
-					config.tft_rs = 15;
-					config.tft_cs = 5;
-					config.screenfile = 4;
-					config.gps_rxd = 13;
-					config.gps_txd = -1;  // 14
-					config.sx1278_ss = 33;
-					config.sx1278_miso = 38;
-					config.sx1278_mosi = 23; //MOSI;
-					config.sx1278_sck = 18; // SCK;
+					applyM5Core2Config();
 				} else
 #endif
 				{ // some t-beam...
@@ -236,11 +281,32 @@ void Sonde::defaultConfig() {
 				}
 			}
 		} else {
-			// Likely a TTGO V2.1_1.6
-			config.button_pin = 2 + 128;     // GPIO2 / T2
-			config.button2_pin = 14 + 128;   // GPIO14 / T6
-			config.led_pout = 25;
-			config.batt_adc = 35; 
+			// Likely a TTGO V2.1_1.6 - but an M5 Core Gray looks the same here.
+			// The M5 carries a BMM150 magnetometer at 0x10, the TTGO does not.
+			byte m5err = 1;
+#if FEATURE_M5
+			Wire.begin(21, 22);
+#define BMM150_ADDRESS 0x10
+			Wire.beginTransmission(BMM150_ADDRESS);
+			m5err = Wire.endTransmission();
+			if(m5err) { // try again
+				delay(400);
+				Wire.beginTransmission(BMM150_ADDRESS);
+				m5err = Wire.endTransmission();
+			}
+#endif
+			if(m5err == 0) {
+#if FEATURE_M5
+				Serial.println("M5stack Core Basic/Gray board detected\n");
+				applyM5CoreGrayConfig();
+#endif
+			} else {
+				// Likely a TTGO V2.1_1.6
+				config.button_pin = 2 + 128;     // GPIO2 / T2
+				config.button2_pin = 14 + 128;   // GPIO14 / T6
+				config.led_pout = 25;
+				config.batt_adc = 35;
+			}
 		}
 	}
 	//
@@ -299,6 +365,20 @@ extern const int N_CONFIG;
 
 void Sonde::checkConfig() {
 	if(config.maxsonde > MAXSONDE) config.maxsonde = MAXSONDE;
+
+	/* Manual board override. Runs after config.txt has been read, so it wins
+	   over both the autodetection and any stale pin values still in the file.
+	   This is the recovery path when a board shows a blank screen because the
+	   GPIO fingerprint matched the wrong hardware. */
+#if FEATURE_M5
+	if(config.board == 1) {
+		Serial.println("Board override: M5Stack Core2");
+		applyM5Core2Config();
+	} else if(config.board == 2) {
+		Serial.println("Board override: M5Stack Core Basic/Gray");
+		applyM5CoreGrayConfig();
+	}
+#endif
 
 //	======================================================================= //
 //	## New sondeapi setup options											##
