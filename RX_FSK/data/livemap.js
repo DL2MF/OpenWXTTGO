@@ -199,6 +199,7 @@
   var gwRegistry = {};    /* name -> {name, lastMs, frames, sondes:{}, source} */
   var rxHistory = {};     /* id -> last reception details, for the gateway popup */
   var keptTracks = {};    /* id -> polyline of a sonde that has gone inactive */
+  var keptStarts = {};    /* id -> its start marker, removed with the polyline */
   var gatewayMarkers = {};
   var lastRx = null;      /* [lat, lon] of the receiver */
   var lastRxAlt = null;
@@ -300,8 +301,13 @@
         try { map.removeLayer(keptTracks[id]); } catch (x) {}
         delete keptTracks[id];
       }
+      if (keptStarts[id]) {
+        try { map.removeLayer(keptStarts[id]); } catch (x) {}
+        delete keptStarts[id];
+      }
       e = sondes[id] = {
         data: d, source: source, lastSeen: Date.now(), points: [], firstSeen: Date.now(),
+        startMarker: null, startTime: d.time, startAlt: d.alt,
         track: L.polyline([], { color: trackColor(source), weight: 3, opacity: 0.9 }).addTo(map),
         marker: L.marker([lat, lon], { icon: sondeIconFor(d) }).addTo(map)
           .on('popupopen', function () { this.closeTooltip(); })
@@ -311,10 +317,11 @@
       if (opts.labels) {
         e.marker.bindTooltip(tooltipHtml(id, d), { permanent: true, direction: 'right', offset: [10, 0], className: 'sonde-tooltip' });
       }
-      L.marker([lat, lon], { icon: trackStartIcon }).addTo(map).bindPopup(
-        '<div class="std-popup"><div class="popup-hdr"><strong>' + esc(id) + '</strong> - Track start</div>' +
-        fmtLocalTs(d.time) + '<br>' + fmtLatLon(lat, lon) +
-        (d.alt != null ? '<br>Alt=' + Number(d.alt).toFixed(0) + ' m' : '') + '</div>', { closeButton: false });
+      /* The start marker is NOT placed here. This is only where the sonde
+         happened to be when the page loaded, which for one that is about to
+         go quiet is its last position - so the marker landed on top of the
+         "last known position" marker and claimed to be the launch point. It
+         is placed below, once the sonde has actually moved. */
     } else {
       e.data = d; e.source = source; e.lastSeen = Date.now();
       /* live.json is polled once a second and repeats the last frame while
@@ -339,6 +346,22 @@
     if (!last || last.lat !== lat || last.lon !== lon) {
       e.points.push({ lat: lat, lon: lon, t: Date.now() });
       pruneTrack(e);
+    }
+
+    /* Mark where this browser picked the sonde up, but only once it has
+       actually moved - a single repeated point is not a track and does not
+       deserve a marker. The label says what it is: the first position seen
+       here, not the launch site, which is only known when the receiver has a
+       stored track going back that far. */
+    if (!e.startMarker && e.points.length === 2) {
+      var p0 = e.points[0];
+      e.startMarker = L.marker([p0.lat, p0.lon], { icon: trackStartIcon }).addTo(map)
+        .bindPopup('<div class="std-popup"><div class="popup-hdr"><strong>' + esc(id) +
+          '</strong> - First position seen</div>' +
+          '<em>Where this browser started following it</em><br>' +
+          fmtLocalTs(e.startTime) + '<br>' + fmtLatLon(p0.lat, p0.lon) +
+          (e.startAlt != null ? '<br>Alt=' + Number(e.startAlt).toFixed(0) + ' m' : '') +
+          '</div>', { closeButton: false });
     }
 
     /* remember the reception for the gateway popup's "last 4h" list */
@@ -459,8 +482,11 @@
            "Remove" in the tile menu still takes it off deliberately. */
         map.removeLayer(e.marker);
         if (e.track && !keptTracks[id]) {
-          try { e.track.setStyle({ opacity: 0.45, dashArray: '4 6' }); } catch (x) {}
+          try { e.track.setStyle({ opacity: 0.85, weight: 2.5, dashArray: '6 5' }); } catch (x) {}
           keptTracks[id] = e.track;
+          if (e.startMarker) keptStarts[id] = e.startMarker;
+        } else if (e.startMarker) {
+          try { map.removeLayer(e.startMarker); } catch (x) {}
         }
         delete sondes[id];
         return;
@@ -552,12 +578,19 @@
     if (what === 'remove') {
       var e = sondes[id];
       if (e) {
-        try { map.removeLayer(e.marker); map.removeLayer(e.track); } catch (x) {}
+        try {
+          map.removeLayer(e.marker); map.removeLayer(e.track);
+          if (e.startMarker) map.removeLayer(e.startMarker);
+        } catch (x) {}
         delete sondes[id];
       }
       if (keptTracks[id]) {
         try { map.removeLayer(keptTracks[id]); } catch (x) {}
         delete keptTracks[id];
+      }
+      if (keptStarts[id]) {
+        try { map.removeLayer(keptStarts[id]); } catch (x) {}
+        delete keptStarts[id];
       }
       delete rxHistory[id];
       refreshSidebar();
@@ -742,16 +775,40 @@
     /* Leaflet takes [lat,lon] or [lat,lon,alt]; a four-element point (the
        stored ones carry a timestamp too) makes L.latLng return null and the
        whole polyline throws on projection. */
-    var pts = have.pts.map(function (p) { return [p[0], p[1]]; });
-    var last = pts[pts.length - 1];
-    if (!last || last[0] !== lat || last[1] !== lon) pts.push([lat, lon]);
+    /* Points carry a unix time; draw them in that order whatever order the
+       file happened to be read in. */
+    var src = have.pts.slice().sort(function (a, b) { return (a[3] || 0) - (b[3] || 0); });
+    var pts = src.map(function (p) { return [p[0], p[1]]; });
+    var last = src.length ? src[src.length - 1] : null;
+    /* The entry's own last position closes the track, but only if it really
+       is newer than the last sampled point - appending an older one draws a
+       leg back to where the sonde had already been. */
+    var lastT = last ? (last[3] || 0) : 0;
+    if (!last || ((s.time || 0) >= lastT && (last[0] !== lat || last[1] !== lon)))
+      pts.push([lat, lon]);
     if (pts.length < 2) return;
+    /* A sonde that went quiet leaves its live polyline behind as history, and
+       the receiver's stored track for the same serial is about to be drawn on
+       top of it. Two lines for one flight is what made V0921313 look like it
+       carried on past its last known position and then jumped back: the kept
+       line came from another gateway over MQTT and ran further along the
+       flight than anything this receiver heard. Keep one - the receiver's own
+       - so the drawn path and the "last known position" marker always agree. */
+    if (keptTracks[s.serial]) {
+      try { map.removeLayer(keptTracks[s.serial]); } catch (x) {}
+      delete keptTracks[s.serial];
+    }
+    if (keptStarts[s.serial]) {
+      try { map.removeLayer(keptStarts[s.serial]); } catch (x) {}
+      delete keptStarts[s.serial];
+    }
+
     var sig = pts.length + ':' + s.time;
     var t = storedTracks[s.serial];
     if (!t) {
       t = storedTracks[s.serial] = L.polyline(pts, {
-        color: sondeTypeColor(s.type || '-'), weight: 2,
-        opacity: 0.45, dashArray: '4 6'
+        color: sondeTypeColor(s.type || '-'), weight: 2.5,
+        opacity: 0.85, dashArray: '6 5'
       }).addTo(map);
       t._sig = sig;
       return;
@@ -1636,7 +1693,7 @@
         pts.push([la, lo]); bounds.push([la, lo]);
       }
       if (pts.length < 2) continue;
-      var line = L.polyline(pts, { color: '#e8590c', weight: 2.5, opacity: 0.85, dashArray: '2 5' }).addTo(map);
+      var line = L.polyline(pts, { color: '#e8590c', weight: 3, opacity: 1, dashArray: '7 5' }).addTo(map);
       line.bindPopup(importedPopupHtml(name, fname, meta, null), { maxWidth: 340 });
       var end = L.circleMarker(pts[pts.length - 1], {
         radius: 5, color: '#e8590c', fillColor: '#e8590c', fillOpacity: 0.9

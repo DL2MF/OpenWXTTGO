@@ -302,10 +302,19 @@ buttons in the header.</p>
 <tr><td class="k">Balloon</td><td>Climb rate 0 or above &mdash; ascending, level, or not yet known.</td></tr>
 <tr><td class="k">Parachute</td><td>Climb rate below 0 &mdash; descending.</td></tr>
 <tr><td class="k">Receiver pin</td><td>This station, at its fixed or GPS position. Click it for the gateway popup.</td></tr>
-<tr><td class="k">Solid track</td><td>A sonde being received now.</td></tr>
-<tr><td class="k">Dimmed, dashed</td><td>A sonde that has gone quiet, or a flight loaded from flash after a reboot.</td></tr>
+<tr><td class="k">Green dot</td><td><b>First position seen</b> &mdash; where this browser started following a sonde. It appears only once the sonde has actually moved, and it is not the launch point unless you happened to be watching from the start; the launch point is the far end of the stored track.</td></tr>
+<tr><td class="k">Grey pin</td><td>The last known position of a stored sonde, from the receiver's flash.</td></tr>
+<tr><td class="k">Solid track</td><td>A sonde being received now. Blue for this receiver, orange for one arriving over MQTT from another gateway.</td></tr>
+<tr><td class="k">Dashed</td><td>A sonde that has gone quiet, or a flight loaded from flash after a reboot.</td></tr>
 <tr><td class="k">Orange, dashed</td><td>An imported GPX track. A badge at the bottom left clears them.</td></tr>
 </table>
+
+<div class="note"><b>One track per sonde.</b> When the same serial is heard both here
+and over MQTT from another gateway, the two views of the flight do not necessarily
+agree &mdash; the other station may hear it further along than this one does. Once the
+sonde goes quiet, this receiver's own stored track is what stays on the map, so the
+drawn path and the <em>last known position</em> marker always tell the same story
+rather than appearing to run past it and jump back.</div>
 
 <p>Clicking a sonde opens a popup with the serial, frequency and type, the frame's
 timestamp, position, altitude and frame number, temperature, humidity and pressure
