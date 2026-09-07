@@ -32,9 +32,10 @@
 
 #define FEATURE_RS92 1
 
-/* M5Stack Core2 board support: autodetection, its VSPI wiring, the AXP192
-   backlight rail and the inverted panel. 0 builds a TTGO-only firmware. */
-#define FEATURE_M5 0
+/* M5Stack Core2 and Core Basic/Gray support: autodetection, their wiring,
+   the backlight rails and the inverted panels. 0 builds a TTGO-only
+   firmware and saves 840 bytes of flash. */
+#define FEATURE_M5 1
 
 /* Most recent version support fonts in a dedicated flash parition "fonts".
    This is incomabtible (in terms of code and flash layout) to previous versions.
