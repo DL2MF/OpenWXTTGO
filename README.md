@@ -55,10 +55,16 @@ What this fork adds
 * **Live map web interface** - the receiver's own page: sondes and their tracks
   on a Leaflet map, a station popup with the last 8 hours of receptions, tunable
   from the browser, a spectrum view, and a system dashboard.
+  
+<img width="512" height="346" alt="grafik" src="https://github.com/user-attachments/assets/0dd9cb39-955f-4d3b-b262-f2871dffc6d7" />
+
 * **Flight-track storage** - every decoded sonde's path is sampled to SPIFFS and
   kept for 72 hours, at a rate that follows the flight phase (one point per
   minute climbing, down to one per second in the last 250 m), so a landing is
   recorded in detail without filling the flash.
+
+<img width="994" height="510" alt="grafik" src="https://github.com/user-attachments/assets/0d97ed31-4c2f-44e0-a37f-0d41706dcc73" />
+
 * **GPX export and import** - a track per stored sonde, plus the landing
   position as a waypoint; imported files are drawn on the map as an overlay.
 * **A queued SondeHub uploader** - frames are queued and acknowledged rather
