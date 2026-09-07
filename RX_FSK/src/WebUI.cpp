@@ -750,9 +750,7 @@ struct st_configitems config_list[] = {
   {"sondeapi.fimaxage", -7, &sonde.config.sondeapi.fimaxage},
 #endif
   /* Hardware dependeing settings */
-#if FEATURE_M5
   {"board", 0, &sonde.config.board},
-#endif
   {"disptype", 0, &sonde.config.disptype},
   {"norx_timeout", 0, &sonde.config.norx_timeout},
   {"oled_sda", 0, &sonde.config.oled_sda},

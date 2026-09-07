@@ -148,7 +148,8 @@ var CFG = [
 
 ["Hardware", "bi-cpu", [
   ["!!", "These settings describe the board itself. A wrong value can leave the receiver without a display or without radio. Every change needs a reboot.", 0, 0, 0, 12],
-  ["board", "Board", "sel", [[0,"Autodetect"],[1,"M5Stack Core2"],[2,"M5Stack Core Basic/Gray"]], "Overrides the detected pinout. Use only if the display or radio stays dead after flashing.", 6],
+  ["board", "Board", "sel", [[0,"Autodetect"],[3,"TTGO LoRa32 v1 / Heltec"],[4,"TTGO LoRa32 v2.1"],[5,"T-Beam v1.0/v1.1 + OLED"],[6,"T-Beam v1.0/v1.1 + SPI TFT"],[7,"T-Beam v0.7 + OLED"],[8,"T-Beam v0.7 + SPI TFT"],[1,"M5Stack Core2"],[2,"M5Stack Core Basic/Gray"]],
+   "Forces one board's complete pinout. Autodetection reads GPIO levels at boot, and GPIO12 is a strapping pin whose level is marginal - if it reads differently one morning the board is identified as a different model and the display goes blank. Pin your board here and that cannot happen.", 6],
   ["disptype", "Display type", "sel", [[0,"OLED SSD1306"],[1,"TFT ILI9225"],[2,"OLED SH1106"],[3,"TFT ILI9341"],[4,"TFT ILI9342"]], 0, 6],
   ["tft_spifreq", "TFT SPI clock", "num", 0, 0, 6],
   ["oled_sda", "OLED SDA / TFT SDA", "num", 0, 0, 3],

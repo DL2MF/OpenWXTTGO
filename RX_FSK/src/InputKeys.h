@@ -22,6 +22,9 @@ struct Button {
   unsigned long keydownTime;
   int8_t doublepress;
   bool isTouched;
+  /* Set once a touch pin has read "pressed" for so long that it cannot be a
+     finger; the button is then ignored until the next reboot. */
+  bool touchStuck;
 };
 
 extern Button button1;

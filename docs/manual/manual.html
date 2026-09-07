@@ -595,10 +595,26 @@ and take precedence over the individual pin fields below and over whatever
 </figure>
 <table>
 <tr><th>Value</th><th>Meaning</th></tr>
-<tr><td class="k">Autodetect</td><td>Identify the board from its GPIO levels at boot and by probing the I&sup2;C bus. Correct for every supported board unless the wiring is unusual.</td></tr>
-<tr><td class="k">M5Stack Core2</td><td>Force the Core2 pinout. Display and radio on the shared VSPI bus, backlight from the AXP192, buttons handled by the PMU.</td></tr>
-<tr><td class="k">M5Stack Core Basic/Gray</td><td>Force the Core Basic pinout. Backlight on GPIO&nbsp;32, SX1278 reset pulsed on GPIO&nbsp;26 at startup, buttons on GPIO&nbsp;39 and&nbsp;38.</td></tr>
+<tr><td class="k">Autodetect</td><td>Identify the board from its GPIO levels at boot and by probing the I&sup2;C bus. Right most of the time, but see the warning below.</td></tr>
+<tr><td class="k">TTGO LoRa32 v1 / Heltec</td><td>OLED on 4,15; display power on GPIO&nbsp;21.</td></tr>
+<tr><td class="k">TTGO LoRa32 v2.1</td><td>OLED on 21,22; touch buttons on GPIO&nbsp;2 and&nbsp;14.</td></tr>
+<tr><td class="k">T&#8209;Beam v1.0/v1.1 + OLED</td><td>OLED on 21,22; AXP192 power button as button&nbsp;2; GPS on 34/12.</td></tr>
+<tr><td class="k">T&#8209;Beam v1.0/v1.1 + SPI TFT</td><td>ILI9225 on SDA&nbsp;4, CLK&nbsp;13, RST&nbsp;14, RS&nbsp;2, CS&nbsp;0.</td></tr>
+<tr><td class="k">T&#8209;Beam v0.7 + OLED</td><td>OLED on 21,22; buttons on GPIO&nbsp;39 and&nbsp;13; GPS on 12.</td></tr>
+<tr><td class="k">T&#8209;Beam v0.7 + SPI TFT</td><td>ILI9225 on SDA&nbsp;4, CLK&nbsp;21, RST&nbsp;22, RS&nbsp;2, CS&nbsp;0.</td></tr>
+<tr><td class="k">M5Stack Core2</td><td>Display and radio on the shared VSPI bus, backlight from the AXP192, buttons handled by the PMU.</td></tr>
+<tr><td class="k">M5Stack Core Basic/Gray</td><td>Backlight on GPIO&nbsp;32, SX1278 reset pulsed on GPIO&nbsp;26 at startup, buttons on GPIO&nbsp;39 and&nbsp;38.</td></tr>
 </table>
+
+<div class="warn"><b>Autodetection can change its mind between boots.</b> It reads
+seven GPIO levels at reset, and one of them is GPIO&nbsp;12 &mdash; the ESP32's MTDI
+strapping pin, whose level at reset is marginal by design. If it reads differently one
+morning, a T&#8209;Beam&nbsp;v1.0 with an SPI TFT is identified as a v0.7 with an OLED:
+the panel is then never driven and shows a blank white screen, while decoding, the web
+interface and the uploads all carry on normally. The give&#8209;away in the log is a
+<span class="mono">touch read 13</span> line repeating several times a second &mdash;
+GPIO&nbsp;13 is the TFT's clock on that board, being touch&#8209;read as a button.
+Setting <b>Board</b> to your actual hardware makes this impossible.</div>
 <div class="note"><b>If the screen stays dark after flashing:</b> the detection matched the
 wrong board. Reach the receiver over WiFi &mdash; it is running even with a dead display
 &mdash; and set <b>Board</b> here, then reboot. If WiFi is not up either, put

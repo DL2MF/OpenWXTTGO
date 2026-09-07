@@ -276,13 +276,27 @@ struct st_sondehub {
 // to be extended
 enum { TYPE_TTGO, TYPE_M5_CORE2, TYPE_M5_CORE };
 
+/* Values of config.board. 0 is autodetect; the rest force a complete pin set.
+   Numbers are part of config.txt, so append, never renumber. */
+enum {
+	BOARD_AUTO = 0,
+	BOARD_M5_CORE2 = 1,
+	BOARD_M5_CORE_GRAY = 2,
+	BOARD_TTGO_V1 = 3,
+	BOARD_TTGO_V21 = 4,
+	BOARD_TBEAM_10_OLED = 5,
+	BOARD_TBEAM_10_TFT = 6,
+	BOARD_TBEAM_07_OLED = 7,
+	BOARD_TBEAM_07_TFT = 8,
+};
+const char *boardName(int board);
+
 typedef struct st_rdzconfig {
 	int type;			// autodetected type, TTGO / M5_CORE2 / M5_CORE
 	/* Manual board override, used when the GPIO fingerprint autodetection
-	   picks the wrong board (symptom: blank display after flashing).
-	   0 = autodetect, 1 = M5Stack Core2, 2 = M5Stack Core Basic/Gray.
-	   Applied in checkConfig(), i.e. after config.txt has been read, so it
-	   overrides every pin the autodetection had guessed. */
+	   picks the wrong board. Applied in checkConfig(), i.e. after config.txt
+	   has been read, so it overrides every pin the autodetection guessed.
+	   See BOARD_* below; 0 leaves the autodetection alone. */
 	int board;
 	// hardware configuration
 	int button_pin;			// PIN port number menu button (+128 for touch mode)
@@ -379,7 +393,9 @@ public:
 
 	Sonde();
 	void defaultConfig();
-	/* Board pin sets; defined only when FEATURE_M5 is enabled. */
+	/* Force one board's complete pin set (see BOARD_* below). */
+	void applyBoard(int board);
+	/* The two M5 sets; defined only when FEATURE_M5 is enabled. */
 	void applyM5Core2Config();
 	void applyM5CoreGrayConfig();
 	void checkConfig();

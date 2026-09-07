@@ -131,6 +131,101 @@ void Sonde::applyM5CoreGrayConfig() {
 }
 #endif
 
+const char *boardName(int board) {
+	switch(board) {
+	case BOARD_M5_CORE2:     return "M5Stack Core2";
+	case BOARD_M5_CORE_GRAY: return "M5Stack Core Basic/Gray";
+	case BOARD_TTGO_V1:      return "TTGO LoRa32 v1 / Heltec (OLED 4,15)";
+	case BOARD_TTGO_V21:     return "TTGO LoRa32 v2.1 (OLED 21,22)";
+	case BOARD_TBEAM_10_OLED: return "T-Beam v1.0/v1.1 (OLED 21,22)";
+	case BOARD_TBEAM_10_TFT:  return "T-Beam v1.0/v1.1 (SPI TFT 4,13,14)";
+	case BOARD_TBEAM_07_OLED: return "T-Beam v0.7 (OLED 21,22)";
+	case BOARD_TBEAM_07_TFT:  return "T-Beam v0.7 (SPI TFT 4,21,22)";
+	default: return "autodetect";
+	}
+}
+
+/* ---------------------------------------------------------------- boards
+
+   Autodetection reads seven GPIO levels at boot and turns them into a
+   fingerprint. GPIO12 is one of them, and it is the ESP32's MTDI strapping
+   pin: its level at reset is marginal by nature. A T-Beam that had been
+   running for hours came back with fingerprint 55 instead of 151 - one bit,
+   GPIO12, and nothing else - and that is enough to move the board from
+   "T-Beam v1.0 with an SPI TFT on 4/13/14" to "T-Beam v0.7 with an OLED on
+   21/22". The panel is then never driven (backlight on, no data: a white
+   screen) while everything else - scan, decode, WebUI, MQTT - carries on, and
+   GPIO13, the TFT's clock, gets touch-read as button 2 and reads as held down
+   for ever.
+
+   So the pin sets live in one place and the Board setting can pin any of
+   them, not just the M5 boards. */
+void Sonde::applyBoard(int board) {
+	switch(board) {
+#if FEATURE_M5
+	case BOARD_M5_CORE2:      applyM5Core2Config();    return;
+	case BOARD_M5_CORE_GRAY:  applyM5CoreGrayConfig(); return;
+#endif
+	case BOARD_TTGO_V1:            /* TTGO LoRa32 v1 / Heltec v1/v2 */
+		config.type = TYPE_TTGO;
+		config.disptype = 0;
+		config.oled_sda = 4; config.oled_scl = 15; config.oled_rst = 16;
+		config.button_pin = 0;
+		config.button2_pin = 13 + 128;   /* GPIO13, touch T4 */
+		config.power_pout = 21;          /* Heltec v2 display power */
+		config.led_pout = 2;
+		return;
+	case BOARD_TTGO_V21:           /* TTGO LoRa32 v2.1_1.6 */
+		config.type = TYPE_TTGO;
+		config.disptype = 0;
+		config.oled_sda = 21; config.oled_scl = 22; config.oled_rst = 16;
+		config.button_pin = 2 + 128;
+		config.button2_pin = 14 + 128;
+		config.led_pout = 25;
+		config.batt_adc = 35;
+		return;
+	case BOARD_TBEAM_10_OLED:
+	case BOARD_TBEAM_10_TFT:
+		config.type = TYPE_TTGO;
+		config.button_pin = 38;
+		config.button2_pin = 15 + 128;
+		config.button2_axp = 1;
+		config.gps_rxd = 34;
+		config.gps_txd = 12;
+		if(board == BOARD_TBEAM_10_OLED) {
+			config.disptype = 0;
+			config.oled_sda = 21; config.oled_scl = 22; config.oled_rst = 16;
+		} else {
+			/* CS=0, RST=14, RS=2, SDA=4, CLK=13 */
+			config.disptype = 1;
+			config.oled_sda = 4; config.oled_scl = 13; config.oled_rst = 14;
+			config.tft_rs = 2; config.tft_cs = 0;
+			config.spectrum = -1;
+			config.screenfile = 2;
+		}
+		return;
+	case BOARD_TBEAM_07_OLED:
+	case BOARD_TBEAM_07_TFT:
+		config.type = TYPE_TTGO;
+		config.button_pin = 39;
+		config.button2_pin = 13 + 128;
+		config.gps_rxd = 12;
+		if(board == BOARD_TBEAM_07_OLED) {
+			config.disptype = 0;
+			config.oled_sda = 21; config.oled_scl = 22; config.oled_rst = 16;
+		} else {
+			config.disptype = 1;
+			config.oled_sda = 4; config.oled_scl = 21; config.oled_rst = 22;
+			config.tft_rs = 2; config.tft_cs = 0;
+			config.spectrum = -1;
+			config.screenfile = 2;
+		}
+		return;
+	default:
+		return;                 /* 0 = autodetect, nothing to force */
+	}
+}
+
 void Sonde::defaultConfig() {
 	fingerprint = initlevels[4];
 	fingerprint = (fingerprint<<1) | initlevels[12];
@@ -380,15 +475,10 @@ void Sonde::checkConfig() {
 	   over both the autodetection and any stale pin values still in the file.
 	   This is the recovery path when a board shows a blank screen because the
 	   GPIO fingerprint matched the wrong hardware. */
-#if FEATURE_M5
-	if(config.board == 1) {
-		Serial.println("Board override: M5Stack Core2");
-		applyM5Core2Config();
-	} else if(config.board == 2) {
-		Serial.println("Board override: M5Stack Core Basic/Gray");
-		applyM5CoreGrayConfig();
+	if(config.board > 0) {
+		Serial.printf("Board override: %s\n", boardName(config.board));
+		applyBoard(config.board);
 	}
-#endif
 
 //	======================================================================= //
 //	## New sondeapi setup options											##

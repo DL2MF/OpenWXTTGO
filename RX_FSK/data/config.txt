@@ -18,21 +18,19 @@
 # No specification in config file: try autodetection (gpio4 pin level at startup)
 #
 # disptype: 0=OLED, 1=ILI9225
-disptype=0
+disptype=1
 # boardtype: 0=TTGO, 1=M5 Core, 2=M5 Basic
-board=2
+board=1
 #oled_sda=4
 #oled_scl=21
 #oled_rst=22
-#tft_rs=2
-#tft_cs=0
-call=NOCALL-12
-rxgps=1
+tft_rs=2
+tft_cs=0
 rxlat=52.00
 rxlon=10.00
 rxalt=59
-tft_orient=2
-tft_spifreq=40000000
+tft_orient=3
+#tft_spifreq=40000000
 #gps_rxd=-1
 #gps_txd=-1
 # Frequency correction, in Hz
@@ -46,23 +44,22 @@ debug=0
 wifi=3
 # which screens file to use (0: automated selection based on display type and orientation, i>0: screens${i}.txt
 # predefined: 1: for OLED, 2: for ILI9225; 3: for ILI9225 (portrait mode); 4: for ILI9431; 5: for ILI9431 (portrait mode)
-screenfile=4
+screenfile=2
 # display configuration. List of "displays"
 # first entry: "Scanner" display
 # second entry: default "Receiver" display
 # additional entries: alternative receiver display, activated by button
-display=0,1,3,4,6,7
+display=0,1,2,3,4
 # set to -1 to disable (used for "N" values in timers in screens.txt). Value in seconds
-norx_timeout=30
+norx_timeout=20
 #-------------------------------#
 # Spectrum display settings
 #-------------------------------#
-startfreq=401
+startfreq=402
 channelbw=10
-spectrum=5
+spectrum=4
 noisefloor=-125
-timer=0
-marker=0
+marker=1
 #-------------------------------#
 # Sonde specific settings: bandwidth
 # valid values: 3100, 3900, 5200, 6300, 7800, 10400, 12500,
@@ -94,18 +91,16 @@ mqtt.host=gate.openwx.de
 mqtt.port=8883
 mqtt.username=NOCALL
 mqtt.password=yourpassword
-mqtt.prefix=OPENWXTTGO/
+mqtt.prefix=OPENWXTTGO/NOCALL-12
 #-------------------------------#
 # Sondehub v2 settings
 #-------------------------------#
 # Sondehub v2 DB settings
-sondehub.software=rdzTTGOsonde
-sondehub.version=20260816
-sondehub.active=1
+sondehub.active=0
 sondehub.chase=0
 sondehub.host=api.v2.sondehub.org
-sondehub.callsign=NOCALL-12
-sondehub.antenna=Kathrein K751121
+sondehub.callsign=N0CALL
+sondehub.antenna=
 sondehub.email=
 #-------------------------------#
 # Sondehub freq import settings
@@ -128,7 +123,7 @@ shfimp.maxage=6
 # does not have it, and an app that walks the whole GATT table may not expect
 # a service that is not there on the real hardware.
 mysondy.active=0
-mysondy.ble=1
+mysondy.ble=0
 mysondy.nus=0
 # mysondy.blegen changes the BLE address, so phones see a device they have
 # never met. Android caches a device's GATT table per address and never
@@ -141,8 +136,8 @@ mysondy.blegen=0
 # using, so the two cannot run together on this board; the delay leaves a
 # window to open the WebUI and set mysondy.ble=0 again. A reboot always brings
 # the network back. Only used when mysondy.ble=1.
-mysondy.bledelay=60
-mysondy.call=OWXTTGO
+mysondy.bledelay=120
+mysondy.call=
 # mysondy.ver is the VER field of every protocol line. The apps read it as the
 # firmware version they are talking to and may change behaviour on it, so it is
 # configurable: 4.1 is the protocol level this implementation follows, but a
@@ -161,27 +156,4 @@ mysondy.blefull=0
 # the Bluetooth controller DRAM is never released and the network runs about
 # 37 kB poorer - free heap near 23 kB rather than 60 kB.
 mysondy.blelive=0
-mysondy.bleidle=180
-
-# Hardware pins. Without these the firmware falls back to the generic ESP32
-# defaults (mosi=23, sck=18, ss=5), the SX1278 never answers, and every
-# channel times out instantly. Values below are the ones this board booted
-# with successfully on 2026-09-01 16:00.
-tft_spifreq=40000000
-#oled_sda=4
-#oled_scl=13
-#oled_rst=14
-button_pin=38
-button2_pin=143
-button2_axp=1
-#touch_thresh=70
-power_pout=-1
-led_pout=-1
-gps_rxd=34
-gps_txd=12
-batt_adc=-1
-sx1278_ss=18
-sx1278_miso=19
-sx1278_mosi=27
-sx1278_sck=5
-mdnsname=NOCALL-12
+mysondy.bleidle=60

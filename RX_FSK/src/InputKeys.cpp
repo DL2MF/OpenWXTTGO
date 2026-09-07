@@ -112,7 +112,22 @@ void IRAM_ATTR touchISR2() {
 void checkTouchButton(Button & button) {
   if (button.isTouched) {
     int tmp = touchRead(button.pin & 0x7f);
-    Serial.printf("touch read %d: value is %d\n", button.pin & 0x7f, tmp);
+    /* Was unconditional, so a pin that reads below the threshold printed this
+       four times a second for ever. */
+    if (sonde.config.debug) Serial.printf("touch read %d: value is %d\n", button.pin & 0x7f, tmp);
+    /* A touch pin that never comes back above the threshold is not a held
+       finger, it is a pin wired to something else - GPIO13 is the TFT clock
+       on a T-Beam v1.0, and a board misdetected as a v0.7 touch-reads it.
+       Left alone the button is stuck "down" and can never fire again, in
+       silence. Say so once and give up on it. */
+    if (!button.touchStuck && my_millis() - button.keydownTime > 20000) {
+      button.touchStuck = true;
+      Serial.printf("Button on GPIO%d has read below the touch threshold (%d) for 20 s "
+                    "- treating it as not a touch button. Check the Board setting and "
+                    "the button pins on the Hardware tab.\n",
+                    button.pin & 0x7f, sonde.config.touch_thresh);
+    }
+    if (button.touchStuck) { button.isTouched = false; button.doublepress = 0; return; }
     if (tmp > sonde.config.touch_thresh + 5) {
       button.isTouched = false;
       unsigned long elapsed = my_millis() - button.keydownTime;
