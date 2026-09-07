@@ -38,6 +38,9 @@ void SX1278FSK::setup(xSemaphoreHandle lock)
 	   SPI.end() itself is needed because SPIClass::begin() starts with
 	   "if(_spi) return;", so a bus already claimed elsewhere ignores our pins. */
 	SPI.end();
+	Serial.printf("SX1278: SPI on ss=%d miso=%d mosi=%d sck=%d\n",
+		sonde.config.sx1278_ss, sonde.config.sx1278_miso,
+		sonde.config.sx1278_mosi, sonde.config.sx1278_sck);
 	SPI.begin(sonde.config.sx1278_sck, sonde.config.sx1278_miso, sonde.config.sx1278_mosi, -1); // no hardware CS
 
 	//Set most significant bit first
@@ -262,8 +265,17 @@ uint8_t SX1278FSK::setFSK()
 		   0x00, i.e. the chip is not answering on SPI at all - everything
 		   after this (freq 0.00, gain -999, an all-zero sweep) is that one
 		   fact repeating. */
-		Serial.printf("setFSK: REG_OP_MODE reads 0x%02x%s\n", st0,
-			st0 == 0 ? " - SX1278 NOT RESPONDING (check sx1278_* pins, LDO2 power, wiring)" : "");
+		Serial.printf("setFSK: REG_OP_MODE reads 0x%02x\n", st0);
+		if (st0 == 0)
+			/* Name the pins in the message. The usual cause is a pin set that
+			   does not match the board, and having to go and look them up is
+			   half the diagnosis. */
+			Serial.printf("setFSK: SX1278 NOT RESPONDING on ss=%d miso=%d mosi=%d sck=%d"
+				" - check these against the board (TTGO/T-Beam: 18/19/27/5,"
+				" M5 Core Basic: 5/19/23/18, M5 Core2: 33/38/23/18),"
+				" then LDO2 power and wiring\n",
+				sonde.config.sx1278_ss, sonde.config.sx1278_miso,
+				sonde.config.sx1278_mosi, sonde.config.sx1278_sck);
 #if (SX1278FSK_debug_mode > 1)
 		Serial.println(F("** There has been an error while setting FSK **"));
 		Serial.println();

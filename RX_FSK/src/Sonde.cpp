@@ -162,10 +162,20 @@ void Sonde::defaultConfig() {
 	config.gps_rxd = -1;
 	config.gps_txd = -1;
 	config.batt_adc = -1;
-	config.sx1278_ss = SS; // default SS pin, on all TTGOs
-	config.sx1278_miso = MISO;
-	config.sx1278_mosi = MOSI;
-	config.sx1278_sck = SCK;
+	/* The SX1278 pins of the TTGO LoRa32 / Heltec / T-Beam family, written
+	   out rather than taken from the SS/MISO/MOSI/SCK macros of whatever
+	   board happens to be selected in the IDE. Those macros are 18/19/27/5
+	   on a ttgo-lora32 or heltec variant but 5/19/23/18 on an M5Stack or a
+	   plain "ESP32 Dev Module" - so a firmware built to flash the M5 came
+	   out with the wrong radio pins baked in, and the same binary flashed to
+	   a TTGO found nothing on SPI: "REG_OP_MODE reads 0x00". One firmware has
+	   to run on every supported board, so the pins come from the board that
+	   is detected at runtime, never from the one that was compiled for.
+	   The M5 blocks below override these with their own. */
+	config.sx1278_ss = 18;
+	config.sx1278_miso = 19;
+	config.sx1278_mosi = 27;
+	config.sx1278_sck = 5;
 	config.oled_rst = 16;
 	config.disptype = 0;
 	config.tft_orient = 1;
@@ -195,7 +205,7 @@ void Sonde::defaultConfig() {
 		config.oled_sda = 4;
 		config.oled_scl = 15;
 		config.button_pin = 0;
-		config.button2_pin = T4 + 128;     // T4 == GPIO13
+		config.button2_pin = 13 + 128;     // GPIO13, touch T4
 		config.power_pout = 21;		   // for Heltec v2
 		config.led_pout = 2;	
 		Serial.println("Autoconfig: looks like TTGO v1 / Heltec v1/V2 board");
@@ -230,7 +240,7 @@ void Sonde::defaultConfig() {
 #endif
 				{ // some t-beam...
 				    config.button_pin = 38;
-				    config.button2_pin = 15 + 128; //T4 + 128;  // T4 = GPIO13
+				    config.button2_pin = 15 + 128;  // GPIO15 (GPIO13 on older boards)
 				    // Maybe in future use as default only PWR as button2?
 				    //config.button2_pin = 255;
 				    config.button2_axp = 1;
@@ -265,7 +275,7 @@ void Sonde::defaultConfig() {
 			} else {
 				Serial.println("Autoconfig: looks like T-Beam v0.7 board");
 				config.button_pin = 39;
-				config.button2_pin = T4 + 128;  // T4 == GPIO13
+				config.button2_pin = 13 + 128;  // GPIO13, touch T4
 				config.gps_rxd = 12;
 				// Check if we possibly have a large display
 				if(initlevels[21]==0) {
