@@ -13,6 +13,7 @@
 
 extern const char *version_name;
 extern const char *version_id;
+extern const char *version_short;	// "3.1.001": software version shown and uploaded
 extern const char *map_name;
 extern const int SPIFFS_MAJOR;
 extern const int SPIFFS_MINOR;

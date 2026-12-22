@@ -295,6 +295,7 @@ int get_GPStime() {
     gpstime /= 1000;
 
     gpx.gpssec = gpstime;
+    gpx.gpsms = ms;
     Serial.printf("GPS time is %04x (%d)\n", gpstime, gpstime);
 
     day = (gpstime / (24 * 3600)) % 7;        // besser CRC-check, da auch

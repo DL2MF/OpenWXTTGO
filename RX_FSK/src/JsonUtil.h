@@ -40,4 +40,14 @@ static inline const char *boardName(int fingerprint, const int *values, const ch
   return "Unknown board";
 }
 
+/* What the station reports as its hardware: the Board setting when it
+   overrides the autodetection, otherwise the fingerprint's description.
+   A T-Beam 1.0 with TFT is often fingerprinted as "T-Beam (V0.7), OLED"
+   (GPIO12 strapping), and MQTT/WebUI repeated that even with board=6. */
+const char *boardName(int board);   /* Sonde.cpp */
+static inline const char *hardwareName(int boardSetting, int fingerprint, const int *values, const char **texts) {
+  if (boardSetting > 0) return boardName(boardSetting);
+  return boardName(fingerprint, values, texts);
+}
+
 #endif

@@ -1,0 +1,62 @@
+# OpenWXTTGO screens - 0.96" OLED, SSD1306/SH1106, 128x64 monochrome
+# Drawn into a 1 kB frame buffer and sent as U8x8 tiles. y of text is the baseline.
+
+target oled 128 64 mono
+
+font tiny  owx/InterMedium9.h
+font small owx/InterMedium9.h
+font value owx/InterSemiBold12.h
+font hero  owx/InterBold18.h
+
+color on  ffffff
+color off 000000
+
+########################################################################
+screen Scan
+  fill off
+  panel 0 0 128 11 fill=on
+  field 2 9 tiny off mode
+  field 30 9 tiny off chan
+  icon 92 0 gps ok=off off=off
+  icon 108 1 batt ok=off
+  field 2 32 hero on freq
+  field 86 21 tiny on type w=40 align=r
+  field 86 32 tiny on chan w=40 align=r
+  line  0 37 127 37 on
+  field 2 49 small on site
+  field 2 61 tiny on ip
+  field 86 61 tiny on rssi w=40 align=r
+
+########################################################################
+screen Decode
+  fill off
+  panel 0 0 128 11 fill=on
+  field 2 9 tiny off mode
+  field 30 9 tiny off rssi unit=" dBm"
+  icon 92 0 gps ok=off off=off
+  icon 108 1 batt ok=off
+  field 2 30 hero on freq
+  field 86 20 tiny on type w=40 align=r
+  hist  86 23 40 7 quality ok=on err=on none=off
+  field 2 41 tiny on serial
+  field 64 41 tiny on alt unit=" m" w=62 align=r
+  line  0 44 127 44 on
+  field 2 54 tiny on lat
+  field 64 54 tiny on vs unit=" m/s" w=62 align=r
+  field 2 63 tiny on lon
+  field 64 63 tiny on hs unit=" km/h" w=62 align=r
+
+########################################################################
+screen Battery
+  fill off
+  panel 0 0 128 11 fill=on
+  field 2 9 tiny off mode
+  field 30 9 tiny off battstat
+  icon 108 1 batt ok=off
+  field 2 32 hero on battv unit=" V"
+  field 86 32 value on battpct unit="%" w=40 align=r
+  bar   2 36 124 4 battpct min=0 max=100 on=on off=off r=1
+  field 2 52 tiny on chargei pre="Chg " unit=" mA"
+  field 66 52 tiny on dischargei pre="Dis " unit=" mA" w=60 align=r
+  field 2 63 tiny on usbv pre="USB " unit=" V"
+  field 66 63 tiny on ictemp unit=" °C" w=60 align=r

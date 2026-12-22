@@ -26,8 +26,11 @@ static int haveNewFrame = 0;
 //static int lastFrame = 0;
 static int headerDetected = 0;
 
+static void resetM10M20State();
+
 int M10M20::setup(float frequency) 
 {
+	resetM10M20State();	// repair history and serial candidate belong to one sonde
 	M10M20_DBG(Serial.println("Setup sx1278 for M10/M20 sonde"));;
 	if(sx1278.ON()!=0) {
 		M10M20_DBG(Serial.println("Setting SX1278 power on FAILED"));
@@ -215,6 +218,48 @@ static SET256 sondeudp_VARSETM20 = {0xF3E27F54UL,0x0000000FUL,0x00000030UL,
 static uint8_t fixcnt[M10_FRAMELEN];
 static uint8_t fixbytes[M10_FRAMELEN];
 
+/* Serial checks, as OpenWXSDR2 (owxrx 2.0.17.001).
+   The repair fills bytes from earlier frames, which may belong to another
+   sonde the receiver scanned before, so a serial whose bytes were repaired
+   is no evidence, and a new serial needs two frames in a row (GPS time
+   1..30 s apart) before it is shown or uploaded. */
+static char m1020cand[12];
+static int m1020candCnt = 0;
+static uint32_t m1020candSec = 0;
+
+static void resetM10M20State() {
+	memset(fixcnt, 0, sizeof(fixcnt));
+	memset(fixbytes, 0, sizeof(fixbytes));
+	m1020cand[0] = 0;
+	m1020candCnt = 0;
+	m1020candSec = 0;
+}
+
+// printed form AAB-C-DDDDD: year digit, month 01..12, one digit, five digits
+static bool m10SerialValid(const char *ser) {
+	if(strlen(ser) != 11) return false;
+	for(int i=0; i<11; i++) {
+		char c = ser[i];
+		if(i==3 || i==5) { if(c!='-') return false; }
+		else if(c<'0' || c>'9') return false;
+	}
+	int month = (ser[1]-'0')*10 + (ser[2]-'0');
+	return month>=1 && month<=12;
+}
+
+static bool m10AcceptSerial(const char *ser, const char *current, bool currentValid, bool repaired, uint32_t gpsSec) {
+	if(!m10SerialValid(ser)) return false;
+	if(currentValid && strcmp(ser, current)==0) { m1020candCnt = 0; return true; }
+	if(repaired) return false;
+	bool same = strcmp(ser, m1020cand)==0 && gpsSec > m1020candSec && gpsSec - m1020candSec <= 30;
+	if(same) m1020candCnt++;
+	else { strncpy(m1020cand, ser, sizeof(m1020cand)-1); m1020cand[11]=0; m1020candCnt = 1; }
+	m1020candSec = gpsSec;
+	if(m1020candCnt >= 2) { m1020candCnt = 0; return true; }
+	Serial.printf("M10/M20: serial %s not confirmed yet\n", ser);
+	return false;
+}
+
 static int32_t getint32(uint8_t *data) {
 	return (int32_t)( data[3]|(data[2]<<8)|(data[1]<<16)|(data[0]<<24) );
 }
@@ -259,6 +304,7 @@ int M10M20::decodeframeM10(uint8_t *data) {
 	int repairstep = 16;
 	int repl = 0;
 	bool crcok;
+	bool serRepaired = false;	// serial bytes 93..97 taken from earlier frames
 	// error correction, inspired by oe5dxl's sondeudp
 	do {
 		crcok = checkM10M20crc(M10_CRCPOS, data);
@@ -267,11 +313,19 @@ int M10M20::decodeframeM10(uint8_t *data) {
 		for(int i=0; i<M10_CRCPOS; i++) {
 			if( ((sondeudp_VARSET[i/32]&(1<<(i%32))) == 0)  && (fixcnt[i]>=repairstep) ) {
 				repl++;	
+				if(i>=93 && i<=97 && data[i]!=fixbytes[i]) serRepaired = true;
 				data[i] = fixbytes[i];
 			}
 		}
 		repairstep >>= 1;
 	} while(true);
+	// A standard frame whose serial cannot exist (year digit A-F, month 0 or
+	// 13-15, digit > 9) passed the 16-bit CRC by chance: dropped, not learnt.
+	if(crcok && data[1]==0x9F && data[2]==0x20 &&
+	   ((data[95]>>4) > 9 || (data[95]&0x0F) < 1 || (data[95]&0x0F) > 12 || data[93] > 9)) {
+		Serial.println("M10: impossible serial, frame dropped");
+		return 2;
+	}
 	if(crcok) {
 		for(int i=0; i<M10_CRCPOS; i++) {
 			if(fixbytes[i]==data[i] &&fixcnt[i]<255) fixcnt[i]++;
@@ -301,7 +355,8 @@ int M10M20::decodeframeM10(uint8_t *data) {
 		ids[7] = hex(id/16);
 		ids[8] = hex(id);
 		ids[9] = 0;
-		strncpy(si->id, ids, 10);
+		char mid[10];
+		memcpy(mid, ids, 10);
 		ids[0] = hex(data[95]/16);
 		ids[1] = dez((data[95]&0x0f)/10);
 		ids[2] = dez((data[95]&0x0f));
@@ -315,7 +370,15 @@ int M10M20::decodeframeM10(uint8_t *data) {
 		ids[9] = dez((id/10)%10);
 		ids[10] = dez(id%10);
 		ids[11] = 0;
+		uint32_t gpsSec = (uint32_t)getint32(data+10)/1000 + (uint16_t)getint16(data+32)*604800UL;
+		if(!m10AcceptSerial(ids, si->ser, si->validID, serRepaired, gpsSec)) return 2;
+		// ID = serial as printed on the sonde, as OpenWXSDR2 reports it
+		// (the "ME..." form only goes to the serial log)
+		Serial.printf("M10 %s = %s\n", mid, ids);
+		strncpy(si->id, ids, 12);
 		strncpy(si->ser, ids, 12);
+		memcpy(si->typestr, "M10 ", 5);
+		si->subtype = 1;
 		si->validID = true;
 		Serial.printf("ID is %s [%02x %02x %d]\n", ids, data[95], data[93], id);
 		// ID printed on sonde is ...-.-abbbb, with a=id>>13, bbbb=id&0x1fff in decimal
@@ -386,6 +449,8 @@ int M10M20::decodeframeM10(uint8_t *data) {
                         // gps time starts jan 6, 1980 0:00. thats 315964800 epoch seconds.
                         // subtracting 86400 yields 315878400UL
                 si->time = (gpstime/1000) + 86382 + gpsweek*604800 + 315878400UL;
+		si->ms = gpstime % 1000;	// was dropped (upstream #595)
+		si->timeRef = TIMEREF_UTC;	// uploaded as UTC (no +18 for M10)
 		// consistent with autorx, vframe is based on GPS time without the -18 seconds adjustment 
 		// for the GPS time / UTC time difference (included in 86382 above)
 		si->vframe = si->time - 315964800 + 18;
@@ -446,16 +511,16 @@ void M10M20::processM10data(uint8_t dt)
 				// 64 49 0x => M10 (?) -- not used here
 				// 45 20 7x => M20
 				if(rxp==2 && dataptr[0]==0x45 && dataptr[1]==0x20) { isM20 = true; }
+				// The type (M10/M20) is set by the decoder from a CRC-good
+				// frame only, as OpenWXSDR2 does: setting it from the first
+				// two bytes of every frame let a noisy or misread header
+				// (anything but 45 20 is taken as M10) mark an M20 as M10.
 				if(isM20) {
-					memcpy(sonde.si()->d.typestr, "M20 ", 5);
-					sonde.si()->d.subtype = 2;
 					if(rxp>=M20_FRAMELEN) {
 						rxsearching = true;
 						haveNewFrame = decodeframeM20(dataptr);
 					}
 				} else {
-					memcpy(sonde.si()->d.typestr, "M10 ", 5);
-					sonde.si()->d.subtype = 1;
 					if(rxp>=M10_FRAMELEN) {
 						rxsearching = true;
 						haveNewFrame = decodeframeM10(dataptr);
@@ -523,6 +588,7 @@ int M10M20::decodeframeM20(uint8_t *data) {
 	int repl = 0;
 	bool crcok = false;
 	bool crcbok = false;
+	bool serRepaired = false;	// serial bytes 18..20 taken from earlier frames
 	//SondeInfo *si = sonde.si();
 	SondeData *si = &(sonde.si()->d);
 	// error correction, inspired by oe5dxl's sondeudp
@@ -542,6 +608,7 @@ int M10M20::decodeframeM20(uint8_t *data) {
 		for(int i=crcbok?M20_CRCPOSB+2:0; i<frl-2; i++) {
 			if( ((sondeudp_VARSETM20[i/32]&(1<<(i%32))) == 0)  && (fixcnt[i]>=repairstep) ) {
 				repl++;	
+				if(i>=18 && i<=20 && data[i]!=fixbytes[i]) serRepaired = true;
 				data[i] = fixbytes[i];
 			}
 		}
@@ -560,42 +627,44 @@ int M10M20::decodeframeM20(uint8_t *data) {
 
 	Serial.println("Decoding...");
 	// Its a M20
-	// getid...
-	// TODO: Adjust ID calculation and serial number reconstruction
-	char ids[11]={'M','E','0','0','0','0','0','0','0','0','0'};
-		
+	// Serial as printed on the sonde AAB-C-DDDDD (same formula as
+	// OpenWXSDR2) is the ID: ME3600894 (old dxlAPRS form, serial log only)
+	// is 407-3-00894. Written only once the serial is confirmed, so a
+	// frame with a repaired or not yet confirmed serial no longer overwrites
+	// the serial shown and uploaded.
+	// number: bytes 19..20 little endian, unsigned (int16 went negative >= 8192)
+	uint32_t num = (((uint32_t)data[20]<<8) | data[19]) / 4;
+	char ids[10];
 	ids[0] = 'M';
 	ids[1] = 'E';
-	uint32_t id = data[18];  // getint16(data+18);
-	ids[2] = hex(id/16);
-	ids[3] = hex(id);
-	//
-	id = getint16_r(data+19)/4;
-	ids[4] = (char)((id/10000)%10+48);
-	ids[5] = (char)((id/1000)%10+48);
-	ids[6] = (char)((id/100)%10+48);
-	ids[7] = (char)((id/10)%10+48);
-	ids[8] = (char)(id%10+48);
+	ids[2] = hex(data[18]/16);
+	ids[3] = hex(data[18]);
+	ids[4] = (char)((num/10000)%10+'0');
+	ids[5] = (char)((num/1000)%10+'0');
+	ids[6] = (char)((num/100)%10+'0');
+	ids[7] = (char)((num/10)%10+'0');
+	ids[8] = (char)(num%10+'0');
 	ids[9] = 0;
-	strncpy(si->id, ids, 10);
-	// Serial: AAB-C-DDEEE
-	char *ser = si->ser;
-	uint8_t tmp = data[18] & 0x7F;
-	ser[0] = (tmp/12) + '0';
-	ser[1] = ((tmp%12 + 1) / 10 ) + '0';
-	ser[2] = ((tmp%12 + 1) % 10 ) + '0';
+	char ser[12];
+	uint8_t month = data[18] & 0x7F;	// months since the year digit's start
+	ser[0] = (month/12) + '0';
+	ser[1] = ((month%12 + 1) / 10 ) + '0';
+	ser[2] = ((month%12 + 1) % 10 ) + '0';
 	ser[3] = '-';
-	ser[4] = ((data[19]&0x03)<<1) + (data[18]/128) + 1 + '0';
+	ser[4] = ((data[19]&0x03)<<1) + (data[18]>>7) + 1 + '0';
 	ser[5] = '-';
-	ser[6] = ids[4];
-	ser[7] = ids[5];
-	ser[8] = ids[6];
-	ser[9] = ids[7];
-	ser[10] = ids[8];
+	memcpy(ser+6, ids+4, 5);
 	ser[11] = 0;
+	uint32_t gpsSec = (uint32_t)getint24(data+15) + (uint16_t)getint16(data+26)*604800UL;
+	if(!m10AcceptSerial(ser, si->ser, si->validID, serRepaired, gpsSec)) return 2;
+	// ID = serial as printed on the sonde (OpenWXSDR2), not "ME3600894"
+	strncpy(si->id, ser, 12);
+	strncpy(si->ser, ser, 12);
+	memcpy(si->typestr, "M20 ", 5);
+	si->subtype = 2;
+	Serial.printf("M20 ID is %s, serial %s\n", ids, ser);
 
-	// TODO
-	if(crcok) {
+	{
 	si->validID = true;
 	//Serial.printf("ID is %s [%02x %02x %d]\n", ids, data[95], data[93], id);
 	// ID printed on sonde is ...-.-abbbb, with a=id>>13, bbbb=id&0x1fff in decimal
@@ -623,6 +692,8 @@ int M10M20::decodeframeM20(uint8_t *data) {
  	uint32_t tow = getint24(data+15);
         uint16_t week = getint16(data+26);
         si->time = (tow+week*604800+315964800)-18;
+        si->ms = 0;			// M20 sends whole seconds only
+        si->timeRef = TIMEREF_GPS;
 	/* upstream compensates the -18 s leap correction here, so the virtual
 	   frame number matches the one other receivers report */
 	si->vframe =si->time - 315964800 + 18;
@@ -632,7 +703,7 @@ int M10M20::decodeframeM20(uint8_t *data) {
                 
         si->validTime = true;
 	}
-	return crcok?1:2;
+	return 1;
 }
 
 

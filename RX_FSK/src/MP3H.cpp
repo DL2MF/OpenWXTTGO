@@ -260,6 +260,7 @@ static void getmp3htime(uint8_t *buf) {
 	}
 	tt += gpstime;
 	si->time = tt;
+	si->ms = 0;	// whole seconds only
 	si->vframe = tt - 315964800;
 	Serial.printf(" mp3h TIMESTAMP: %d\n", tt);
 }
@@ -477,7 +478,9 @@ int MP3H::receive() {
 
 	unsigned long t0 = millis();
 	Serial.printf("MP3H::receive() start at %ld\n",t0);
-   	while( millis() - t0 < 1100 + (retval!=RX_TIMEOUT)?1000:0 ) {
+   	/* Parenthesised: without them this parsed as (1100 + cond) ? 1000 : 0,
+	   i.e. always 1000 ms. */
+   	while( millis() - t0 < 1100 + ((retval!=RX_TIMEOUT)?1000:0) ) {
 		uint8_t value = sx1278.readRegister(REG_IRQ_FLAGS2);
 		if ( bitRead(value, 7) ) {
 			Serial.println("FIFO full");

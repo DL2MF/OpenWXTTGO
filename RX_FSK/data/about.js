@@ -28,7 +28,7 @@
         ['fa-map-marker', 'Live map with the track of every decoded sonde'],
         ['fa-list', 'Scans up to 50 channels, nearby sondes imported automatically'],
         ['fa-wifi', 'MQTT and HTTP upload to OpenWX.de and SondeHub'],
-        ['fa-signal', 'RS41, RS92, DFM, M10/M20 and MP3H decoders'],
+        ['fa-signal', 'RS41, RS92, DFM, M10/M20, MP3H and iMet-4 (experimental) decoders'],
         ['fa-desktop', 'OLED and TFT display, runs from battery in the field']
       ],
       license: 'Copyright &amp; License',
@@ -63,7 +63,7 @@
         ['fa-map-marker', 'Live-Karte mit der Spur jeder dekodierten Sonde'],
         ['fa-list', 'Scannt bis zu 50 Kanäle, Sonden in der Nähe werden automatisch importiert'],
         ['fa-wifi', 'MQTT- und HTTP-Upload zu OpenWX.de und SondeHub'],
-        ['fa-signal', 'Dekoder für RS41, RS92, DFM, M10/M20 und MP3H'],
+        ['fa-signal', 'Dekoder für RS41, RS92, DFM, M10/M20, MP3H und iMet-4 (experimentell)'],
         ['fa-desktop', 'OLED- und TFT-Display, Akkubetrieb im Feld']
       ],
       license: 'Copyright &amp; Lizenz',

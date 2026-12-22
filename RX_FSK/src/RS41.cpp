@@ -792,6 +792,8 @@ int RS41::decode41(byte *data, int maxlen)
 			// gps time starts jan 6, 1980 0:00. thats 315964800 epoch seconds.
 			// subtracting 86400 yields 315878400UL
 			si->time = (gpstime/1000) + 86382 + gpsweek*604800 + 315878400UL;
+			si->ms = gpstime % 1000;	// sub-second part, SondeHub wants it (upstream #595)
+			si->timeRef = TIMEREF_GPS;
 			si->validTime = true;
 			}
 			break;
@@ -803,8 +805,13 @@ int RS41::decode41(byte *data, int maxlen)
 			break;
 		case '\202':    // pos, new X version
 			posrs41(data+p, len, 0);
-			/* rs41date() is UTC; si->time is GPS time, which is 18 s ahead */
-			si->time = rs41date(data+p+18) - 18;
+			/* rs41date() is UTC, and so is si->time for every type (GPS types take the
+			   18 leap seconds off). The old "- 18" put X-series frames 18 s early on the
+			   display/MQTT/JSON; SondeHub now gets this UTC as sent, ref_datetime UTC. */
+			si->time = rs41date(data+p+18);
+			/* byte after the seconds: hundredths (ublox NAV-PVT), valid if < 100 (rs1729 rs41mod) */
+			si->ms = (data[p+25] < 100) ? data[p+25] * 10 : 0;
+			si->timeRef = TIMEREF_UTC;
 			break;
 		case '\203':   // sat info, new X version
 		{

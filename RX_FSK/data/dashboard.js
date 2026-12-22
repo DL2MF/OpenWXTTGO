@@ -41,6 +41,7 @@
     if (b.indexOf('M10') === 0) return 'badge-m10';
     if (b.indexOf('M20') === 0 || b.indexOf('MXX') === 0) return 'badge-m20';
     if (b.indexOf('MP3H') === 0) return 'badge-mp3h';
+    if (b.indexOf('IMET') === 0 || b.indexOf('IMT') === 0) return 'badge-imet';
     return 'badge-none';
   }
   /* live.json reports state -1 idle, 0 no signal, 1 receiving */

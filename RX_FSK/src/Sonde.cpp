@@ -9,6 +9,7 @@
 #include "DFM.h"
 #include "M10M20.h"
 #include "MP3H.h"
+#include "IMET4.h"
 #include "SX1278FSK.h"
 #include "Display.h"
 #include <Wire.h>
@@ -30,10 +31,10 @@ const char *sondeTypeName(int t) {
 	if(t < 0 || t >= NSondeTypes) return "????";
 	return sondeTypeStr[t];
 }
-const char *sondeTypeStr[NSondeTypes] = { "*API", "DFM ", "RS41", "RS92", "Mxx ", "M10 ", "M20 ", "MP3H" };
-const char *sondeTypeLongStr[NSondeTypes] = { "API-Import", "DFM (all)", "RS41", "RS92", "M10/M20", "M10 ", "M20 ", "MP3-H1" };
-const char sondeTypeChar[NSondeTypes] = { 'A', 'D', '4', 'R', 'M', 'M', '2', '3' };
-const char *manufacturer_string[]={"OpenWX", "Graw", "Vaisala", "Vaisala", "Meteomodem", "Meteomodem", "Meteomodem", "Meteo-Radiy"};
+const char *sondeTypeStr[NSondeTypes] = { "*API", "DFM ", "RS41", "RS92", "Mxx ", "M10 ", "M20 ", "MP3H", "iMet" };
+const char *sondeTypeLongStr[NSondeTypes] = { "API-Import", "DFM (all)", "RS41", "RS92", "M10/M20", "M10 ", "M20 ", "MP3-H1", "iMet-4" };
+const char sondeTypeChar[NSondeTypes] = { 'A', 'D', '4', 'R', 'M', 'M', '2', '3', 'I' };
+const char *manufacturer_string[]={"OpenWX", "Graw", "Vaisala", "Vaisala", "Meteomodem", "Meteomodem", "Meteomodem", "Meteo-Radiy", "Intermet Systems"};
 // The tiny newlib printf on the ESP32 does not support %n$ positional
 // parameters, so only URLs with the arguments in order are supported.
 //const char *DEFEPH="gssc.esa.int/gnss/data/daily/%1$04d/brdc/brdc%2$03d0.%3$02dn.gz";
@@ -226,6 +227,129 @@ void Sonde::applyBoard(int board) {
 	}
 }
 
+/* ---------------------------------------------------------------- display
+
+   First-start display detection, as rdzTTGO does it, but checked on the bus
+   rather than guessed from GPIO levels alone. The fingerprint gives the first
+   guess; then each I2C OLED pin set is probed for an SSD1306/SH1106 at 0x3C
+   or 0x3D:
+     21/22          TTGO LoRa32 v2.x / LILYGO T3 v1.6.x, T-Beam OLED
+     4/15, RST 16   TTGO LoRa32 v1 / T-Board v1.0 / Heltec v1/v2
+   The old 0.96" boards only answer once their reset line (GPIO16) is high,
+   and the Heltec v2 only once Vext (GPIO21, active low) is on, so both are
+   set before the probe.
+
+   ESP32-PICO-D4/V3 (LILYGO T3 v1.6.x): GPIO16 and GPIO17 belong to the
+   embedded flash. Using GPIO16 as the OLED reset takes the flash away from
+   the CPU, so on a PICO the reset pin is never 16 or 17. */
+static bool isPicoChip() {
+	return strstr(ESP.getChipModel(), "PICO") != NULL;
+}
+
+static bool flashPin(int pin) {
+	return (pin == 16 || pin == 17) && isPicoChip();
+}
+
+/* One I2C probe, tried twice (the first transfer after power-up is
+   sometimes lost). Leaves Wire started on sda/scl. */
+static bool i2cPresent(int sda, int scl, uint8_t addr) {
+	Wire.end();
+	Wire.begin(sda, scl);
+	for(int i = 0; i < 2; i++) {
+		Wire.beginTransmission(addr);
+		if(Wire.endTransmission() == 0) return true;
+		delay(50);
+	}
+	return false;
+}
+
+/* SSD1306 and SH1106 share 0x3C/0x3D. The status byte read after a command
+   control byte tells them apart: SH1106 reads 0x08, SSD1306 0x03/0x06/0x07/
+   0x43. Anything unclear stays SSD1306, which most boards carry. */
+static bool looksLikeSH1106(uint8_t addr) {
+	Wire.beginTransmission(addr);
+	Wire.write(0x00);
+	if(Wire.endTransmission() != 0) return false;
+	if(Wire.requestFrom(addr, (uint8_t)1) != 1) return false;
+	uint8_t st = Wire.read();
+	Serial.printf("OLED status byte 0x%02x\n", st);
+	return st == 0x08;
+}
+
+/* Probe one pin set; returns the OLED address or 0. */
+static uint8_t probeOledAt(int sda, int scl, int rst) {
+	if(rst >= 0 && !flashPin(rst)) {
+		pinMode(rst, OUTPUT);
+		digitalWrite(rst, LOW);  delay(10);
+		digitalWrite(rst, HIGH); delay(50);
+	}
+	if(i2cPresent(sda, scl, 0x3C)) return 0x3C;
+	if(i2cPresent(sda, scl, 0x3D)) return 0x3D;
+	return 0;
+}
+
+void Sonde::probeDisplay() {
+	struct { int sda, scl, rst, board; } sets[] = {
+		{ 21, 22, 16, BOARD_TTGO_V21 },
+		{ 4, 15, 16, BOARD_TTGO_V1 },
+	};
+	const int n = sizeof(sets)/sizeof(sets[0]);
+	/* Try the fingerprint's guess first, then the others. */
+	int order[n], k = 0;
+	for(int i = 0; i < n; i++) if(sets[i].sda == config.oled_sda && sets[i].scl == config.oled_scl) order[k++] = i;
+	for(int i = 0; i < n; i++) if(!(sets[i].sda == config.oled_sda && sets[i].scl == config.oled_scl)) order[k++] = i;
+
+	/* A T-Beam has no OLED on 4/15 (4 is the TFT's data line there), so it
+	   only probes 21/22. A PICO is never a T-Beam: GPIO17 is a flash pin
+	   there and can fake the T-Beam fingerprint. */
+	bool tbeam = config.button2_axp == 1 || (config.gps_rxd >= 0 && !isPicoChip());
+	Serial.printf("Display probe: chip %s, guess disptype %d SDA %d SCL %d\n",
+		ESP.getChipModel(), config.disptype, config.oled_sda, config.oled_scl);
+	for(int j = 0; j < n; j++) {
+		int i = order[j];
+		if(tbeam && sets[i].sda != 21) continue;
+		if(sets[i].sda == 4 && sets[i].scl == 15) {
+			/* Heltec v2: Vext on (GPIO21 low) powers the OLED */
+			pinMode(21, OUTPUT); digitalWrite(21, LOW); delay(50);
+		}
+		uint8_t addr = probeOledAt(sets[i].sda, sets[i].scl, sets[i].rst);
+		if(addr == 0) continue;
+		bool sh = looksLikeSH1106(addr);
+		Serial.printf("Display probe: %s OLED at 0x%02x on SDA %d SCL %d\n",
+			sh ? "SH1106" : "SSD1306", addr, sets[i].sda, sets[i].scl);
+		bool samePins = config.oled_sda == sets[i].sda && config.oled_scl == sets[i].scl
+			&& (config.disptype == 0 || config.disptype == 2);
+		if(!tbeam && (!samePins || config.gps_rxd >= 0)) {
+			/* The fingerprint picked the wrong board family: take the
+			   whole pin set of the board whose OLED answered. */
+			Serial.printf("Display probe: fingerprint guess was wrong, using %s\n", boardName(sets[i].board));
+			applyBoard(sets[i].board);
+			config.gps_rxd = -1;
+			config.gps_txd = -1;
+			config.button2_axp = 0;
+		}
+		if(!samePins) {
+			config.oled_sda = sets[i].sda;
+			config.oled_scl = sets[i].scl;
+			config.oled_rst = sets[i].rst;
+			config.tft_rs = -1;
+			config.tft_cs = -1;
+			config.spectrum = 10;
+			config.screenfile = 1;
+		}
+		config.disptype = sh ? 2 : 0;
+		oledAddr = addr;
+		if(flashPin(config.oled_rst)) config.oled_rst = -1;
+		/* Leave Wire on 21/22 for the PMU, free otherwise for U8x8 */
+		if(sets[i].sda != 21) Wire.end();
+		return;
+	}
+	Serial.println("Display probe: no I2C OLED answered, keeping the fingerprint guess");
+	if(config.disptype == 0 && flashPin(config.oled_rst)) config.oled_rst = -1;
+	Wire.end();
+	if(tbeam) Wire.begin(21, 22);   // PMU bus, as before the probe
+}
+
 void Sonde::defaultConfig() {
 	fingerprint = initlevels[4];
 	fingerprint = (fingerprint<<1) | initlevels[12];
@@ -282,6 +406,7 @@ void Sonde::defaultConfig() {
 	strcpy(config.mysondy.ver, MYSONDY_VER);
 	config.mysondy.bleidle = 60;
 	config.screenfile = 1;
+	config.owxscreens = 1;
 	config.tft_spifreq = SPI_DEFAULT_FREQ;
 	// TFT RS and CS are unused on OLED boards; the autodetect below sets them
 	// when a TFT is found. Without this they defaulted to GPIO 0.
@@ -316,6 +441,14 @@ void Sonde::defaultConfig() {
 			} else if ( initlevels[4]==1 && initlevels[12]==1 ) {
 				tbeam = 11;
 				Serial.println("Autoconfig: looks like T-Beam 1.1 board");
+			}
+			/* GPIO12 is a strapping pin and its level is marginal (see
+			   applyBoard): one flipped bit turned a T-Beam 1.0 into a v0.7.
+			   The AXP192 PMU at 0x34 only exists on T-Beam 1.x (and the
+			   Core2), so ask the bus instead of trusting the pin. */
+			if(tbeam == 7 && i2cPresent(21, 22, 0x34)) {
+				tbeam = 10;
+				Serial.println("Autoconfig: AXP192 found, T-Beam 1.x after all (GPIO12 misread)");
 			}
 			if(tbeam == 10  || tbeam == 11) {  // T-Beam v1.0  or T-Beam v1.1
 				Wire.begin(21, 22);
@@ -414,6 +547,9 @@ void Sonde::defaultConfig() {
 			}
 		}
 	}
+	/* Check the display guess against the hardware: an OLED that answers
+	   wins over the GPIO fingerprint. */
+	if(config.type == TYPE_TTGO) probeDisplay();
 	//
 	config.noisefloor = -125;
 	strcpy(config.mdnsname, "rdzsonde");
@@ -438,6 +574,8 @@ void Sonde::defaultConfig() {
 	config.m10m20.rxbw=12500;
 	config.mp3h.agcbw=12500;
 	config.mp3h.rxbw=12500;
+	config.imet4.agcbw=25000;
+	config.imet4.rxbw=15600;
 	strcpy(config.ephftp,DEFEPH);	
 
 	config.mqtt.active = 0;
@@ -478,6 +616,12 @@ void Sonde::checkConfig() {
 	if(config.board > 0) {
 		Serial.printf("Board override: %s\n", boardName(config.board));
 		applyBoard(config.board);
+	}
+	/* Never drive the PICO's flash pins as a display reset, whatever
+	   config.txt or the board override says. */
+	if(flashPin(config.oled_rst)) {
+		Serial.printf("oled_rst=%d is a flash pin on %s, not used\n", config.oled_rst, ESP.getChipModel());
+		config.oled_rst = -1;
 	}
 
 //	======================================================================= //
@@ -542,7 +686,9 @@ void Sonde::setConfig(const char *cfg) {
 	char *val = s+1;
 	*s=0; s--;
 	while(s>cfg && (*s==' '||*s=='\t')) { *s=0; s--; }
-	Serial.printf("configuration option '%s'=%s \n", cfg, val);
+	/* Credentials stay out of the serial log (users paste it into reports). */
+	bool secret = strstr(cfg, "password") || strstr(cfg, "passcode") || strstr(cfg, "token") || strstr(cfg, "apikey");
+	Serial.printf("configuration option '%s'=%s \n", cfg, secret && *val ? "****" : val);
 
 	// new code: use config_list to find config entry...
 	int i;
@@ -656,6 +802,9 @@ void Sonde::nextRxSonde() {
 }
 void Sonde::nextRxFreq(int addkhz) {
 	// last entry is for the variable frequency
+	/* An empty channel list (no qrg.txt, or one being rebuilt) made this
+	   index -1 and the lines below wrote in front of sondeList. */
+	if(nSonde < 1) return;
         rxtask.currentSonde = nSonde - 1;
 	sondeList[rxtask.currentSonde].active = 1;
 	sondeList[rxtask.currentSonde].freq += addkhz*0.001;
@@ -709,6 +858,9 @@ void Sonde::setup() {
 	case STYPE_MP3H:
 		mp3h.setup( sondeList[rxtask.currentSonde].freq * 1000000);
 		break;
+	case STYPE_IMET4:
+		imet4.setup( sondeList[rxtask.currentSonde].freq * 1000000);
+		break;
 	case STYPE_API:
 		break;		
 	}
@@ -744,6 +896,9 @@ void Sonde::receive() {
 		break;
 	case STYPE_MP3H:
 		res = mp3h.receive();
+		break;
+	case STYPE_IMET4:
+		res = imet4.receive();
 		break;
 	}
 
@@ -851,6 +1006,9 @@ rxloop:
 		break;
 	case STYPE_MP3H:
 		mp3h.waitRXcomplete();
+		break;
+	case STYPE_IMET4:
+		imet4.waitRXcomplete();
 		break;
 	}
 	memmove(sonde.si()->rxStat+1, sonde.si()->rxStat, 17);

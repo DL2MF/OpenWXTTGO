@@ -2,6 +2,7 @@
 #include "version.h"
 
 #include "axp20x.h"
+#include "src/Pmu.h"
 #include <WiFi.h>
 #include <WiFiUdp.h>
 #include <ESPAsyncWebServer.h>
@@ -21,6 +22,7 @@
 #include "src/SondeStore.h"
 #include "src/Tune.h"
 #include "src/SysLoad.h"
+#include "src/Watchdog.h"
 #include "src/MySondy.h"
 #include "src/geteph.h"
 #include "src/rs92gps.h"
@@ -63,11 +65,11 @@ uint8_t pmu_irq = 0;
 WiFiClient client;
 
 /* One entry per enum SondeType (Sonde.h):
- * STYPE_API, STYPE_DFM, STYPE_RS41, STYPE_RS92, STYPE_M10M20, STYPE_M10, STYPE_M20, STYPE_MP3H
+ * STYPE_API, STYPE_DFM, STYPE_RS41, STYPE_RS92, STYPE_M10M20, STYPE_M10, STYPE_M20, STYPE_MP3H, STYPE_IMET4
  * The list used to start at STYPE_DFM, so every uploaded type was shifted by one
  * and MP3H read past the end. Keep it aligned with manufacturer_string[]. */
 const char *sondeTypeStrSH[NSondeTypes] = { "API"/*never sent*/, "DFM", "RS41", "RS92",
-                                            "Mxx"/*never sent*/, "M10", "M20", "MRZ" };
+                                            "Mxx"/*never sent*/, "M10", "M20", "MRZ", "iMet-4" };
 
 
 #if FEATURE_SONDEHUB
@@ -127,14 +129,14 @@ static int framesTodayYday = -1;
    inside handlePMUirq()'s readIRQ() could hand it a battery ADC byte as an
    interrupt status and fake a power-button press. */
 float lastBattVoltage = -1;
-extern bool axp192_found;      /* both defined further down this file */
+extern bool pmu_found;      /* both defined further down this file */
 static void sampleBattery() {
   static unsigned long last = 0;
   if (millis() - last < 5000) return;
   last = millis();
-  if (axp192_found) {
+  if (pmu_found) {
     xSemaphoreTake(axpSemaphore, portMAX_DELAY);
-    lastBattVoltage = axp.getBattVoltage() * 0.001;
+    lastBattVoltage = pmuBattVoltage() * 0.001;
     xSemaphoreGive(axpSemaphore);
   } else if (sonde.config.batt_adc >= 0) {
     lastBattVoltage = (float)(analogRead(sonde.config.batt_adc)) / 4095 * 2 * 3.3 * 1.1;
@@ -175,7 +177,9 @@ void sx1278Task(void *parameter) {
            (2) set output flag receiveResult (success/error/timeout and keybord events)
 
   */
+  watchdogAddTask();
   while (1) {
+    watchdogFeed();
     if (rxtask.activate >= 128) {
       // activating sx1278 background task...
       Serial.printf("RXtask: start DECODER for sonde %d (was %s)\n", rxtask.activate & 0x7f, getStateStr(rxtask.mainState));
@@ -201,7 +205,7 @@ void sx1278Task(void *parameter) {
 
 #define SSD1306_ADDRESS 0x3c
 bool ssd1306_found = false;
-bool axp192_found = false;
+bool pmu_found = false;
 
 int scanI2Cdevice(void)
 {
@@ -223,8 +227,8 @@ int scanI2Cdevice(void)
         Serial.println("ssd1306 display found");
       }
       if (addr == AXP192_SLAVE_ADDRESS) {
-        axp192_found = true;
-        Serial.println("axp192 PMU found");
+        pmu_found = true;
+        Serial.println("AXP PMU found");
       }
     } else if (err == 4) {
       Serial.print("Unknow error at address 0x");
@@ -279,6 +283,15 @@ void setup()
     Serial.printf("%d:%d ", i, initlevels[i]);
   }
   Serial.println(" (before setup)");
+  {
+    /* Why did we start? The ROM line "rst:0x1 POWERON_RESET" cannot tell a
+       real power loss from the EN pin (serial monitor, reset key). */
+    static const char *const why[] = { "unknown", "power on / EN pin", "external pin", "software restart",
+      "crash (panic)", "interrupt watchdog", "task watchdog", "other watchdog", "deep sleep",
+      "brownout (supply too low)", "SDIO" };
+    int r = (int)esp_reset_reason();
+    Serial.printf("Reset reason: %d = %s\n", r, (r >= 0 && r <= 10) ? why[r] : "?");
+  }
   sonde.defaultConfig();  // including autoconfiguration
 
   Serial.println("Initializing SPIFFS");
@@ -307,6 +320,12 @@ void setup()
       delay(500);
 
       scanI2Cdevice();
+      if (pmuDetect() == PMU_AXP2101) {
+        /* T-Beam 1.2: the AXP202X library cannot drive it (its begin() fails
+           on the chip ID and every read returns 0), and the AXP192 register
+           map below does not apply. */
+        pmuInitAXP2101(sonde.config.button2_axp);
+      } else {
       if (!axp.begin(Wire, AXP192_SLAVE_ADDRESS)) {
         Serial.println("AXP192 Begin PASS");
       } else {
@@ -369,6 +388,7 @@ void setup()
         axp.enableIRQ( AXP202_PEK_LONGPRESS_IRQ | AXP202_PEK_SHORTPRESS_IRQ, 1 );
         axp.clearIRQ();
       }
+      }  /* AXP192 */
       int ndevices = scanI2Cdevice();
       if (sonde.fingerprint != 17 || ndevices > 0) break; // only retry for fingerprint 17 (startup problems of new t-beam with oled)
       delay(500);
@@ -393,15 +413,15 @@ void setup()
     if ( (button1.pin & 0x80) == 0 && button1.pin < 34 ) {
       Serial.println("Button 1 configured as input with pullup");
       pinMode(button1.pin, INPUT_PULLUP);
-    } else
-      pinMode(button1.pin, INPUT);  // configure as input if not disabled
+    } else if ((button1.pin & 0x80) == 0)
+      pinMode(button1.pin, INPUT);  // GPIO 34-39: input only, no pullup; touch pins (+128) need no pinMode
   }
   if (button2.pin != 0xff) {
     if ( (button2.pin & 0x80) == 0 && button2.pin < 34 ) {
       Serial.println("Button 2 configured as input with pullup");
       pinMode(button2.pin, INPUT_PULLUP);
-    } else
-      pinMode(button2.pin, INPUT);  // configure as input if not disabled
+    } else if ((button2.pin & 0x80) == 0)
+      pinMode(button2.pin, INPUT);  // GPIO 34-39: input only, no pullup; touch pins (+128) need no pinMode
   }
   // Handle button press
   if ( (button1.pin & 0x80) == 0) {
@@ -591,6 +611,9 @@ void setup()
   sondeStoreLoad();
   /// not here, done by sonde.setup(): rs41.setup();
   // == setup default channel list if qrg.txt read fails =========== //
+  /* Armed here, before the rx task starts, so that task can subscribe
+     itself; the rest of setup() is only a few seconds. */
+  watchdogSetup();
 #ifndef DISABLE_SX1278
   xTaskCreate( sx1278Task, "sx1278Task",
                10000, /* stack size */
@@ -641,6 +664,33 @@ void enterMode(int mode) {
     sonde.updateDisplay();
   }
   printf("enterMode ok\n");
+}
+
+/* Park the rx task between two receive() calls, so the main loop can change
+   the channel list without a decoder writing into an entry that is being
+   freed or cleared. Returns whether it was decoding (then call rxResume()).
+   A request can be lost if the rx task overwrites rxtask.activate at the
+   same moment, so it is re-issued until the task reports another state. */
+static bool rxPause() {
+  if (rxtask.mainState != ST_DECODER) return false;
+  while (rxtask.mainState == ST_DECODER || rxtask.activate != -1) {
+    if (rxtask.activate == -1 && rxtask.mainState == ST_DECODER)
+      rxtask.activate = ST_WIFISCAN;   /* any state but ST_DECODER parks it */
+    delay(10);
+  }
+  return true;
+}
+
+static void rxResume() {
+  rxtask.activate = ACT_SONDE(sonde.currentSonde);
+}
+
+void applyChannelListReload() {
+  if (!channelListReloadPending) return;
+  channelListReloadPending = false;
+  bool wasDecoding = rxPause();
+  setupChannelList();
+  if (wasDecoding) rxResume();
 }
 
 static char text[40];
@@ -754,10 +804,14 @@ void loopDecoder() {
     while (rdzclient.available()) {
       char c = (char)rdzclient.read();
       Serial.print(c);
-      if (c == '\n' || c == '}' || rdzDataPos >= RDZ_DATA_LEN) {
+      /* Leave room for c and the terminator: at rdzDataPos == RDZ_DATA_LEN
+         this used to write rdzData[128], one past the end, and the buffer
+         was never terminated for parseGpsJson()'s strtod(). */
+      if (c == '\n' || c == '}' || rdzDataPos >= RDZ_DATA_LEN - 2) {
         // parse GPS position from phone
-        rdzData[rdzDataPos] = c;
-        if (rdzDataPos > 2) parseGpsJson(rdzData);
+        rdzData[rdzDataPos++] = c;
+        rdzData[rdzDataPos] = 0;
+        if (rdzDataPos > 3) parseGpsJson(rdzData);
         rdzDataPos = 0;
       }
       else {
@@ -889,6 +943,7 @@ void loopDecoder() {
                        "\"sats\": %d,"
                        "\"validPos\": %d,"
                        "\"time\": %d,"
+                       "\"ms\": %d,"            /* milliseconds of time; time stays whole seconds */
                        "\"frame\": %d,"
                        "\"validTime\": %d,"
                        "\"rssi\": %d,"
@@ -916,6 +971,7 @@ void loopDecoder() {
                        s->d.sats,
                        s->d.validPos,
                        s->d.time,
+                       (int)s->d.ms,
                        s->d.frame,
                        (int)s->d.validTime,
                        s->rssi,
@@ -1034,8 +1090,11 @@ void loopTouchCalib() {
 
 
 void loop() {
-  Serial.printf("\nMAIN: Running loop in state %d [currentDisp:%d, lastDisp:%d]. free heap: %d, unused stack: %d\n",
-                mainState, currentDisplay, lastDisplay, ESP.getFreeHeap(), uxTaskGetStackHighWaterMark(0));
+  watchdogTick();
+  Serial.printf("\nMAIN: Running loop in state %d [currentDisp:%d, lastDisp:%d]. free heap: %d (largest %u, min %u), unused stack: %d\n",
+                mainState, currentDisplay, lastDisplay, ESP.getFreeHeap(),
+                (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT), (unsigned)ESP.getMinFreeHeap(),
+                uxTaskGetStackHighWaterMark(0));
   /* One spectrum sweep asked for by /api/spectrum?scan=1. It needs the radio
      for about a second, so it runs here rather than in the web callback, and
      only when the decoder (not the OTA or wifi mode) owns the receiver. */
@@ -1080,6 +1139,7 @@ void loop() {
   /* Apply a pending manual tune (map dialog or MySondy app command) here, on
      the main loop task, where touching the rx task's state is safe. */
   rxTuneApply();
+  applyChannelListReload();
   sysLoadTick();
   sampleBattery();
   sondeStoreTick();

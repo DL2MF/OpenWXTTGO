@@ -28,7 +28,7 @@
   var GW_ACTIVE_MS = 300000;         /* 5 min: gateway considered active */
   var RX_HISTORY_MS = 8 * 3600000;   /* 8 h: "Received (last 8h)" window */
 
-  var SONDE_COLORS = { RS41: '#3f84dd', RS92: '#4DA6FF', DFM: '#4facfe', DFM09: '#4facfe', DFM17: '#2f6fd0', M10: '#43e97b', M20: '#38d9a9', MP3H: '#f6a5c0' };
+  var SONDE_COLORS = { RS41: '#3f84dd', RS92: '#4DA6FF', DFM: '#4facfe', DFM09: '#4facfe', DFM17: '#2f6fd0', M10: '#43e97b', M20: '#38d9a9', MP3H: '#f6a5c0', iMet: '#f6c343' };
   function sondeTypeColor(type) {
     if (!type) return '#6c757d';
     var base = String(type).trim().split('-')[0].toUpperCase();
@@ -1119,9 +1119,17 @@
   /* -------------------------------------------------------- device polling */
 
   var failCount = 0, firstFix = true, lastFrameCount = null;
+  /* One live.json request at a time, and fewer after errors. Overlapping
+     polls on a slow link piled up replies on the TTGO until its heap ran out
+     and the web server aborted. A 503 means "busy, ask again later". */
+  var pollBusy = false, pollSkip = 0;
 
   function poll() {
+    if (pollBusy) return;
+    if (pollSkip > 0) { pollSkip--; return; }
+    pollBusy = true;
     $.ajax({ url: 'live.json', dataType: 'json', cache: false, timeout: 4000 })
+      .always(function () { pollBusy = false; })
       .done(function (j) {
         failCount = 0;
         rxOnline = true;
@@ -1156,6 +1164,8 @@
         refreshSidebar();
       })
       .fail(function (xhr, textStatus) {
+        pollSkip = Math.min(failCount + 1, 5);
+        if (xhr && xhr.status === 503) return;   /* busy, not offline */
         if (++failCount > 2) {
           rxOnline = false;
           /* separate a broken document from a dead link: a parsererror means the
@@ -1203,6 +1213,7 @@
     if (st.indexOf('M20') === 0) return 'M20';
     if (st.indexOf('PS15') === 0) return 'DFM';
     if (st.indexOf('MRZ') === 0 || st.indexOf('MP3H') === 0) return 'MP3H';
+    if (st.indexOf('IMET') === 0 || st.indexOf('IMT') === 0) return 'iMet';
     return undefined;
   }
 

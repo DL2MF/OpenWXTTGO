@@ -29,6 +29,7 @@ static float homelat, homelon;
 
 // Map SondeHub type string to Stype. -1 for not supported types.
 int ImportAPI::stringToStype(const char *type) {
+    if(strncmp(type, "iMet-4", 6)==0) return STYPE_IMET4;
     if(type[1]=='A') return STYPE_API;
     if(type[2]=='4') return STYPE_RS41;
     if(type[2]=='9') return STYPE_RS92;
@@ -58,7 +59,8 @@ void ImportAPI::setLabel(int idx, char *id, float lat, float lon) {
 	snprintf(sonde.sondeList[idx].launchsite, sizeof(sonde.sondeList[idx].launchsite),
 	         "*%s_%s_%d", hostTag(), id,
 	         (int)(calcLatLonDist(homelat, homelon, lat, lon) / 1000));
-	sonde.sondeList[idx].launchsite[19] = 0;
+	/* snprintf has already terminated it. The launchsite[19] = 0 that stood
+	   here wrote two bytes past the char[18]. */
 }
 
 void ImportAPI::usekeyvalue() {
@@ -124,8 +126,9 @@ void ImportAPI::cleanup() {
     //Serial.println("Cleanup called ********");
     for(int i=0; i<sonde.config.maxsonde; i++) {
 	if( (((inuse[i/8]>>(i&7))&1) == 0) && ( (*sonde.sondeList[i].launchsite=='*') || (*sonde.sondeList[i].launchsite=='@') )) {
-	    // Don't remove the currently active entry
-	    if(i==sonde.currentSonde) continue;
+	    // Don't remove the currently active entry - neither the one the main
+	    // loop shows nor the one the rx task is decoding right now
+	    if(i==sonde.currentSonde || i==rxtask.currentSonde) continue;
 	    Serial.printf("removing #%d\n", i);
 	    sonde.sondeList[i].launchsite[0] = 0;
 	    sonde.sondeList[i].active = 0;

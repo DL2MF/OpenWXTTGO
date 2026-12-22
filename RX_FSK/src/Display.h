@@ -100,6 +100,7 @@ public:
 	void drawIP(uint16_t x, uint16_t y, int16_t width=WIDTH_AUTO, uint16_t fg=0xffff, uint16_t bg=0);
         void drawQS(uint16_t x, uint16_t y, uint8_t len, uint8_t size, uint8_t *stat, uint16_t fg=0xffff, uint16_t bg=0);
 	void drawLinkIcons(bool wifi, bool ble);
+	void pushCanvas();
 };
 
 typedef Arduino_GFX MY_ILI9225;

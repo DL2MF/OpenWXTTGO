@@ -58,7 +58,7 @@ const char *createApiStatus() {
 
   char jbuf[96];
   /* short form, e.g. "OpenWXTTGO 2.36" - the build id stays in /api/health */
-  snprintf(jbuf, sizeof(jbuf), "%s %d.%d", version_name, SPIFFS_MAJOR, SPIFFS_MINOR);
+  snprintf(jbuf, sizeof(jbuf), "%s %s", version_name, version_short);
   char esc[192];
 
   /* cpu_percent is deliberately absent: the ESP32 has no comparable load
@@ -148,7 +148,7 @@ const char *createApiDevices() {
   else if (cur->lastState == 0) state = "scanning";
 
   char j1[96], j2[64], j3[64], j4[192];
-  const char *board = boardName(sonde.fingerprint, fingerprintValue, fingerprintText);
+  const char *board = hardwareName(sonde.config.board, sonde.fingerprint, fingerprintValue, fingerprintText);
 
   sprintf(ptr,
     "{\"devices\": [{"

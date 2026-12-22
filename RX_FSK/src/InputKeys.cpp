@@ -10,6 +10,7 @@
 #include <Arduino.h>
 #include <Ticker.h>
 #include <axp20x.h>
+#include "Pmu.h"
 
 #include "InputKeys.h"
 #include "Sonde.h"
@@ -252,19 +253,14 @@ void handlePMUirq() {
     if (pmu_irq) {
       Serial.println("PMU_IRQ is set\n");
       xSemaphoreTake( axpSemaphore, portMAX_DELAY );
-      axp.readIRQ();
-      if (axp.isPEKShortPressIRQ()) {
-        button2.pressed = KP_SHORT;
-        button2.keydownTime = my_millis();
-      }
-      if (axp.isPEKLongtPressIRQ()) {
-        button2.pressed = KP_MID;
+      int key = pmuReadKeyIrq();   /* reads and clears, AXP192 or AXP2101 */
+      if (key) {
+        button2.pressed = key == 2 ? KP_MID : KP_SHORT;
         button2.keydownTime = my_millis();
       }
       if (pmu_irq != 2) {
         pmu_irq = 0;
       }
-      axp.clearIRQ();
       xSemaphoreGive( axpSemaphore );
     }
   } else {

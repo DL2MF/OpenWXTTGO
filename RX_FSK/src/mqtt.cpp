@@ -111,7 +111,7 @@ void MQTT::publishStatus()
         "\"total_frames\":%lu,\"active_sondes\":%d,\"hardware\":\"%s\","
         "\"active\":%lu,\"version\":\"%s\"}",
         totalFrames, activeSondes,
-        jsonstr(boardName(sonde.fingerprint, fingerprintValue, fingerprintText), jhw, sizeof(jhw)),
+        jsonstr(hardwareName(sonde.config.board, sonde.fingerprint, fingerprintValue, fingerprintText), jhw, sizeof(jhw)),
         (unsigned long)(millis() / 1000),
         jsonstr(version, jver, sizeof(jver)));
 
@@ -154,6 +154,7 @@ void MQTT::publishPacket(SondeInfo *si)
         "\"sats\": %d,"
         "\"validPos\": %d,"
         "\"time\": %u,"
+        "\"ms\": %u,"		/* milliseconds of time (upstream #595); time stays whole seconds */
         "\"frame\": %u,"
         "\"validTime\": %d,"
         "\"rssi\": %.1f,"
@@ -184,6 +185,7 @@ void MQTT::publishPacket(SondeInfo *si)
         s->sats,
         s->validPos,
         s->time,
+        (unsigned)s->ms,
         s->frame,
         (int)s->validTime,
         si->rssi / -2.0,   /* raw reading is -2 x dBm */
@@ -201,19 +203,19 @@ void MQTT::publishPacket(SondeInfo *si)
 	}
     if ( !isnan( s->temperature ) ) {
         //snprintf(payload, 1024, "%s%s%.1f", payload, ",\"temp\": ", s->temperature );
-        snprintf(payload, 1024, "%s%s%.1f", payload, ",\"tmp\": ", s->temperature );		
+        snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), "%s%.1f", ",\"tmp\": ", s->temperature );		
     }
     if ( !isnan( s->relativeHumidity ) ) {
         //snprintf(payload, 1024, "%s%s%.1f", payload, ",\"humidity\": ", s->relativeHumidity );
-        snprintf(payload, 1024, "%s%s%.1f", payload, ",\"hum\": ", s->relativeHumidity );		
+        snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), "%s%.1f", ",\"hum\": ", s->relativeHumidity );		
     }
     if ( !isnan( s->pressure ) ) {
         //snprintf(payload, 1024, "%s%s%.1f", payload, ",\"pressure\": ", s->pressure );
-        snprintf(payload, 1024, "%s%s%.1f", payload, ",\"pres\": ", s->pressure );		
+        snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), "%s%.1f", ",\"pres\": ", s->pressure );		
     }
     if ( !isnan( s->batteryVoltage ) && s->batteryVoltage > 0 ) {
         //snprintf(payload, 1024, "%s%s%.1f", payload, ",\"batt\": ", s->batteryVoltage );
-        snprintf(payload, 1024, "%s%s%.1f", payload, ",\"batt\": ", s->batteryVoltage );		
+        snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), "%s%.1f", ",\"batt\": ", s->batteryVoltage );		
     }
     char subtype[11];
     if ( TYPE_IS_DFM(si->type) && si->d.subtype > 0 && (si->d.subtype & 0xF) != DFM_UNK ) {
@@ -222,9 +224,9 @@ void MQTT::publishPacket(SondeInfo *si)
     }
     if ( RS41::getSubtype( subtype, 11, si) == 0 ) {
         //snprintf(payload, 1024, "%s%s%s%s", payload, ",\"subtype\": \"", subtype, "\"" );
-        snprintf(payload, 1024, "%s%s%s%s", payload, ",\"subtype\": \"", subtype, "\"" );		
+        snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), "%s%s%s", ",\"subtype\": \"", subtype, "\"" );		
     }
-    snprintf(payload, 1024, "%s%s", payload, "}" ); // terminate payload string
+    snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), "%s", "}" ); // terminate payload string
 
     char topic[160];
     buildTopic(topic, sizeof(topic), "data");
@@ -276,48 +278,48 @@ void MQTT::publishAwtrix(SondeInfo *si, const char *username, const char *iot_pr
 	//if ((username != "") && (s->alt < sonde.config.iot.alt)) {
 	if (username != "") {	
 		if( !isnan(s->lat) && !isnan(s->lon) && s->alt > 15000 ) {
-			snprintf(payload, 1024, "%s \"t\": \"OpenWX Info %s : \",\"c\": \"%s\"}, {", payload, s->id, color5);	
-			snprintf(payload, 1024, "%s \"t\": \"%.2fMHz \",\"c\": \"%s\"}, {", payload, si->freq, color2);
-			snprintf(payload, 1024, "%s \"t\": \"%.2f %.2f \",\"c\": \"%s\"}, {", payload, s->lat, s->lon, color3);
-			snprintf(payload, 1024, "%s \"t\": \" Alt:%.0fm Vs:%.1fm/s\",\"c\": \"%s\"}", payload, s->alt, s->vs, color4);
+			snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), " \"t\": \"OpenWX Info %s : \",\"c\": \"%s\"}, {", s->id, color5);	
+			snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), " \"t\": \"%.2fMHz \",\"c\": \"%s\"}, {", si->freq, color2);
+			snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), " \"t\": \"%.2f %.2f \",\"c\": \"%s\"}, {", s->lat, s->lon, color3);
+			snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), " \"t\": \" Alt:%.0fm Vs:%.1fm/s\",\"c\": \"%s\"}", s->alt, s->vs, color4);
 		
 		} else if( !isnan(s->lat) && !isnan(s->lon) && s->alt > 10000 ) {
-			snprintf(payload, 1024, "%s \"t\": \"OpenWX Info %s : \",\"c\": \"%s\"}, {", payload, s->id, color5);		
-			snprintf(payload, 1024, "%s \"t\": \"%.2fMHz %s \",\"c\": \"%s\"}, {", payload, si->freq, si->launchsite, color2);	
-			snprintf(payload, 1024, "%s \"t\": \"%.3f %.3f \",\"c\": \"%s\"}, {", payload, s->lat, s->lon, color3);
-			snprintf(payload, 1024, "%s \"t\": \" Alt:%.0fm Vs:%.1fm/s\",\"c\": \"%s\"}", payload, s->alt, s->vs, color4);
+			snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), " \"t\": \"OpenWX Info %s : \",\"c\": \"%s\"}, {", s->id, color5);		
+			snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), " \"t\": \"%.2fMHz %s \",\"c\": \"%s\"}, {", si->freq, si->launchsite, color2);	
+			snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), " \"t\": \"%.3f %.3f \",\"c\": \"%s\"}, {", s->lat, s->lon, color3);
+			snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), " \"t\": \" Alt:%.0fm Vs:%.1fm/s\",\"c\": \"%s\"}", s->alt, s->vs, color4);
 		
 		} else if( !isnan(s->lat) && !isnan(s->lon) && s->alt > 5000 ) {
-			snprintf(payload, 1024, "%s \"t\": \"OpenWX Info %s : \",\"c\": \"%s\"}, {", payload, s->id, color4);	
-			snprintf(payload, 1024, "%s \"t\": \"%.2fMHz %s \",\"c\": \"%s\"}, {", payload, si->freq, si->launchsite, color2);	
-			snprintf(payload, 1024, "%s \"t\": \"%.4f %.4f \",\"c\": \"%s\"}, {", payload, s->lat, s->lon, color3);
-			snprintf(payload, 1024, "%s \"t\": \" Alt:%.0fm Vs:%.1fm/s\",\"c\": \"%s\"}", payload, s->alt, s->vs, color4);
+			snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), " \"t\": \"OpenWX Info %s : \",\"c\": \"%s\"}, {", s->id, color4);	
+			snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), " \"t\": \"%.2fMHz %s \",\"c\": \"%s\"}, {", si->freq, si->launchsite, color2);	
+			snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), " \"t\": \"%.4f %.4f \",\"c\": \"%s\"}, {", s->lat, s->lon, color3);
+			snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), " \"t\": \" Alt:%.0fm Vs:%.1fm/s\",\"c\": \"%s\"}", s->alt, s->vs, color4);
 			
 		} else if( !isnan(s->lat) && !isnan(s->lon) && s->alt > sonde.config.iot.alarm_alt ) {
-			snprintf(payload, 1024, "%s \"t\": \"OpenWX Info %s : \",\"c\": \"%s\"}, {", payload, s->id, color4);	
-			snprintf(payload, 1024, "%s \"t\": \"%.2fMHz %s \",\"c\": \"%s\"}, {", payload, si->freq, si->launchsite, color2);	
-			snprintf(payload, 1024, "%s \"t\": \"%.4f %.4f \",\"c\": \"%s\"}, {", payload, s->lat, s->lon, color3);
-			snprintf(payload, 1024, "%s \"t\": \" Alt:%.1fm Vs:%.1fm/s\",\"c\": \"%s\"}", payload, s->alt, s->vs, color4);
+			snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), " \"t\": \"OpenWX Info %s : \",\"c\": \"%s\"}, {", s->id, color4);	
+			snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), " \"t\": \"%.2fMHz %s \",\"c\": \"%s\"}, {", si->freq, si->launchsite, color2);	
+			snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), " \"t\": \"%.4f %.4f \",\"c\": \"%s\"}, {", s->lat, s->lon, color3);
+			snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), " \"t\": \" Alt:%.1fm Vs:%.1fm/s\",\"c\": \"%s\"}", s->alt, s->vs, color4);
 		
 		} else if( !isnan(s->lat) && !isnan(s->lon) && (s->alt < sonde.config.iot.alarm_alt) && (s->vs < 0)) {
-			snprintf(payload, 1024, "%s \"t\": \"OpenWX Alarm %s : \",\"c\": \"%s\"}, {", payload, s->id, color1);
-			snprintf(payload, 1024, "%s \"t\": \"%.2fMHz %s \",\"c\": \"%s\"}, {", payload, si->freq, si->launchsite, color2);	
-			snprintf(payload, 1024, "%s \"t\": \"%.5f %.5f \",\"c\": \"%s\"}, {", payload, s->lat, s->lon, color3);
-			snprintf(payload, 1024, "%s \"t\": \" Alt:%.2fm Vs:%.1fm/s\",\"c\": \"%s\"}", payload, s->alt, s->vs, color4);		
+			snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), " \"t\": \"OpenWX Alarm %s : \",\"c\": \"%s\"}, {", s->id, color1);
+			snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), " \"t\": \"%.2fMHz %s \",\"c\": \"%s\"}, {", si->freq, si->launchsite, color2);	
+			snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), " \"t\": \"%.5f %.5f \",\"c\": \"%s\"}, {", s->lat, s->lon, color3);
+			snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), " \"t\": \" Alt:%.2fm Vs:%.1fm/s\",\"c\": \"%s\"}", s->alt, s->vs, color4);		
 		} 	
 	}
 	
 	/*
 	if( (s->alt < sonde.config.iot.alt)) {	
-		snprintf(payload, 1024, "%s \"t\": \" Alt:%.1fm Vs:%.1fm/s\",\"c\": \"%s\"}", payload, s->alt, s->vs, color4);
+		snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), " \"t\": \" Alt:%.1fm Vs:%.1fm/s\",\"c\": \"%s\"}", s->alt, s->vs, color4);
 	}
 	*/
 
 	// AWTRIX satinize and terminate the API params
-    snprintf(payload, 1024, "%s%s", payload, "]" ); // terminate text array string		
-    snprintf(payload, 1024, "%s%s%d", payload, ",\"pushIcon\": ",pushIcon);		
-    snprintf(payload, 1024, "%s%s%d", payload, ",\"repeat\": ",repeat);		
-    snprintf(payload, 1024, "%s%s", payload, "}" ); // terminate payload string	
+    snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), "%s", "]" ); // terminate text array string		
+    snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), "%s%d", ",\"pushIcon\": ",pushIcon);		
+    snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), "%s%d", ",\"repeat\": ",repeat);		
+    snprintf(payload + strlen(payload), sizeof(payload) - strlen(payload), "%s", "}" ); // terminate payload string	
 
     char topic[256];
     snprintf(topic, 256, "%s%s", this->iot_prefix, "notify");

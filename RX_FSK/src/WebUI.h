@@ -15,6 +15,17 @@
 #include <Arduino.h>
 #include <ESPAsyncWebServer.h>
 
+/* AsyncWebServer that turns a new connection away while the heap is short.
+ * The stock accept handler news an AsyncWebServerRequest unconditionally; with
+ * seven parallel browser requests on a 50 kB board that new threw bad_alloc
+ * in the async_tcp task and the receiver rebooted. A refused connection costs
+ * the browser one retry, a reboot costs the WiFi link. */
+class GuardedWebServer : public AsyncWebServer {
+public:
+  explicit GuardedWebServer(uint16_t port);
+};
+extern GuardedWebServer server;
+
 #define MAX_WIFI 10
 
 /* Known WiFi networks, read from /networks.txt by setupWifiList(). */
@@ -24,8 +35,15 @@ extern struct WifiNetwork {
   String pw;
 } networks[MAX_WIFI];
 
-/* Read /qrg.txt into sonde's channel list. */
+/* Read /qrg.txt into sonde's channel list. Only safe while the rx task is
+ * not decoding: at boot, or through applyChannelListReload(). */
 void setupChannelList();
+/* Set by the QRG page after it wrote /qrg.txt; loop() then rebuilds the
+ * channel list with the rx task parked (applyChannelListReload() in
+ * RX_FSK.ino). The web task must not rebuild it itself: addSonde() frees
+ * the decoder's per-channel data while the rx task may be writing it. */
+extern volatile bool channelListReloadPending;
+void applyChannelListReload();
 /* Read /networks.txt into networks[]. */
 void setupWifiList();
 /* Read /config.txt into sonde.config (via config_list[]). */

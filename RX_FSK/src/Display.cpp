@@ -3,11 +3,13 @@
 #include <U8g2lib.h>
 #include <SPIFFS.h>
 #include <axp20x.h>
+#include "Pmu.h"
 #include <MicroNMEA.h>
 #include "Display.h"
 #include "MySondy.h"
 #include "WifiMgr.h"
 #include "Sonde.h"
+#include "owx/OwxScreen.h"
 
 int readLine(Stream &stream, char *buffer, int maxlen);
 
@@ -25,7 +27,7 @@ extern const char *version_id;
 extern Sonde sonde;
 
 extern AXP20X_Class axp;
-extern bool axp192_found;
+extern bool pmu_found;
 extern SemaphoreHandle_t axpSemaphore;
 
 extern xSemaphoreHandle globalLock;
@@ -269,16 +271,36 @@ static const uint8_t *fl[] = {
 };
 
 
+/* OpenWX screens on the OLED: the renderer draws into owxCanvas, and
+   owxFlush() sends the 8x8 tiles that changed. */
+static OwxCanvas *owxCanvas = NULL;
+static U8x8Display *owxOled = NULL;
+static void owxFlush() { if(owxOled) owxOled->pushCanvas(); }
+
+void U8x8Display::pushCanvas() {
+	if(!u8x8 || !owxCanvas) return;
+	for(int r = 0; r < OwxCanvas::H / 8; r++)
+		for(int c = 0; c < OwxCanvas::W / 8; c++)
+			if(owxCanvas->takeDirty(c, r)) u8x8->drawTile(c, r, 1, (uint8_t *)owxCanvas->tile(c, r));
+}
+
 void U8x8Display::begin() {
-	Serial.printf("Init SSD1306 display %d %d\n", sonde.config.oled_scl, sonde.config.oled_sda);
+	Serial.printf("Init %s display SCL %d SDA %d RST %d addr 0x%02x\n", _type==2 ? "SH1106" : "SSD1306", sonde.config.oled_scl, sonde.config.oled_sda, sonde.config.oled_rst, sonde.oledAddr);
 	//u8x8 = new U8X8_SSD1306_128X64_NONAME_SW_I2C(/* clock=*/ sonde.config.oled_scl, /* data=*/ sonde.config.oled_sda, /* reset=*/ sonde.config.oled_rst); // Unbuffered, basic graphics, software I2C
 	if (_type==2) {
                	u8x8 = new U8X8_SH1106_128X64_NONAME_HW_I2C(/* reset=*/ sonde.config.oled_rst, /* clock=*/ sonde.config.oled_scl, /* data=*/ sonde.config.oled_sda); // Unbuffered, basic graphics, software I2C
 	} else { //__type==0 or anything else
 		u8x8 = new U8X8_SSD1306_128X64_NONAME_HW_I2C(/* reset=*/ sonde.config.oled_rst, /* clock=*/ sonde.config.oled_scl, /* data=*/ sonde.config.oled_sda); // Unbuffered, basic graphics, software I2C
 	} 
+	u8x8->setI2CAddress(sonde.oledAddr * 2);   // 0x3C or 0x3D, from the display probe
 	u8x8->begin();
 	if(sonde.config.tft_orient==3) u8x8->setFlipMode(true);
+	/* The frame buffer also carries the boot logo, so it exists even with
+	   the old screen files; the renderer only takes over with owxscreens. */
+	owxOled = this;
+	owxCanvas = new OwxCanvas();
+	owx.begin(owxCanvas, true, owxFlush);
+	if(!sonde.config.owxscreens) owx.disable();
 
 	fontlist = fl;
 	nfonts = sizeof(fl)/sizeof(uint8_t *);
@@ -287,6 +309,8 @@ void U8x8Display::begin() {
 
 void U8x8Display::clear() {
 	u8x8->clear();
+	if(owxCanvas) owxCanvas->panelCleared();
+	owx.invalidate();
 }
 
 
@@ -362,6 +386,11 @@ void U8x8Display::drawCentered(uint16_t y, const char *s) {
 
 void U8x8Display::welcome() {
 	u8x8->clear();
+	if(owxCanvas) {
+		owxCanvas->panelCleared();
+		owx.splashMono();
+		return;
+	}
 	/* Logo row: "OpenWX" + WiFi glyph + "TTGO", 12 tiles wide, centred.
 	 * FONT_LARGE is 1x2 tiles, so the glyph needs two tile rows as well. */
 	setFont(FONT_LARGE);
@@ -614,12 +643,14 @@ void ILI9225Display::begin() {
 	if(sonde.config.type == TYPE_M5_CORE2 || sonde.config.type == TYPE_M5_CORE)
 		tft->invertDisplay(true);
 #endif
+	if(sonde.config.owxscreens) owx.begin(tft);
 }
 
 void ILI9225Display::clear() {
 	SPI_MUTEX_LOCK();
 	tft->fillScreen(BLACK);
 	SPI_MUTEX_UNLOCK();
+	owx.invalidate();
 }
 
 // for now, 0=small=FreeSans9pt7b, 1=large=FreeSans18pt7b
@@ -1495,10 +1526,11 @@ void Display::drawID(DispEntry *de) {
 		if( TYPE_IS_DFM(sonde.si()->type) ) {
 			drawString(de, sonde.si()->d.id);
 		} else if (TYPE_IS_METEO(sonde.si()->type)) {
-			char sid[9];
-			sid[0]='M';
-			memcpy(sid+1, sonde.si()->d.id+2, 8);
-			sid[8] = 0;
+			// M10/M20 id is the printed serial; short form drops the dashes
+			const char *p = sonde.si()->d.ser;
+			char sid[12]; int n = 0;
+			for(; *p && n < 11; p++) if(*p != '-') sid[n++] = *p;
+			sid[n] = 0;
 			drawString(de, sid);
 		} else {
 			drawString(de, sonde.si()->d.id);
@@ -1892,7 +1924,7 @@ void Display::drawGPS(DispEntry *de) {
 void Display::drawBatt(DispEntry *de) {
 	float val;
 	char buf[30];
-	if (!axp192_found) {
+	if (!pmu_found) {
 		if (sonde.config.batt_adc<0) return;
 		switch (de->extra[0])
 		{
@@ -1910,41 +1942,38 @@ void Display::drawBatt(DispEntry *de) {
 	xSemaphoreTake( axpSemaphore, portMAX_DELAY );
 	switch(de->extra[0]) {
 	case 'S':
-		if(!axp.isBatteryConnect()) { 
-			if(axp.isVBUSPlug()) { strcpy(buf, "U"); }
+		if(!pmuBattConnected()) { 
+			if(pmuVbusIn()) { strcpy(buf, "U"); }
 			else { strcpy(buf, "N"); } // no battary
 		}
-		else if (axp.isChargeing()) { strcpy(buf, "C"); } // charging
+		else if (pmuCharging()) { strcpy(buf, "C"); } // charging
 		else { strcpy(buf, "B"); }  // battery, but not charging
 		break;
 	case 'V':
-		val = axp.getBattVoltage();
+		val = pmuBattVoltage();
 		snprintf(buf, 30, "%.2f%s", val/1000, de->extra+1);
 		break;
 	case 'C':
-		val = axp.getBattChargeCurrent();
+		val = pmuBattChargeCurrent();
+		if (isnan(val)) snprintf(buf, 30, "--%s", de->extra+1); else   /* AXP2101: not measured */
 		snprintf(buf, 30, "%.2f%s", val, de->extra+1);
 		break;
 	case 'D':
-		val = axp.getBattDischargeCurrent();
+		val = pmuBattDischargeCurrent();
+		if (isnan(val)) snprintf(buf, 30, "--%s", de->extra+1); else
 		snprintf(buf, 30, "%.2f%s", val, de->extra+1);
 		break;
 	case 'U':
-#if FEATURE_M5
-		if(sonde.config.type == TYPE_M5_CORE2) val = axp.getAcinVoltage(); else
-#endif
-		val = axp.getVbusVoltage();
+		val = pmuVbusVoltage();   // ACIN on the M5 Core2
 		snprintf(buf, 30, "%.2f%s", val/1000, de->extra+1);
 		break;
 	case 'I':
-#if FEATURE_M5
-		if(sonde.config.type == TYPE_M5_CORE2) val = axp.getAcinCurrent(); else
-#endif
-		val = axp.getVbusCurrent();
+		val = pmuVbusCurrent();   // ACIN on the M5 Core2
+		if (isnan(val)) snprintf(buf, 30, "--%s", de->extra+1); else
 		snprintf(buf, 30, "%.2f%s", val, de->extra+1);
 		break;
 	case 'T':
-		val = axp.getTemp();  // fixed in newer versions of libraray: -144.7 no longer needed here!
+		val = pmuTemp();
 		snprintf(buf, 30, "%.2f%s", val, de->extra+1);
 		break;
 	}
@@ -1959,7 +1988,24 @@ void Display::drawText(DispEntry *de) {
 	drawString(de, de->extra);
 }
 
+/* With the OpenWX screens on, the screen files only steer keys and timers:
+   every update goes to the OpenWX renderer, which follows the current
+   layout and redraws what changed. */
+static bool owxUpdate(DispInfo *layout) {
+	static DispInfo *shown = NULL;
+	if(!owx.active()) return false;
+	int scan = sonde.config.display[0];
+	if(layout != shown) {
+		shown = layout;
+		owx.select(layout->label ? layout->label : "",
+		           scan >= 0 && scan < disp.nLayouts && layout == &disp.layouts[scan]);
+	}
+	owx.update();
+	return true;
+}
+
 void Display::updateDisplayRSSI() {
+	if(owxUpdate(layout)) return;
 	for(DispEntry *di=layout->de; di->func != NULL; di++) {
 		if(di->func != disp.drawRSSI) continue;
 		di->func(di);
@@ -1968,6 +2014,9 @@ void Display::updateDisplayRSSI() {
 
 
 void Display::updateDisplayIP() {
+	/* May run from the WiFi event task; the OpenWX ip field catches up on
+	   the next main-loop update instead. */
+	if(owx.active()) return;
        for(DispEntry *di=layout->de; di->func != NULL; di++) {
                 if(di->func != disp.drawIP) continue;
 		Serial.printf("updateDisplayIP: %d %d\n",di->x, di->y);
@@ -1994,6 +2043,7 @@ void Display::drawLinkIcons() {
 }
 
 void Display::updateDisplay() {
+	if(owxUpdate(layout)) return;
 	calcGPS();
 	for(DispEntry *di=layout->de; di->func != NULL; di++) {
 		di->func(di);

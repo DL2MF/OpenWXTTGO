@@ -1,6 +1,3 @@
-#include <NimBLEDevice.h>
-
-
 // Configuration flags for including/excluding fuctionality from the compiled binary
 // set flag to 0 for exclude/1 for include
 
@@ -23,12 +20,20 @@
    core 3.x and changes the callback API MySondyBLE.cpp is written against.
    The Bluedroid stack bundled
    with the ESP32 core does NOT fit: it adds 717 kB, which is 109% of the
-   1.875 MB app partition. Leave the BLE flag at 0 until you have measured
-   NimBLE's flash and heap cost on your own build - free heap while decoding is
-   only around 75 kB and is already fragmented.
+   1.875 MB app partition. NimBLE fits: the PlatformIO build with BLE is about
+   1.43 MB. Free heap while decoding is only around 75 kB and fragmented, so
+   watch it when adding BLE features.
 */
 #define FEATURE_MYSONDY 1
 #define FEATURE_MYSONDY_BLE 1
+
+/* The Arduino IDE only links a library if a sketch file includes its header
+   on a path the preprocessor actually takes. MySondyBLE.cpp checks for the
+   header with __has_include first, which hides it from that scan, so name it
+   here. Only when BLE is on: a build without BLE must not need NimBLE. */
+#if FEATURE_MYSONDY && FEATURE_MYSONDY_BLE
+#include <NimBLEDevice.h>
+#endif
 
 #define FEATURE_RS92 1
 

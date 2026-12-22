@@ -77,6 +77,8 @@ var CFG = [
   ["m10m20.rxbw", "M10/M20 RX", "num", 0, 0, 3],
   ["mp3h.agcbw", "MP3H AGC", "num", 0, 0, 3],
   ["mp3h.rxbw", "MP3H RX", "num", 0, 0, 3],
+  ["imet4.agcbw", "iMet-4 AGC", "num", 0, 0, 3],
+  ["imet4.rxbw", "iMet-4 RX", "num", 0, 0, 3],
   ["!", "Bandwidths are in Hz and are rounded to the nearest value the SX1278 supports.", 0, 0, 0, 12]
 ]],
 
@@ -121,6 +123,8 @@ var CFG = [
 ]],
 
 ["Display", "bi-display", [
+  ["owxscreens", "Screen style", "sel", [[1,"OpenWX (built in)"],[0,"Screen set files"]],
+   "OpenWX: fixed modern screens (TFT, M5, OLED). The screen set still decides key actions and timers.", 4],
   ["screenfile", "Screen set", "sel", [[0,"Automatic"],[1,"1"],[2,"2"],[3,"3"],[4,"4"],[5,"5"]],
    "One set per display controller and orientation; Automatic picks by board.", 4],
   ["norx_timeout", "No-RX timeout (s)", "num", [-1,3600,1], "-1 disables the timeout", 4],

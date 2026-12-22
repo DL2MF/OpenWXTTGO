@@ -74,7 +74,6 @@ String translateEncryptionType(wifi_auth_mode_t encryptionType) {
 
 t_wifi_state wifi_state = WIFI_DISABLED;
 
-extern AsyncWebServer server;      /* WebUI.cpp */
 extern WiFiServer rdzserver;       /* RX_FSK.ino */
 extern boolean mqttEnabled;        /* RX_FSK.ino */
 
@@ -279,8 +278,11 @@ void wifiConnect(int16_t res) {
   }
   WiFi.scanDelete();
   if (bestEntry >= 0) {
-    Serial.printf("WiFi Connecting BSSID: %02X:%02X:%02X:%02X:%02X:%02X SSID: %s PW %s Channel: %d (RSSI %d)\n", bestBSSID[0], bestBSSID[1], bestBSSID[2], bestBSSID[3], bestBSSID[4], bestBSSID[5], fetchWifiSSID(bestEntry), fetchWifiPw(bestEntry), bestChannel, bestRSSI);
+    Serial.printf("WiFi Connecting BSSID: %02X:%02X:%02X:%02X:%02X:%02X SSID: %s Channel: %d (RSSI %d)\n", bestBSSID[0], bestBSSID[1], bestBSSID[2], bestBSSID[3], bestBSSID[4], bestBSSID[5], fetchWifiSSID(bestEntry), bestChannel, bestRSSI);
     WiFi.begin(fetchWifiSSID(bestEntry), fetchWifiPw(bestEntry), bestChannel, bestBSSID);
+    /* Modem sleep drops and delays packets; on a weak link (-77 dBm) the
+       WebUI stalled. The receiver is mains/USB powered anyway. */
+    WiFi.setSleep(false);
     wifi_state = WIFI_CONNECT;
   } else {
     // rescan
@@ -428,11 +430,12 @@ void loopWifiScan() {
   int lastl = (disph / dispys - 2) * dispys;
   if (index >= 0) { // some network was found
     Serial.print("Connecting to: "); Serial.print(fetchWifiSSID(index));
-    Serial.print(" with password "); Serial.println(fetchWifiPw(index));
+    Serial.println();
 
     disp.rdis->drawString(0, lastl, "Conn:");
     disp.rdis->drawString(6 * dispxs, lastl, fetchWifiSSID(index));
     WiFi.begin(fetchWifiSSID(index), fetchWifiPw(index));
+    WiFi.setSleep(false);
     while (WiFi.status() != WL_CONNECTED && cnt < MAXWIFIDELAY)  {
       delay(500);
       Serial.print(".");

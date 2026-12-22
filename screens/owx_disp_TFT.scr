@@ -1,0 +1,169 @@
+# OpenWXTTGO screens - 2.0" TFT, ILI9225, 220x176 landscape
+# Checked and previewed by tools/screentool.py. y of text is the baseline.
+
+target tft 220 176 color
+
+font label owx/InterMedium9.h
+font small owx/InterMedium11.h
+font value owx/InterSemiBold15.h
+font hero  owx/InterSemiBold26.h
+font serial owx/InterSemiBold13.h
+
+# OpenWX palette (web UI and OpenWXDeck)
+color bg     101418
+color card   1a2129
+color edge   2c3642
+color text   e6ebf0
+color muted  8d99a6
+color accent 667eea
+color blue   4299e1
+color green  28a745
+color amber  d97706
+color red    dc3545
+
+########################################################################
+screen Scan
+  fill bg
+  # status bar
+  panel 0 0 220 16 fill=card
+  line  0 16 219 16 edge
+  field 4 12 label text call
+  badge 66 2 34 12 amber label bg mode
+  field 104 12 label muted chan
+  icon 152 3 gps ok=green off=red
+  icon 168 4 wifi ok=green off=amber
+  icon 186 3 ble ok=blue off=edge
+  icon 199 4 batt ok=text
+  # frequency
+  panel 4 20 212 52 r=6 fill=card line=edge
+  text  10 32 label muted "SCANNING   MHz"
+  field 10 64 hero text freq
+  badge 170 24 42 13 accent label text type
+  # launch site
+  panel 4 76 212 36 r=6 fill=card line=edge
+  text  10 87 label muted "LAUNCH SITE"
+  field 10 107 value text site
+  # small tiles
+  panel 4 116 68 36 r=6 fill=card line=edge
+  text  10 127 label muted "CHANNEL"
+  field 10 147 value text chan
+  panel 76 116 68 36 r=6 fill=card line=edge
+  text  82 127 label muted "RSSI dBm"
+  field 82 143 value text rssi
+  bar   82 146 56 3 rssi min=-125 max=-60 on=green off=edge
+  panel 148 116 68 36 r=6 fill=card line=edge
+  text  154 127 label muted "GPS SATS"
+  field 154 147 value text sats
+  # footer
+  field 4 170 label muted ip
+  text  120 170 label muted "B1 next   B2 screen" w=96 align=r
+
+########################################################################
+screen Decode
+  fill bg
+  panel 0 0 220 16 fill=card
+  line  0 16 219 16 edge
+  field 4 12 label text call
+  badge 66 2 34 12 green label bg mode
+  field 104 12 label muted chan
+  icon 152 3 gps ok=green off=red
+  icon 168 4 wifi ok=green off=amber
+  icon 186 3 ble ok=blue off=edge
+  icon 199 4 batt ok=text
+  # frequency, type and serial
+  panel 4 20 212 52 r=6 fill=card line=edge
+  text  10 32 label muted "FREQUENCY   MHz"
+  field 10 64 hero text freq
+  badge 170 24 42 13 accent label text type
+  field 110 64 serial text serial w=100 align=r
+  # tiles, row 1
+  panel 4 76 68 36 r=6 fill=card line=edge
+  text  10 87 label muted "ALT m"
+  field 10 107 value text alt
+  panel 76 76 68 36 r=6 fill=card line=edge
+  text  82 87 label muted "CLIMB m/s"
+  field 82 107 value blue vs
+  panel 148 76 68 36 r=6 fill=card line=edge
+  text  154 87 label muted "SPEED km/h"
+  field 154 107 value text hs
+  # tiles, row 2
+  panel 4 116 68 36 r=6 fill=card line=edge
+  text  10 127 label muted "DIST km"
+  field 10 147 value text dist
+  panel 76 116 68 36 r=6 fill=card line=edge
+  text  82 127 label muted "BEARING"
+  field 82 147 value text bearing
+  panel 148 116 68 36 r=6 fill=card line=edge
+  text  154 127 label muted "RSSI dBm"
+  field 154 143 value text rssi
+  bar   154 146 56 3 rssi min=-125 max=-60 on=green off=edge
+  # footer: reception history and keys
+  hist  4 160 96 10 quality ok=green err=amber none=edge
+  text  120 170 label muted "B1 next   B2 screen" w=96 align=r
+
+########################################################################
+screen Chase
+  fill bg
+  panel 0 0 220 16 fill=card
+  line  0 16 219 16 edge
+  field 4 12 label text call
+  badge 66 2 34 12 green label bg mode
+  field 104 12 label muted chan
+  icon 152 3 gps ok=green off=red
+  icon 168 4 wifi ok=green off=amber
+  icon 186 3 ble ok=blue off=edge
+  icon 199 4 batt ok=text
+  # compass: arrow points to the sonde, north up
+  panel 4 20 116 134 r=6 fill=card line=edge
+  compass 62 90 50 sondebearing fg=muted bg=card arrow=accent
+  text  58 60 label muted "N"
+  field 10 150 serial text serial w=104 align=c
+  # numbers
+  panel 124 20 92 42 r=6 fill=card line=edge
+  text  130 31 label muted "DISTANCE km"
+  field 130 55 value text dist
+  panel 124 66 92 42 r=6 fill=card line=edge
+  text  130 77 label muted "BEARING"
+  field 130 101 value text bearing
+  panel 124 112 92 42 r=6 fill=card line=edge
+  text  130 123 label muted "ALT m"
+  field 130 147 value text alt
+  text  120 170 label muted "B1 next   B2 screen" w=96 align=r
+
+########################################################################
+screen Battery
+  fill bg
+  panel 0 0 220 16 fill=card
+  line  0 16 219 16 edge
+  field 4 12 label text call
+  badge 66 2 34 12 green label bg mode
+  field 104 12 label muted chan
+  icon 152 3 gps ok=green off=red
+  icon 168 4 wifi ok=green off=amber
+  icon 186 3 ble ok=blue off=edge
+  icon 199 4 batt ok=text
+  panel 4 20 212 52 r=6 fill=card line=edge
+  text  10 32 label muted "BATTERY   V"
+  field 10 60 hero text battv
+  badge 136 24 76 13 accent label text battstat
+  field 150 60 value text battpct unit=" %" w=60 align=r
+  bar   10 64 200 4 battpct min=0 max=100 on=green off=edge
+  panel 4 76 68 36 r=6 fill=card line=edge
+  text  10 87 label muted "CHARGE mA"
+  field 10 107 value text chargei
+  panel 76 76 68 36 r=6 fill=card line=edge
+  text  82 87 label muted "DISCHG mA"
+  field 82 107 value text dischargei
+  panel 148 76 68 36 r=6 fill=card line=edge
+  text  154 87 label muted "TEMP °C"
+  field 154 107 value text ictemp
+  panel 4 116 68 36 r=6 fill=card line=edge
+  text  10 127 label muted "USB V"
+  field 10 147 value text usbv
+  panel 76 116 68 36 r=6 fill=card line=edge
+  text  82 127 label muted "USB mA"
+  field 82 147 value text usbi
+  panel 148 116 68 36 r=6 fill=card line=edge
+  text  154 127 label muted "GPS SATS"
+  field 154 147 value text sats
+  text  120 170 label muted "B1 next   B2 screen" w=96 align=r

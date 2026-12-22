@@ -12,6 +12,7 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <time.h>
+#include <sys/time.h>
 
 #include "FEATURE_SONDEHUB.h"
 #include "Uplink.h"
@@ -33,12 +34,8 @@ static const char *shSoftwareName() {
 }
 static const char *shSoftwareVersion() {
   if (sonde.config.sondehub.swversion[0]) return sonde.config.sondehub.swversion;
-  /* The same string the map popup and the About box show - "2.43" - not the
-     build date. version_id is a build identifier, which is not what a
-     "software_version" field is for. */
-  static char v[12];
-  snprintf(v, sizeof(v), "%d.%d", SPIFFS_MAJOR, SPIFFS_MINOR);
-  return v;
+  /* The release number the map popup and the About box show, "3.1.001". */
+  return version_short;
 }
 
 #if FEATURE_SONDEHUB
@@ -360,7 +357,9 @@ void sondehub_send_data(WiFiClient * client, SondeInfo * s, struct st_sondehub *
 
   struct tm timeinfo;
   time_t now;
-  time(&now);
+  struct timeval tvnow;
+  gettimeofday(&tvnow, NULL);   // time_received to the millisecond, as auto_rx
+  now = tvnow.tv_sec;
   gmtime_r(&now, &timeinfo);
   if (timeinfo.tm_year <= (2016 - 1900)) {
     Serial.println("Failed to obtain time");
@@ -400,7 +399,8 @@ void sondehub_send_data(WiFiClient * client, SondeInfo * s, struct st_sondehub *
 
   //  DFM uses UTC. Most of the other radiosondes use GPS time
   // SondeHub expect datetime to be the same time sytem as the sonde transmits as time stamp
-  if ( realtype == STYPE_RS41 || realtype == STYPE_RS92 || realtype == STYPE_M20 ) {
+  // only where the sonde sent GPS time (RS41 0x7C, RS92, M20); RS41 X-series sends UTC
+  if ( s->d.timeRef == TIMEREF_GPS ) {
     t += 18;	// convert back to GPS time from UTC time +18s
   }
 
@@ -416,10 +416,10 @@ void sondehub_send_data(WiFiClient * client, SondeInfo * s, struct st_sondehub *
           "\"software_name\": \"%s\","
           "\"software_version\": \"%s\","
           "\"uploader_callsign\": \"%s\","
-          "\"time_received\": \"%04d-%02d-%02dT%02d:%02d:%02d.000Z\","
+          "\"time_received\": \"%04d-%02d-%02dT%02d:%02d:%02d.%03dZ\","
           "\"manufacturer\": \"%s\","
           "\"serial\": \"%s\","
-          "\"datetime\": \"%04d-%02d-%02dT%02d:%02d:%02d.000Z\","
+          "\"datetime\": \"%04d-%02d-%02dT%02d:%02d:%02d.%03dZ\","
           "\"lat\": %.5f,"
           "\"lon\": %.5f,"
           "\"alt\": %.5f,"
@@ -431,13 +431,20 @@ void sondehub_send_data(WiFiClient * client, SondeInfo * s, struct st_sondehub *
           "\"frame\": %d,"
           "\"type\": \"%s\",",
           shSoftwareName(), shSoftwareVersion(), conf->callsign,
-          timeinfo.tm_year + 1900, timeinfo.tm_mon + 1, timeinfo.tm_mday, timeinfo.tm_hour, timeinfo.tm_min, timeinfo.tm_sec,
+          timeinfo.tm_year + 1900, timeinfo.tm_mon + 1, timeinfo.tm_mday, timeinfo.tm_hour, timeinfo.tm_min, timeinfo.tm_sec, (int)(tvnow.tv_usec / 1000),
           manufacturer_string[realtype], s->d.ser,
-          ts.tm_year + 1900, ts.tm_mon + 1, ts.tm_mday, ts.tm_hour, ts.tm_min, ts.tm_sec,
+          ts.tm_year + 1900, ts.tm_mon + 1, ts.tm_mday, ts.tm_hour, ts.tm_min, ts.tm_sec, (int)(s->d.ms % 1000),   /* fraction kept (upstream #595) */
           (float)s->d.lat, (float)s->d.lon, (float)s->d.alt, (float)s->freq, (float)s->d.hs, (float)s->d.vs,
-          (float)s->d.dir, -((float)s->rssi / 2), s->d.vframe, sondeTypeStrSH[realtype]
+          (float)s->d.dir, -((float)s->rssi / 2), s->d.vframe,
+          (realtype == STYPE_IMET4 && s->d.subtype == 1) ? "iMet-1" : sondeTypeStrSH[realtype]
          );
   w += strlen(w);
+
+  /* time base of datetime, as auto_rx sends it (only where the decoder knows it) */
+  if (s->d.timeRef == TIMEREF_GPS || s->d.timeRef == TIMEREF_UTC) {
+    sprintf(w, "\"ref_datetime\": \"%s\",", s->d.timeRef == TIMEREF_GPS ? "GPS" : "UTC");
+    w += strlen(w);
+  }
 
   // Only send sats if not M20
   if (realtype != STYPE_M20) {

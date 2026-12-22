@@ -12,6 +12,7 @@
 
 #include <Arduino.h>
 #include <axp20x.h>
+#include "Pmu.h"
 #include <esp_bt.h>
 #include "MySondy.h"
 #include "Tune.h"
@@ -23,7 +24,7 @@
 #include "VersionInfo.h"
 
 extern AXP20X_Class axp;
-extern bool axp192_found;
+extern bool pmu_found;
 extern SemaphoreHandle_t axpSemaphore;
 
 
@@ -84,9 +85,9 @@ static int mysondyBwIndex(int hz) {
 #define BATT_MV_MAX 4500
 
 static int battMv() {
-  if (!axp192_found) return 0;
+  if (!pmu_found) return 0;
   xSemaphoreTake(axpSemaphore, portMAX_DELAY);
-  int mv = (int)axp.getBattVoltage();
+  int mv = (int)pmuBattVoltage();
   xSemaphoreGive(axpSemaphore);
   if (mv < BATT_MV_MIN || mv > BATT_MV_MAX) return 0;
   return mv;

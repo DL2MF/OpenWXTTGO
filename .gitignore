@@ -47,3 +47,11 @@ RX_FSK/data/networks.txt.local
 _xfer.tgz
 _xfer_libs.tgz
 _tools/
+
+# Python caches, editor files with local paths, transfer archives
+__pycache__/
+*.pyc
+.vscode/c_cpp_properties.json
+.vscode/launch.json
+_xfer*.tgz
+architecture-overview.md

@@ -15,21 +15,25 @@
 # TTGO v2:  SDA=21 SCL=22, RST=16
 # T-BEAM, OLED: SDA=21, SCL=22, RST=16
 # T-BEAM, ILI9225: SDA=4, CLK=21, RS=2, RST=22, CS=0
-# No specification in config file: try autodetection (gpio4 pin level at startup)
+# No specification in config file: autodetection at every start (GPIO levels,
+# then an I2C probe for an SSD1306/SH1106 OLED at 0x3C/0x3D on 21/22 and 4/15).
+# Leave disptype, board and the pins commented out unless autodetection fails.
 #
-# disptype: 0=OLED, 1=ILI9225
-disptype=1
-# boardtype: 0=TTGO, 1=M5 Core, 2=M5 Basic
-board=1
+# disptype: 0=OLED (SSD1306 128x64), 2=OLED SH1106, 1=ILI9225 (220x176), 3=ILI9341, 4=ILI9342 (320x240)
+#disptype=0
+# board: 0=autodetect, 1=M5 Core2, 2=M5 Core Basic/Gray, 3=TTGO v1/Heltec,
+# 4=TTGO v2.1, 5=T-Beam 1.0 OLED, 6=T-Beam 1.0 SPI TFT, 7=T-Beam 0.7 OLED,
+# 8=T-Beam 0.7 SPI TFT. Set it only if autodetection picks the wrong board.
+board=0
 #oled_sda=4
 #oled_scl=21
 #oled_rst=22
-tft_rs=2
-tft_cs=0
+#tft_rs=2
+#tft_cs=0
 rxlat=52.00
 rxlon=10.00
-rxalt=59
-tft_orient=3
+rxalt=50
+tft_orient=1
 #tft_spifreq=40000000
 #gps_rxd=-1
 #gps_txd=-1
@@ -44,7 +48,14 @@ debug=0
 wifi=3
 # which screens file to use (0: automated selection based on display type and orientation, i>0: screens${i}.txt
 # predefined: 1: for OLED, 2: for ILI9225; 3: for ILI9225 (portrait mode); 4: for ILI9431; 5: for ILI9431 (portrait mode)
-screenfile=2
+#screenfile=2
+# owxscreens: 1=OpenWX screens (built in, default), 0=classic screens from the screens file.
+# OpenWX runs on the 0.96" OLED (SSD1306/SH1106 128x64) and on a TFT in landscape
+# (tft_orient=1 or 3): ILI9225 220x176 or ILI9341/M5 320x240.
+# Portrait TFTs fall back to the screens file. The screens file and
+# display= still choose which screen comes next: a layout named Scan* -> Scan,
+# Peilung*/Chase*/Compass* -> Chase, Batt* -> Battery, anything else -> Decode.
+owxscreens=1
 # display configuration. List of "displays"
 # first entry: "Scanner" display
 # second entry: default "Receiver" display
@@ -85,7 +96,7 @@ ephftp=igs.bkg.bund.de/IGS/BRDC/
 # mqtt settings
 #-------------------------------#
 # data not sanitized / quality checked, outliers not filtered out
-mqtt.active=1
+mqtt.active=0
 mqtt.id=NOCALL-12
 mqtt.host=gate.openwx.de
 mqtt.port=8883
@@ -99,16 +110,12 @@ mqtt.prefix=OPENWXTTGO/NOCALL-12
 sondehub.active=0
 sondehub.chase=0
 sondehub.host=api.v2.sondehub.org
-sondehub.callsign=N0CALL
+sondehub.callsign=NOCALL-12
 sondehub.antenna=
 sondehub.email=
 #-------------------------------#
 # Sondehub freq import settings
 #-------------------------------#
-shfimp.active=0
-shfimp.interval=60
-shfimp.maxdist=150
-shfimp.maxage=6
 #-------------------------------#
 # EOF
 #-------------------------------#

@@ -16,6 +16,7 @@
 #include "WebUI.h"
 #include "MySondy.h"
 #include <memory>
+#include <esp_heap_caps.h>
 #include "../features.h"
 #include "VersionInfo.h"
 #include "MainState.h"
@@ -35,9 +36,34 @@
 #include <axp20x.h>
 
 extern AXP20X_Class axp;
-extern bool axp192_found;
+extern bool pmu_found;
 
-AsyncWebServer server(80);
+#define ACCEPT_MIN_FREE  16384
+#define ACCEPT_MIN_BLOCK 4096
+static uint32_t acceptRefused = 0;
+
+GuardedWebServer::GuardedWebServer(uint16_t port) : AsyncWebServer(port) {
+  _server.onClient([](void *s, AsyncClient *c) {
+    if (c == NULL) return;
+    size_t freeHeap = ESP.getFreeHeap();
+    size_t largest = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
+    AsyncWebServerRequest *r = NULL;
+    if (freeHeap >= ACCEPT_MIN_FREE && largest >= ACCEPT_MIN_BLOCK) {
+      c->setRxTimeout(3);
+      r = new (std::nothrow) AsyncWebServerRequest((AsyncWebServer *)s, c);
+    }
+    if (r == NULL) {
+      if ((acceptRefused++ % 10) == 0)
+        Serial.printf("WebUI: connection refused, heap %u largest %u (#%u)\n",
+                      (unsigned)freeHeap, (unsigned)largest, (unsigned)acceptRefused);
+      c->close(true);
+      c->free();
+      delete c;
+    }
+  }, this);
+}
+
+GuardedWebServer server(80);
 
 /* defined in RX_FSK.ino */
 extern unsigned long totalFrames;
@@ -84,6 +110,7 @@ int readLine(Stream &stream, char *buffer, int maxlen) {
 char message[MESSAGE_BUFSZ]; //needs to be large enough for all forms (not checked in code)
 
 unsigned long pendingReboot = 0;
+volatile bool channelListReloadPending = false;
 // QRG form is currently about 24kb with 100 entries
 
 ///////////////////////// Functions for Reading / Writing QRG list from/to qrg.txt
@@ -123,6 +150,9 @@ void setupChannelList() {
     }
     else if (space[1] == '3') {
       type = STYPE_MP3H;
+    }
+    else if (space[1] == 'I') {
+      type = STYPE_IMET4;
     }
     else continue;
     int active = space[3] == '+' ? 1 : 0;
@@ -178,6 +208,15 @@ const char *createQRGForm() {
   return message;
 }
 
+static const char *createQRGWait() {
+  char *ptr = message;
+  strcpy(ptr, HTMLHEAD);
+  strcat(ptr, "<meta http-equiv=\"refresh\" content=\"1;url=qrg.html\"></head>"
+              "<body><div class=\"owx-card owx-compact\"><div class=\"owx-card-title\">"
+              "Scan list saved <span class=\"owx-sub\">applying...</span></div></div></body></html>");
+  return message;
+}
+
 const char *handleQRGPost(AsyncWebServerRequest * request) {
   char label[10];
   // parameters: a_i, f_1, t_i  (active/frequency/type)
@@ -219,7 +258,7 @@ const char *handleQRGPost(AsyncWebServerRequest * request) {
   file.close();
 
   Serial.println("Channel setup finished\n");
-  setupChannelList();
+  channelListReloadPending = true;   /* loop() applies it, see WebUI.h */
   return "";
 }
 
@@ -254,9 +293,7 @@ void setupWifiList() {
   nNetworks = i;
   Serial.print(i); Serial.println(" networks in networks.txt\n");
   for (int j = 0; j < i; j++) {
-    Serial.print(networks[j].id);
-    Serial.print(": ");
-    Serial.println(networks[j].pw);
+    Serial.println(networks[j].id);   /* never the password */
   }
 }
 
@@ -393,6 +430,7 @@ void addSondeStatus(char *ptr, int i)
     case STYPE_M10:  badge = "owx-m10";  break;
     case STYPE_M20:  case STYPE_M10M20: badge = "owx-m20"; break;
     case STYPE_MP3H: badge = "owx-mp3h"; break;
+    case STYPE_IMET4: badge = "owx-imet"; break;
     default: break;
   }
   bool live = s->d.validID;
@@ -405,7 +443,7 @@ void addSondeStatus(char *ptr, int i)
   strcat(ptr, "<div class=\"owx-grid\">");
   sprintf(ptr + strlen(ptr), "<div class=\"owx-kv\"><span class=\"k\">Sonde ID</span><span class=\"v\">%s</span></div>",
           live ? s->d.id : "&mdash;");
-  if (live && (TYPE_IS_DFM(s->type) || TYPE_IS_METEO(s->type) || s->type == STYPE_MP3H))
+  if (live && strcmp(s->d.id, s->d.ser) != 0 && (TYPE_IS_DFM(s->type) || TYPE_IS_METEO(s->type) || s->type == STYPE_MP3H || s->type == STYPE_IMET4))
     sprintf(ptr + strlen(ptr), "<div class=\"owx-kv\"><span class=\"k\">Serial</span><span class=\"v\">%s</span></div>", s->d.ser);
   sprintf(ptr + strlen(ptr), "<div class=\"owx-kv\"><span class=\"k\">Launch site</span><span class=\"v\">%s</span></div>",
           *s->launchsite ? s->launchsite : "&mdash;");
@@ -565,7 +603,7 @@ const char *createLiveJson() {
     float batt = lastBattVoltage;
 
     const char *call = stationCallsign();
-    const char *board = boardName(sonde.fingerprint, fingerprintValue, fingerprintText);
+    const char *board = hardwareName(sonde.config.board, sonde.fingerprint, fingerprintValue, fingerprintText);
     const char *antenna = "";
     /* one buffer per argument: they are all evaluated before the call, so
        reusing jbuf made two fields print the same string */
@@ -575,7 +613,7 @@ const char *createLiveJson() {
 #elif FEATURE_SONDEHUB
     antenna = sonde.config.sondehub.antenna;
 #endif
-    sprintf(ptr + strlen(ptr), ", \"rx\": {\"name\": \"%s\", \"version\": \"%s\", \"fs\": \"%c%d\", \"call\": \"%s\", \"board\": \"%s\", \"antenna\": \"%s\", \"radio\": \"SX1276/78 FSK\", \"uptime\": %lu, \"heap\": %u, \"ip\": \"%s\", \"ap\": %d, \"wifirssi\": %d, \"nsonde\": %d, \"current\": %d, \"frames\": %lu, \"eph\": \"%s\", \"host\": \"%s\", \"map\": \"%s\", \"batt\": %.2f, \"nmea\": \"%s\", \"sw\": \"%s %d.%d\", \"mqtt\": %d, \"shub\": %d, \"shubinfo\": \"%s\", \"fstotal\": %u, \"fsused\": %u, \"heapsize\": %u, \"cpu\": %d, \"today\": %lu}",
+    sprintf(ptr + strlen(ptr), ", \"rx\": {\"name\": \"%s\", \"version\": \"%s\", \"fs\": \"%c%d\", \"call\": \"%s\", \"board\": \"%s\", \"antenna\": \"%s\", \"radio\": \"SX1276/78 FSK\", \"uptime\": %lu, \"heap\": %u, \"ip\": \"%s\", \"ap\": %d, \"wifirssi\": %d, \"nsonde\": %d, \"current\": %d, \"frames\": %lu, \"eph\": \"%s\", \"host\": \"%s\", \"map\": \"%s\", \"batt\": %.2f, \"nmea\": \"%s\", \"sw\": \"%s %s\", \"mqtt\": %d, \"shub\": %d, \"shubinfo\": \"%s\", \"fstotal\": %u, \"fsused\": %u, \"heapsize\": %u, \"cpu\": %d, \"today\": %lu}",
             version_name, version_id, SPIFFS_MAJOR + 'A' - 1, SPIFFS_MINOR,
             jsonstr(call, jbuf, sizeof(jbuf)),
             jsonstr(board, jbuf2, sizeof(jbuf2)),
@@ -585,7 +623,7 @@ const char *createLiveJson() {
             sonde.config.maxsonde, sonde.currentSonde, totalFrames, ephtxt[ephstate],
             jsonstr(sonde.config.mdnsname, jbuf4, sizeof(jbuf4)), map_name,
             batt, jsonstr(lastnmea, jbuf5, sizeof(jbuf5)),
-            version_name, SPIFFS_MAJOR, SPIFFS_MINOR,
+            version_name, version_short,
             mqttHealth(), sondehubHealth(), sondehubDetail(),
             (unsigned)SPIFFS.totalBytes(), (unsigned)SPIFFS.usedBytes(),
             (unsigned)ESP.getHeapSize(), sysLoadCpuPercent(), framesToday);
@@ -679,6 +717,7 @@ struct st_configitems config_list[] = {
   {"rxlon", -7, &sonde.config.rxlon},
   {"rxalt", -7, &sonde.config.rxalt},
   {"screenfile", 0, &sonde.config.screenfile},
+  {"owxscreens", 0, &sonde.config.owxscreens},
   {"display", -6, sonde.config.display},
   /* Spectrum display settings */
   {"spectrum", 0, &sonde.config.spectrum},
@@ -699,6 +738,8 @@ struct st_configitems config_list[] = {
   {"m10m20.rxbw", 0, &sonde.config.m10m20.rxbw},
   {"mp3h.agcbw", 0, &sonde.config.mp3h.agcbw},
   {"mp3h.rxbw", 0, &sonde.config.mp3h.rxbw},
+  {"imet4.agcbw", 0, &sonde.config.imet4.agcbw},
+  {"imet4.rxbw", 0, &sonde.config.imet4.rxbw},
   {"ephftp", 79, &sonde.config.ephftp},
   /* Station identity and position */
   {"call", 15, &sonde.config.call},
@@ -1270,26 +1311,201 @@ const char *sendGPX(AsyncWebServerRequest * request) {
  * the transfer and is freed with it - message[] may be rebuilt by the next
  * request while this one is still streaming.
  */
+/* Heap guard for generated replies.
+ *
+ * A crash on 2026-11-11 (abort, bad_alloc) was decoded to
+ * AsyncWebServerRequest::_parseReqHeader -> new AsyncWebHeader in the
+ * async_tcp task: an HTTP request arrived while the heap was at ~10 kB.
+ * The live map polls live.json every second; when a reply is slow, the
+ * next polls overlap, each holding a ~3 kB copy plus up to 5.7 kB of lwIP
+ * send buffer, and the heap runs dry. ESPAsyncWebServer 1.2.3 does not
+ * catch a failed `new`, so the next request aborts the firmware.
+ *
+ * So: at most SENDBODY_MAX_INFLIGHT generated bodies on the wire at once,
+ * and none at all when the free heap would drop below
+ * SENDBODY_HEAP_RESERVE (lwIP, MQTT and the next request need it) or the
+ * copy has no contiguous block to go into. Anything else gets a short 503 at once; the
+ * browser simply retries on its next poll. sendBody() only runs in the
+ * async_tcp task, and the deleter below runs there as well. */
+#define SENDBODY_MAX_INFLIGHT 2
+#define SENDBODY_HEAP_RESERVE 12288
+static int sendBodyInflight = 0;
+static uint32_t sendBodyRefused = 0;
+
+/* SPIFFS files without a malloc per TCP segment.
+ *
+ * AsyncFileResponse (ESPAsyncWebServer 1.2.3) mallocs a buffer as large as the
+ * TCP send window (5.7 kB) on every ACK. A browser opening index.html fetches
+ * six files at once; on a board with ~50 kB free in client mode the largest
+ * block fell to 1.5-4 kB, every malloc failed, and each transfer stalled until
+ * the browser gave up (about.js/style.css NS_BINDING_ABORTED, then "selTab is
+ * not defined"). This response reads the file into one static buffer (all
+ * callbacks run in the single async_tcp task) and bounds what is in flight:
+ * at most FILE_WINDOW bytes unacknowledged per connection (four segments, so
+ * a lost one is resent by fast retransmit instead of a seconds-long timeout on
+ * a weak link) and FILE_BUDGET over all file transfers together, so six
+ * parallel downloads cannot take the heap. Generated pages (sendBody) go
+ * through the same class and budget: as AsyncChunkedResponse they each
+ * malloc'd 5.7 kB per ACK on top of their copy, which is what still took the
+ * largest free block down to 0.5 kB with seven parallel requests. A pause on
+ * a small heap block stalled transfers into timeouts and was dropped again. */
+#define FILE_CHUNK  2872    /* read size: two TCP segments */
+#define FILE_SEG    1436
+#define FILE_WINDOW (4 * FILE_SEG)
+#define FILE_BUDGET (6 * FILE_SEG)
+static uint8_t fileChunkBuf[FILE_CHUNK];
+static size_t fileInflightTotal = 0;
+
+class LowMemFileResponse : public AsyncWebServerResponse {
+  File _file;
+  std::shared_ptr<char> _mem;   /* generated page (sendBody) instead of a file */
+  String _head;
+  size_t _counted = 0;    /* our share of fileInflightTotal */
+  void _account() {
+    size_t now = _writtenLength - _ackedLength;
+    fileInflightTotal = fileInflightTotal - _counted + now;
+    _counted = now;
+  }
+public:
+  LowMemFileResponse(const String &path, const char *type) {
+    _code = 200;
+    _file = SPIFFS.open(path, "r");
+    if (!_file || _file.isDirectory()) {
+      _code = 404;
+      _contentLength = 0;
+    } else {
+      _contentLength = _file.size();
+    }
+    _contentType = type;
+    _sendContentLength = true;
+    _chunked = false;
+  }
+  LowMemFileResponse(std::shared_ptr<char> mem, size_t len, const char *type) : _mem(mem) {
+    _code = 200;
+    _contentLength = len;
+    _contentType = type;
+    _sendContentLength = true;
+    _chunked = false;
+  }
+  ~LowMemFileResponse() {
+    fileInflightTotal -= _counted;
+    if (_file) _file.close();
+  }
+  bool _sourceValid() const override { return true; }
+  void _respond(AsyncWebServerRequest *request) override {
+    addHeader("Connection", "close");
+    /* 5 s without an ACK closed the connection mid-file on a weak link
+       (style.css arrived truncated); retransmits need longer. */
+    request->client()->setAckTimeout(20000);
+    _head = _assembleHead(request->version());
+    _state = RESPONSE_HEADERS;
+    _ack(request, 0, 0);
+  }
+  size_t _ack(AsyncWebServerRequest *request, size_t len, uint32_t time) override {
+    _ackedLength += len;
+    AsyncClient *c = request->client();
+    size_t sent = 0;
+    if (_state == RESPONSE_HEADERS) {
+      if (c->space() < _head.length()) return 0;   /* the next ACK or poll retries */
+      size_t w = c->write(_head.c_str(), _head.length());
+      if (w == 0) return 0;
+      _writtenLength += w;
+      sent += w;
+      _head = String();
+      _state = _contentLength ? RESPONSE_CONTENT : RESPONSE_WAIT_ACK;
+    }
+    _account();
+    while (_state == RESPONSE_CONTENT) {
+      size_t inflight = _writtenLength - _ackedLength;
+      if (inflight >= FILE_WINDOW) break;
+      size_t n = FILE_WINDOW - inflight;
+      /* the shared budget, but one segment is always allowed so no
+         transfer can starve */
+      size_t others = fileInflightTotal - _counted;
+      size_t room;
+      if (inflight + others < FILE_BUDGET) room = FILE_BUDGET - others - inflight;
+      else room = (fileInflightTotal == 0) ? FILE_SEG : 0;   /* never all idle */
+      if (n > room) n = room;
+      if (n > FILE_CHUNK) n = FILE_CHUNK;
+      if (n > _contentLength - _sentLength) n = _contentLength - _sentLength;
+      size_t space = c->space();
+      if (n > space) n = space;
+      if (n == 0) break;
+      size_t r, w;
+      if (_mem) {
+        r = n;
+        w = c->write(_mem.get() + _sentLength, n);
+      } else {
+        r = _file.read(fileChunkBuf, n);
+        w = r ? c->write((const char *)fileChunkBuf, r) : 0;
+        if (w < r) _file.seek(_sentLength + w);   /* no pbuf: resend later */
+      }
+      _sentLength += w;
+      _writtenLength += w;
+      sent += w;
+      _account();
+      if (r == 0 || _sentLength >= _contentLength) _state = RESPONSE_WAIT_ACK;
+      if (w < r || w == 0) break;
+    }
+    if (_state == RESPONSE_WAIT_ACK && _ackedLength >= _writtenLength) _state = RESPONSE_END;
+    return sent;
+  }
+};
+
+static const char *fileType(const String &path) {
+  if (path.endsWith(".js")) return "application/javascript";
+  if (path.endsWith(".css")) return "text/css";
+  if (path.endsWith(".png")) return "image/png";
+  if (path.endsWith(".ico")) return "image/x-icon";
+  if (path.endsWith(".json")) return "application/json";
+  if (path.endsWith(".txt")) return "text/plain";
+  return "text/html";
+}
+
+static AsyncWebServerResponse *fileResponse(const String &path, const char *type) {
+  return new LowMemFileResponse(path, type);
+}
+
+/* A 503 for a page in one of the WebUI's frames showed a bare "busy" and the
+   tab stayed incomplete; for HTML the reply reloads itself after a second. */
+static void sendBusy(AsyncWebServerRequest *request, const char *type) {
+  if (strstr(type, "html")) {
+    AsyncWebServerResponse *r = request->beginResponse(503, "text/html",
+        "<html><head><meta http-equiv=\"refresh\" content=\"1\"></head><body>Loading...</body></html>");
+    r->addHeader("Retry-After", "1");
+    request->send(r);
+  } else {
+    request->send(503, "text/plain", "busy");
+  }
+}
+
 static void sendBody(AsyncWebServerRequest *request, const char *type, const char *body) {
   size_t len = body ? strlen(body) : 0;
   if (!len) { request->send(200, type, ""); return; }
 
-  std::shared_ptr<char> copy((char *)malloc(len), free);
-  if (!copy) {
-    Serial.printf("sendBody: no memory for %u bytes\n", (unsigned)len);
-    request->send(503, "text/plain", "receiver out of memory, try again");
+  size_t largest = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
+  size_t freeHeap = ESP.getFreeHeap();
+  if (sendBodyInflight >= SENDBODY_MAX_INFLIGHT || freeHeap < len + SENDBODY_HEAP_RESERVE
+      || largest < len + 256) {
+    if ((sendBodyRefused++ % 20) == 0)
+      Serial.printf("sendBody: busy (%d in flight, largest block %u, free %u), 503 #%u\n",
+          sendBodyInflight, (unsigned)largest, (unsigned)freeHeap, (unsigned)sendBodyRefused);
+    sendBusy(request, type);
     return;
   }
+
+  char *raw = (char *)malloc(len);
+  if (!raw) {
+    Serial.printf("sendBody: no memory for %u bytes\n", (unsigned)len);
+    sendBusy(request, type);
+    return;
+  }
+  sendBodyInflight++;
+  /* freed with the response, after the last byte or when the client drops */
+  std::shared_ptr<char> copy(raw, [](char *p) { free(p); sendBodyInflight--; });
   memcpy(copy.get(), body, len);
 
-  request->send(request->beginChunkedResponse(type,
-      [copy, len](uint8_t *buf, size_t maxLen, size_t index) -> size_t {
-        if (index >= len) return 0;          /* 0 terminates the body */
-        size_t n = len - index;
-        if (n > maxLen) n = maxLen;
-        memcpy(buf, copy.get() + index, n);
-        return n;
-      }));
+  request->send(new LowMemFileResponse(copy, len, type));
 }
 
 void SetupAsyncServer() {
@@ -1297,21 +1513,24 @@ void SetupAsyncServer() {
   server.reset();
   // Route for root / web page
   server.on("/", HTTP_GET, [](AsyncWebServerRequest * request) {
-    request->send(request->beginResponse(SPIFFS, "/index.html", "text/html"));
+    request->send(fileResponse("/index.html", "text/html"));
   });
 
   server.on("/index.html", HTTP_GET, [](AsyncWebServerRequest * request) {
-    AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/index.html", "text/html");
+    AsyncWebServerResponse *response = fileResponse("/index.html", "text/html");
     response->addHeader("Cache-Control", "no-cache");
     request->send(response);
   });
 
+  /* The list is rebuilt by loop() a moment after the POST, so until then
+     the page would show the old one: answer with a short wait page that
+     reloads itself instead. */
   server.on("/qrg.html", HTTP_GET,  [](AsyncWebServerRequest * request) {
-    sendBody(request, "text/html", createQRGForm());
+    sendBody(request, "text/html", channelListReloadPending ? createQRGWait() : createQRGForm());
   });
   server.on("/qrg.html", HTTP_POST, [](AsyncWebServerRequest * request) {
     handleQRGPost(request);
-    sendBody(request, "text/html", createQRGForm());
+    sendBody(request, "text/html", createQRGWait());
   });
 
   server.on("/wifi.html", HTTP_GET,  [](AsyncWebServerRequest * request) {
@@ -1465,7 +1684,7 @@ void SetupAsyncServer() {
       request->send(r);
       return;
     }
-    AsyncWebServerResponse *r = request->beginResponse(SPIFFS, path, "text/csv");
+    AsyncWebServerResponse *r = fileResponse(path, "text/csv");
     r->addHeader("Cache-Control", "no-store");
     request->send(r);
   });
@@ -1487,7 +1706,7 @@ void SetupAsyncServer() {
     // Served WITHOUT the template processor: the page's CSS contains '%' (units)
     // and the %PLACEHOLDER% pass pairs '%' characters sequentially, which would
     // delete everything between them. The map centre comes from /live.json.
-    AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/livemap.html", "text/html");
+    AsyncWebServerResponse *response = fileResponse("/livemap.html", "text/html");
     /* The page shell must revalidate: its assets are versioned and cached for
        a day, but a stale shell would keep asking for the old ones. */
     response->addHeader("Cache-Control", "no-cache");
@@ -1495,12 +1714,12 @@ void SetupAsyncServer() {
   });
   // Marker icons for the live map (also needed when the TTGO is a standalone AP)
   server.on("/balloon.png", HTTP_GET, [](AsyncWebServerRequest * request) {
-    AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/balloon.png", "image/png");
+    AsyncWebServerResponse *response = fileResponse("/balloon.png", "image/png");
     response->addHeader("Cache-Control", "max-age=86400");
     request->send(response);
   });
   server.on("/chute.png", HTTP_GET, [](AsyncWebServerRequest * request) {
-    AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/chute.png", "image/png");
+    AsyncWebServerResponse *response = fileResponse("/chute.png", "image/png");
     response->addHeader("Cache-Control", "max-age=86400");
     request->send(response);
   });
@@ -1508,19 +1727,19 @@ void SetupAsyncServer() {
   // Local dashboard. Both files are served statically: their CSS contains '%'
   // units which the %PLACEHOLDER% pass would eat.
   server.on("/dashboard.html", HTTP_GET, [](AsyncWebServerRequest * request) {
-    AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/dashboard.html", "text/html");
+    AsyncWebServerResponse *response = fileResponse("/dashboard.html", "text/html");
     response->addHeader("Cache-Control", "no-cache");
     request->send(response);
   });
   server.on("/dashboard.js", HTTP_GET, [](AsyncWebServerRequest * request) {
-    AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/dashboard.js", "application/javascript");
+    AsyncWebServerResponse *response = fileResponse("/dashboard.js", "application/javascript");
     response->addHeader("Cache-Control", "max-age=86400");
     request->send(response);
   });
   server.on("/livemap.js", HTTP_GET, [](AsyncWebServerRequest * request) {
     // No template processor here: the script contains '%' (modulo) and would be
     // mangled by the %PLACEHOLDER% substitution.
-    AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/livemap.js", "application/javascript");
+    AsyncWebServerResponse *response = fileResponse("/livemap.js", "application/javascript");
     response->addHeader("Cache-Control", "max-age=86400");
     request->send(response);
   });
@@ -1539,7 +1758,7 @@ void SetupAsyncServer() {
       request->send(400, "error");
       return;
     }
-    request->send(SPIFFS, filename, "text/plain");
+    request->send(fileResponse(filename, "text/plain"));
   });
   server.on("/file", HTTP_POST,  [](AsyncWebServerRequest * request) {
     request->send(200);
@@ -1574,7 +1793,7 @@ void SetupAsyncServer() {
 
   // Route to load style.css file
   server.on("/style.css", HTTP_GET, [](AsyncWebServerRequest * request) {
-    AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/style.css", "text/css");
+    AsyncWebServerResponse *response = fileResponse("/style.css", "text/css");
     // short lifetime: a SPIFFS upload has to become visible without a hard reload
     response->addHeader("Cache-Control", "max-age=86400");
     request->send(response);
@@ -1582,28 +1801,28 @@ void SetupAsyncServer() {
 
   // Offline fallback layout for config.html, loaded before the Bootstrap CDN
   server.on("/cfgbase.css", HTTP_GET, [](AsyncWebServerRequest * request) {
-    AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/cfgbase.css", "text/css");
+    AsyncWebServerResponse *response = fileResponse("/cfgbase.css", "text/css");
     response->addHeader("Cache-Control", "max-age=86400");
     request->send(response);
   });
 
   // About dialog: strings and live.json rendering for index.html
   server.on("/about.js", HTTP_GET, [](AsyncWebServerRequest * request) {
-    AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/about.js", "application/javascript");
+    AsyncWebServerResponse *response = fileResponse("/about.js", "application/javascript");
     response->addHeader("Cache-Control", "max-age=86400");
     request->send(response);
   });
 
   // Configuration renderer: sections, labels and control types for config.html
   server.on("/cfg.js", HTTP_GET, [](AsyncWebServerRequest * request) {
-    AsyncWebServerResponse *response = request->beginResponse(SPIFFS, "/cfg.js", "application/javascript");
+    AsyncWebServerResponse *response = fileResponse("/cfg.js", "application/javascript");
     response->addHeader("Cache-Control", "max-age=86400");
     request->send(response);
   });
 
   // Route to set GPIO to HIGH
   server.on("/test.php", HTTP_POST, [](AsyncWebServerRequest * request) {
-    request->send(request->beginResponse(SPIFFS, "/index.html", "text/html"));
+    request->send(fileResponse("/index.html", "text/html"));
   });
 
   server.on("/live.kml", HTTP_GET, [](AsyncWebServerRequest * request) {
@@ -1623,7 +1842,8 @@ void SetupAsyncServer() {
         sendBody(request, "application/gpx+xml", sendGPX(request));
       else {
         // TODO: set correct type for .js
-        request->send(SPIFFS, url, "text/html");
+        if (SPIFFS.exists(url)) request->send(fileResponse(url, fileType(url)));
+        else request->send(404);
         Serial.printf("URL is %s\n", url.c_str());
         //request->send(404);
       }

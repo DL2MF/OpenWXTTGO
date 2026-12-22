@@ -2,7 +2,7 @@
 typedef struct {
     int frnr;
     char id[11];
-    int week; int gpssec;
+    int week; int gpssec; int gpsms;
     int jahr; int monat; int tag;
     int wday;
     int std; int min; float sek;

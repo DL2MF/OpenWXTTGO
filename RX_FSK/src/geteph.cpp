@@ -7,6 +7,7 @@
 #include <WiFi.h>
 #include "Display.h"
 #include "Sonde.h"
+#include "Watchdog.h"
 
 extern WiFiClient client;
 
@@ -144,6 +145,7 @@ void geteph() {
 	if(s.c_str()[0]>='4') { Serial.println("RETR failed"); return; }
 	int len=0;
 	while(dclient.connected()) {
+		watchdogFeed();   /* an FTP download can outlast the watchdog */
 		while(dclient.available()) {
 			int c = dclient.read();
 			if(c==-1) {
@@ -209,6 +211,7 @@ void geteph() {
 	ibuf =(char *)malloc(8192);
 	if(!obuf || !ibuf) { Serial.println("ephemeris: out of memory"); goto ephdone; }
 	while(file.available()) {
+		watchdogFeed();   /* runs on the main loop task, which the watchdog watches */
 		size_t len = file.readBytes(ibuf, 8192);
 		size_t inofs = 0;
 		size_t inlen = len;

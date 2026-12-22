@@ -504,6 +504,8 @@ void DFM::decodeDAT(uint8_t *dat)
 		if( dfmstate.good&1 ) si->frame = dfmstate.frame;
 		if( (dfmstate.good&0x102)==0x102 ) {
 			si->time = dfmstate.datesec + dfmstate.msec/1000;
+			si->ms = dfmstate.msec % 1000;	// was dropped (upstream #595)
+			si->timeRef = TIMEREF_UTC;
 	 		// Lets be consistent with autorx: the timestamp uses the msec value truncated to seconds,
     			// whereas the virtual frame number for DFM uses the msec value rounded to full seconds.
 			// Actually, tt is real UTC, and the transformation to GPS seconds lacks adjusting for leap seconds

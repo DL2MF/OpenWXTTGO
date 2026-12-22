@@ -565,7 +565,12 @@ int RS92::waitRXcomplete() {
 	si->validID = true;
 	si->vframe = si->frame = gpx.frnr;
 	si->sats = gpx.k;
-        si->time = (gpx.gpssec/1000) + 86382 + gpx.week*604800 + 315878400UL;
+        /* gpx.gpssec is already whole seconds of the week (rs92gps.cpp divides the
+           on-air milliseconds); dividing by 1000 again pinned every RS92 frame to
+           Sunday 00:00-00:10 (upstream has the same bug) */
+        si->time = gpx.gpssec + 86382 + gpx.week*604800 + 315878400UL;
+        si->ms = (gpx.gpsms >= 0 && gpx.gpsms < 1000) ? gpx.gpsms : 0;
+        si->timeRef = TIMEREF_GPS;
         si->validTime = true;	
 
 	return 0;

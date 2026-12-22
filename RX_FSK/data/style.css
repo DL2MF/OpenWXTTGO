@@ -582,6 +582,7 @@ body.owx-page {
 .owx-page .owx-badge.owx-m10  { background: #43e97b; }
 .owx-page .owx-badge.owx-m20  { background: #38d9a9; }
 .owx-page .owx-badge.owx-mp3h { background: #f6a5c0; }
+.owx-page .owx-badge.owx-imet { background: #f6c343; }
 .owx-page .owx-badge.owx-none { background: #cbd5e0; color: #4a5568; }
 .owx-page .owx-grid {
   display: grid;

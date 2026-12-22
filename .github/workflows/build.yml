@@ -1,0 +1,31 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ hashFiles('platformio.ini') }}
+      - name: Install PlatformIO
+        run: pip install platformio
+      - name: Build firmware
+        run: pio run
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: .pio/build/ttgo-lora32/firmware.bin
+      - name: Build without BLE
+        run: |
+          sed -i 's/#define FEATURE_MYSONDY_BLE 1/#define FEATURE_MYSONDY_BLE 0/' RX_FSK/features.h
+          pio run
+          git checkout RX_FSK/features.h

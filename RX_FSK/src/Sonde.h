@@ -20,6 +20,7 @@ extern uint8_t debug;
 //      For RS92 ??? unclear
 //      For M10/M20 its always all or nothing, no PARTIAL data 
 //      For MP3H its alway all or nothing, no PARTIAL data
+//      For iMet-4: RX_NOPOS until a burst has both PTU and a GPS fix
 // RX_OK: header and all data ok
 enum RxResult { RX_OK, RX_TIMEOUT, RX_ERROR, RX_UNKNOWN, RX_NOPOS };
 #define RX_UPDATERSSI 0xFFFE
@@ -62,8 +63,8 @@ extern const char *RXstr[];
 // 01000000 => goto sonde -1
 // 01000001 => goto sonde +1
 
-#define NSondeTypes 8
-enum SondeType { STYPE_API, STYPE_DFM, STYPE_RS41, STYPE_RS92, STYPE_M10M20, STYPE_M10, STYPE_M20, STYPE_MP3H };
+#define NSondeTypes 9
+enum SondeType { STYPE_API, STYPE_DFM, STYPE_RS41, STYPE_RS92, STYPE_M10M20, STYPE_M10, STYPE_M20, STYPE_MP3H, STYPE_IMET4 };
 extern const char *sondeTypeStr[NSondeTypes];
 /* Use this instead of indexing sondeTypeStr[] directly with untrusted values. */
 const char *sondeTypeName(int t);
@@ -83,9 +84,14 @@ extern const char *manufacturer_string[NSondeTypes];
 #define VALIDDIR(x) ((x)&0x20)
 #define VALIDSATS(x) ((x)&0x40)
 
+// SondeData.timeRef: the time base the sonde itself transmits
+#define TIMEREF_UNK 0
+#define TIMEREF_GPS 1
+#define TIMEREF_UTC 2
+
 typedef struct st_sondedata {
         // decoded ID
-        char id[10];
+        char id[12];	// M10/M20: the printed serial "407-3-00894" (11 chars)
 	char ser[12];
         bool validID;
 	char typestr[5];			// decoded type (use type if *typestr==0)
@@ -103,6 +109,8 @@ typedef struct st_sondedata {
         uint8_t validPos;   // bit pattern for validity of above 7 fields; 0x80: position is old
 	// decoded GPS time
 	uint32_t time;
+	uint16_t ms;			// milliseconds of time (0..999), 0 if the sonde sends whole seconds
+	uint8_t timeRef;		// time base the sonde sends: TIMEREF_UNK/GPS/UTC (SondeHub ref_datetime)
 	uint32_t frame;
 	uint32_t vframe;		// vframe==frame if frame is unique/continous, otherweise vframe is derived from gps time
 	bool validTime;
@@ -182,6 +190,10 @@ struct st_m10m20config {
 	int rxbw;
 };
 struct st_mp3hconfig {
+	int agcbw;
+	int rxbw;
+};
+struct st_imet4config {
 	int agcbw;
 	int rxbw;
 };
@@ -329,6 +341,7 @@ typedef struct st_rdzconfig {
 	int rxgps;				// 1: report the GPS position when there is a fix, 0: always the fixed one
 	int wifi;				// connect to known WLAN 0=skip
 	int screenfile;
+	int owxscreens;			// 1: compiled-in OpenWX screens (TFT, M5, OLED), 0: screens*.txt
 	int8_t display[30];		// list of display mode (0:scanner, 1:default, 2,... additional modes)
 	int startfreq;			// spectrum display start freq (400, 401, ...)
 	int channelbw;			// spectrum channel bandwidth (valid: 5, 10, 20, 25, 50, 100 kHz)	
@@ -346,6 +359,7 @@ typedef struct st_rdzconfig {
 	struct st_dfmconfig dfm;
 	struct st_m10m20config m10m20;
 	struct st_mp3hconfig mp3h;
+	struct st_imet4config imet4;
 	char ephftp[80];
 	// data feed configuration
 	// for now, one feed for each type is enough, but might get extended to more?
@@ -381,6 +395,8 @@ private:
 public:
 	RDZConfig config;
 	int fingerprint = 0;
+	/* I2C address of the OLED found by probeDisplay() (0x3C or 0x3D). */
+	uint8_t oledAddr = 0x3C;
 	int currentSonde = 0;
 	int nSonde;
 	String ipaddr;
@@ -395,6 +411,9 @@ public:
 	void defaultConfig();
 	/* Force one board's complete pin set (see BOARD_* below). */
 	void applyBoard(int board);
+	/* First-start display detection: probe the I2C OLED pin sets and fix
+	   disptype/oled_* from what answers (see Sonde.cpp). */
+	void probeDisplay();
 	/* The two M5 sets; defined only when FEATURE_M5 is enabled. */
 	void applyM5Core2Config();
 	void applyM5CoreGrayConfig();
