@@ -1,10 +1,18 @@
-OpenWX <img src="https://cdn.jsdelivr.net/npm/bootstrap-icons/icons/wifi.svg" width="26"> TTGO
+About
 ===============
 
 Development of OpenWXTTGO started in 2022 as a fork of rdzTTGO from Hans Reiser, DL9RDZ - [https://github.com/DL9RDZ/](https://github.com/dl9rdz/rdz_ttgo_sonde)
 
 Since V3.x this software is being developed with AI assistence, test and validation is done with beta testers in the field on real devices with real radiosondes. 
 
+The webflasher and download for all OpenWX tools is available here: https://flash.openwx.de/
+
+<img width="1210" height="843" alt="grafik" src="https://github.com/user-attachments/assets/ba734af5-35f8-4242-a665-1411566d5a1c" />
+
+
+
+OpenWX <img src="https://cdn.jsdelivr.net/npm/bootstrap-icons/icons/wifi.svg" width="26"> TTGO
+===============
 
 A radiosonde receiver firmware for the TTGO LoRa32 / T-Beam and M5Stack Core
 family. It decodes RS41, RS92, DFM06/09/17, M10/M20 and MP3-H1 telemetry with
